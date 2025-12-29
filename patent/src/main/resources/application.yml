@@ -1,0 +1,9 @@
+spring:
+  profiles:
+    active: dev
+logging:
+  level:
+    root: INFO
+    com.study: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
