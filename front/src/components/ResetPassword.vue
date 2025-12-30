@@ -1,24 +1,15 @@
 <template>
+  <!-- 模板部分不变 -->
   <div>
-    <!-- 找回类型切换 -->
     <div class="tab-group">
-      <button
-          class="tab-btn"
-          :class="{ active: resetType === 'phone' }"
-          @click="resetType = 'phone'"
-      >
+      <button class="tab-btn" :class="{ active: resetType === 'phone' }" @click="resetType = 'phone'">
         手机找回
       </button>
-      <button
-          class="tab-btn"
-          :class="{ active: resetType === 'email' }"
-          @click="resetType = 'email'"
-      >
+      <button class="tab-btn" :class="{ active: resetType === 'email' }" @click="resetType = 'email'">
         邮箱找回
       </button>
     </div>
 
-    <!-- 找回密码表单 -->
     <form @submit.prevent="handleReset">
       <div class="form-group">
         <label>{{ resetType === 'phone' ? '手机号' : '邮箱' }}</label>
@@ -26,7 +17,7 @@
           <input
               :type="resetType === 'phone' ? 'tel' : 'email'"
               v-model.trim="form.account"
-              placeholder="请输入{{ resetType === 'phone' ? '手机号' : '邮箱' }}"
+              :placeholder="resetType === 'phone' ? '请输入手机号' : '请输入邮箱'"
               required
               style="flex: 1;"
           >
@@ -72,10 +63,8 @@
         >
       </div>
 
-      <!-- 重置按钮 -->
       <button type="submit" class="btn btn-primary" style="width: 100%;">重置密码</button>
 
-      <!-- 登录链接 -->
       <div style="margin-top: 20px; text-align: center; font-size: 14px; color: #6b7280;">
         想起密码了？<a style="color: #4299e1; cursor: pointer;" @click="goToLogin">立即登录</a>
       </div>
@@ -98,30 +87,31 @@ const form = ref({
   confirmPwd: ''
 })
 
-// 发送验证码（复用注册逻辑）
-const sendCode = () => {
+// 发送验证码：调用后端接口（type=2表示找回密码）
+const sendCode = async () => {
   const account = form.value.account
   if (!account) {
     alert(`请输入${resetType.value === 'phone' ? '手机号' : '邮箱'}`)
     return
   }
 
-  request.post('/send-code', {
-    type: resetType.value,
-    account: account
-  }).then(() => {
+  try {
+    await request.post('/auth/send-code', {
+      target: account,
+      type: 2
+    })
     alert('验证码已发送！')
     countdown.value = 60
     const timer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) clearInterval(timer)
     }, 1000)
-  }).catch(err => {
-    alert('发送失败：' + err.message)
-  })
+  } catch (err) {
+    console.error('发送验证码失败：', err)
+  }
 }
 
-// 重置密码逻辑
+// 重置密码：调用后端 /auth/reset-pwd 接口
 const handleReset = async () => {
   const { password, confirmPwd } = form.value
   if (password !== confirmPwd) {
@@ -130,16 +120,19 @@ const handleReset = async () => {
   }
 
   try {
-    // 模拟重置接口（真实项目：await request.post('/reset-password', form.value)）
-    await new Promise(resolve => setTimeout(resolve, 500))
+    await request.post('/auth/reset-pwd', {
+      account: form.value.account,
+      code: form.value.code,
+      newPwd: form.value.password,
+      confirmPwd: form.value.confirmPwd
+    })
     alert('密码重置成功！请登录')
     goToLogin()
   } catch (err) {
-    alert('重置失败：' + err.message)
+    console.error('重置密码失败：', err)
   }
 }
 
-// 跳登录页
 const goToLogin = () => {
   router.push('/auth?type=login')
 }

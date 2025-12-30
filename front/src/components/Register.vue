@@ -1,24 +1,15 @@
 <template>
+  <!-- 模板部分不变 -->
   <div>
-    <!-- 注册类型切换 -->
     <div class="tab-group">
-      <button
-          class="tab-btn"
-          :class="{ active: regType === 'phone' }"
-          @click="regType = 'phone'"
-      >
+      <button class="tab-btn" :class="{ active: regType === 'phone' }" @click="regType = 'phone'">
         手机注册
       </button>
-      <button
-          class="tab-btn"
-          :class="{ active: regType === 'email' }"
-          @click="regType = 'email'"
-      >
+      <button class="tab-btn" :class="{ active: regType === 'email' }" @click="regType = 'email'">
         邮箱注册
       </button>
     </div>
 
-    <!-- 注册表单 -->
     <form @submit.prevent="handleRegister">
       <div class="form-group">
         <label>{{ regType === 'phone' ? '手机号' : '邮箱' }}</label>
@@ -26,11 +17,10 @@
           <input
               :type="regType === 'phone' ? 'tel' : 'email'"
               v-model.trim="form.account"
-              placeholder="请输入{{ regType === 'phone' ? '手机号' : '邮箱' }}"
+              :placeholder="regType === 'phone' ? '请输入手机号' : '请输入邮箱'"
               required
               style="flex: 1;"
           >
-          <!-- 发送验证码按钮 -->
           <button
               type="button"
               class="btn btn-primary"
@@ -73,10 +63,8 @@
         >
       </div>
 
-      <!-- 注册按钮 -->
       <button type="submit" class="btn btn-primary" style="width: 100%;">注册</button>
 
-      <!-- 登录链接 -->
       <div style="margin-top: 20px; text-align: center; font-size: 14px; color: #6b7280;">
         已有账号？<a style="color: #4299e1; cursor: pointer;" @click="goToLogin">立即登录</a>
       </div>
@@ -90,28 +78,29 @@ import { useRouter } from 'vue-router'
 import request from '../utils/request'
 
 const router = useRouter()
-const regType = ref('phone') // 注册类型：phone/email
-const countdown = ref(0) // 验证码倒计时
+const regType = ref('phone')
+const countdown = ref(0)
 const form = ref({
-  account: '', // 手机号/邮箱
+  account: '',
   code: '',
   password: '',
   confirmPwd: ''
 })
 
-// 发送验证码（模拟接口）
-const sendCode = () => {
+// 发送验证码：调用后端 /auth/send-code 接口
+const sendCode = async () => {
   const account = form.value.account
   if (!account) {
     alert(`请输入${regType.value === 'phone' ? '手机号' : '邮箱'}`)
     return
   }
 
-  // 模拟后端发送验证码接口
-  request.post('/send-code', {
-    type: regType.value,
-    account: account
-  }).then(() => {
+  try {
+    // 调用后端发送验证码接口（type=1表示注册）
+    await request.post('/auth/send-code', {
+      target: account,
+      type: 1
+    })
     alert('验证码已发送，请注意查收！')
     // 60秒倒计时
     countdown.value = 60
@@ -119,12 +108,12 @@ const sendCode = () => {
       countdown.value--
       if (countdown.value <= 0) clearInterval(timer)
     }, 1000)
-  }).catch(err => {
-    alert('验证码发送失败：' + (err.message || '请检查账号是否正确'))
-  })
+  } catch (err) {
+    console.error('发送验证码失败：', err)
+  }
 }
 
-// 注册逻辑
+// 注册逻辑：调用后端 /auth/register 接口
 const handleRegister = async () => {
   const { password, confirmPwd } = form.value
   if (password !== confirmPwd) {
@@ -137,16 +126,20 @@ const handleRegister = async () => {
   }
 
   try {
-    // 模拟注册接口（真实项目：await request.post('/register', form.value)）
-    await new Promise(resolve => setTimeout(resolve, 500))
+    // 调用后端注册接口
+    await request.post('/auth/register', {
+      account: form.value.account,
+      code: form.value.code,
+      password: form.value.password,
+      confirmPwd: form.value.confirmPwd
+    })
     alert('注册成功！请登录')
-    goToLogin() // 跳登录页
+    goToLogin()
   } catch (err) {
-    alert('注册失败：' + (err.message || '网络异常'))
+    console.error('注册失败：', err)
   }
 }
 
-// 跳登录页
 const goToLogin = () => {
   router.push('/auth?type=login')
 }

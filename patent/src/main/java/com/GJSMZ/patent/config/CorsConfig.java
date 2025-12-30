@@ -12,8 +12,8 @@ public class CorsConfig {
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
-        // 允许前端域名跨域（前端运行在8080端口）
-        config.addAllowedOrigin("http://localhost:8080");
+        // 允许前端域名跨域
+        config.addAllowedOrigin("http://localhost:8083");
         // 允许携带Cookie/Token
         config.setAllowCredentials(true);
         // 允许所有请求方法（GET/POST等）

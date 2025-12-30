@@ -1,16 +1,15 @@
 package com.GJSMZ.patent.controller;
+import com.GJSMZ.patent.entity.SysUser;
 import com.GJSMZ.patent.service.SysUserService;
 import com.GJSMZ.patent.service.SysVerifyCodeService;
 import com.GJSMZ.patent.dto.LoginDTO;
 import com.GJSMZ.patent.dto.RegisterDTO;
 import com.GJSMZ.patent.dto.ResetPwdDTO;
 import com.GJSMZ.patent.dto.SendCodeDTO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,6 +31,25 @@ public class AuthController {
         result.put("code", 200);
         result.put("msg", "登录成功");
         result.put("data", token);
+        return result;
+    }
+    @GetMapping("/user-info")
+    public Map<String, Object> getUserInfo(HttpServletRequest request) {
+        // 从请求属性中获取用户ID（JWT拦截器已存入）
+        Long userId = (Long) request.getAttribute("userId");
+        SysUser user = userService.getById(userId);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("msg", "success");
+        // 返回用户信息（隐藏密码）
+        Map<String, Object> userInfo = new HashMap<>();
+        userInfo.put("userId", user.getUserId());
+        userInfo.put("name", user.getRealName());
+        userInfo.put("role", user.getRoleCode() == 1 ? "admin" : "normal");
+        userInfo.put("phone", user.getPhone());
+        userInfo.put("email", user.getEmail());
+        result.put("data", userInfo);
         return result;
     }
 

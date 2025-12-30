@@ -1,5 +1,5 @@
 server:
-  port: 8081 # 后端端口
+  port: 8082 # 后端端口
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -7,14 +7,11 @@ spring:
     url: jdbc:mysql://localhost:3306/work2?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
     username: root # MySQL用户名
     password: 123456 # 密码
-  # 短信/邮箱配置（根据实际服务商填写）
-  sms:
-    accessKey: your_sms_access_key
-    secretKey: your_sms_secret_key
+  # 箱配置（根据实际服务商填写）
   mail:
     host: smtp.qq.com
-    username: your_email@qq.com
-    password: your_email_auth_code
+    username: 3084387139@qq.com
+    password: tiuejhrnvhgwdebh
     port: 465
     protocol: smtps
   profiles:
@@ -40,3 +37,11 @@ logging:
 jwt:
   secret: test_jwt_secret_key # 自定义密钥（至少32位）
   expire: 7200 # 过期时间（/秒，暂定两小时）
+aliyun:
+  market:
+    sms:
+      host: https://gyytz.market.alicloudapi.com  # 官方示例的host
+      path: /sms/smsSend                         # 官方示例的path
+      appcode: 2b4a87e1958e40eb90f2e54b4d56e0ea                     # 替换为你的真实AppCode（官方示例强调的认证参数）
+      smsSignId: 2e65b1bb3d054466b82f0c9d125465e2 # 替换为你的短信前缀ID（官方示例值）
+      templateId: 908e94ccf08b4476ba6c876d13f084ad # 替换为你的短信模板ID（官方示例值）

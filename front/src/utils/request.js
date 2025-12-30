@@ -4,7 +4,7 @@ import router from '../router'
 
 // 创建Axios实例，配置后端基础地址
 const service = axios.create({
-    baseURL: 'http://localhost:8081', // 后端接口地址（端口8081）
+    baseURL: 'http://localhost:8082', // 后端接口地址（端口8081）
     timeout: 5000,
     withCredentials: true // 允许携带Cookie（跨域需要）
 })

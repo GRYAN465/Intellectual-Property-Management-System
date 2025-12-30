@@ -6,8 +6,8 @@ import com.GJSMZ.patent.entity.SysVerifyCode;
 import com.GJSMZ.patent.mapper.SysVerifyCodeMapper;
 import com.GJSMZ.patent.service.SysVerifyCodeService;
 import com.GJSMZ.patent.dto.SendCodeDTO;
-import com.GJSMZ.patent.utils.SmsUtil; // 短信工具类（可自行实现）
-import com.GJSMZ.patent.utils.EmailUtil; // 邮箱工具类（可自行实现）
+import com.GJSMZ.patent.util.SmsUtil; // 短信工具类（可自行实现）
+import com.GJSMZ.patent.util.EmailUtil; // 邮箱工具类（可自行实现）
 import cn.hutool.core.util.RandomUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
