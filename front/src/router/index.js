@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
 import About from '../views/About.vue'
 import AuthPage from '../views/AuthPage.vue'
+import Manager from '../views/ManagerShow.vue'
 import { useUserStore } from '@/store/userStore'
 
 const routes = [
@@ -16,6 +17,11 @@ const routes = [
     name: 'About',
     component: About,
     meta: { requiresAuth: true } // 需要登录才能访问
+  },
+  {
+    path: '/manager',
+    name: 'Manager',
+    component: Manager,
   },
   {
     path: '/auth',
