@@ -4,9 +4,9 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     #端口3306 work2是测试的数据库名 useUnicode是否使用Unicode字符集  useSSL指明是否进行SSL连接 serverTimezone设置时区
-    url: jdbc:mysql://localhost:3306/work2?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root # MySQL用户名
-    password: 123456 # 密码
+    url: jdbc:mysql://localhost:3306/devdatabase
+    username: dev # MySQL用户名
+    password: 12345 # 密码
   # 箱配置（根据实际服务商填写）
   mail:
     host: smtp.qq.com

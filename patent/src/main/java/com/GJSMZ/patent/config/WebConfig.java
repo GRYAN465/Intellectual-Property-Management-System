@@ -17,6 +17,6 @@ public class WebConfig implements WebMvcConfigurer {
         // 拦截所有请求，排除登录/注册/发送验证码接口
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/auth/login", "/auth/register", "/auth/send-code", "/auth/reset-pwd");
+                .excludePathPatterns("/auth/login", "/auth/register", "/auth/send-code", "/auth/reset-pwd", "/api/ip-documents/search");
     }
 }

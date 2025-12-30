@@ -63,15 +63,8 @@ public class AuthController {
         return result;
     }
 
-    // 发送验证码接口
-    @PostMapping("/send-code")
-    public Map<String, Object> sendCode(@Validated @RequestBody SendCodeDTO dto) {
-        boolean success = codeService.sendCode(dto);
-        Map<String, Object> result = new HashMap<>();
-        result.put("code", success ? 200 : 400);
-        result.put("msg", success ? "验证码发送成功" : "验证码发送失败");
-        return result;
-    }
+
+
 
     // 找回密码接口
     @PostMapping("/reset-pwd")

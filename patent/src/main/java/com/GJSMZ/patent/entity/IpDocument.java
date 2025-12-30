@@ -1,8 +1,6 @@
 package com.GJSMZ.patent.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import java.util.Date;
 
@@ -16,7 +14,8 @@ public class IpDocument {
     /**
      * 文件id，唯一辨识
      */
-    private int docId;
+    @TableId(type = IdType.AUTO)
+    private Integer docId;
 
     /**
      * 关联ip的id
