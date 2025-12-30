@@ -1,0 +1,54 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import Home from '../views/Home.vue'
+import About from '../views/About.vue'
+import AuthPage from '../views/AuthPage.vue'
+import { useUserStore } from '@/store/userStore'
+
+const routes = [
+  {
+    path: '/',
+    name: 'Home',
+    component: Home,
+    meta: { requiresAuth: true } // 需要登录才能访问
+  },
+  {
+    path: '/about',
+    name: 'About',
+    component: About,
+    meta: { requiresAuth: true } // 需要登录才能访问
+  },
+  {
+    path: '/auth',
+    name: 'Auth',
+    component: AuthPage,
+    props: route => ({ type: route.query.type || 'login' }) // 传递登录/注册类型
+  },
+  {
+    path: '/:pathMatch(.*)*', // 404 页面
+    redirect: '/auth?type=login'
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(process.env.BASE_URL),
+  routes
+})
+
+// 路由守卫：验证登录状态
+router.beforeEach((to, from, next) => {
+  const userStore = useUserStore()
+  const needLogin = to.meta.requiresAuth // 是否需要登录
+
+  if (needLogin) {
+    // 有 Token 则放行，无则跳登录页
+    if (userStore.token) {
+      next()
+    } else {
+      next('/auth?type=login')
+    }
+  } else {
+    next()
+  }
+})
+
+export default router
