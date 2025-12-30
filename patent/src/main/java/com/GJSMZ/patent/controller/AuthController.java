@@ -1,0 +1,67 @@
+package com.GJSMZ.patent.controller;
+import com.GJSMZ.patent.service.SysUserService;
+import com.GJSMZ.patent.service.SysVerifyCodeService;
+import com.GJSMZ.patent.dto.LoginDTO;
+import com.GJSMZ.patent.dto.RegisterDTO;
+import com.GJSMZ.patent.dto.ResetPwdDTO;
+import com.GJSMZ.patent.dto.SendCodeDTO;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/auth")
+public class AuthController {
+
+    @Autowired
+    private SysUserService userService;
+    @Autowired
+    private SysVerifyCodeService codeService;
+
+    // 登录接口
+    @PostMapping("/login")
+    public Map<String, Object> login(@Validated @RequestBody LoginDTO dto) {
+        String token = userService.login(dto);
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", 200);
+        result.put("msg", "登录成功");
+        result.put("data", token);
+        return result;
+    }
+
+    // 注册接口
+    @PostMapping("/register")
+    public Map<String, Object> register(@Validated @RequestBody RegisterDTO dto) {
+        boolean success = userService.register(dto);
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", success ? 200 : 400);
+        result.put("msg", success ? "注册成功" : "注册失败");
+        return result;
+    }
+
+    // 发送验证码接口
+    @PostMapping("/send-code")
+    public Map<String, Object> sendCode(@Validated @RequestBody SendCodeDTO dto) {
+        boolean success = codeService.sendCode(dto);
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", success ? 200 : 400);
+        result.put("msg", success ? "验证码发送成功" : "验证码发送失败");
+        return result;
+    }
+
+    // 找回密码接口
+    @PostMapping("/reset-pwd")
+    public Map<String, Object> resetPwd(@Validated @RequestBody ResetPwdDTO dto) {
+        boolean success = userService.resetPassword(dto);
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", success ? 200 : 400);
+        result.put("msg", success ? "密码重置成功" : "密码重置失败");
+        return result;
+    }
+}

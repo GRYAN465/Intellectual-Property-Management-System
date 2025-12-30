@@ -1,9 +1,33 @@
+server:
+  port: 8081 # 后端端口
 spring:
-  profiles:
-    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    #端口3306 work2是测试的数据库名 useUnicode是否使用Unicode字符集  useSSL指明是否进行SSL连接 serverTimezone设置时区
+    url: jdbc:mysql://localhost:3306/work2?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root # MySQL用户名
+    password: 123456 # 密码
+  # 短信/邮箱配置（根据实际服务商填写）
+  sms:
+    accessKey: your_sms_access_key
+    secretKey: your_sms_secret_key
+  mail:
+    host: smtp.qq.com
+    username: your_email@qq.com
+    password: your_email_auth_code
+    port: 465
+    protocol: smtps
+
 logging:
   level:
     root: INFO
     com.study: DEBUG
     org.springframework.security: DEBUG
     org.springframework.web: DEBUG
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.GJSMZ.patent.entity
+
+jwt:
+  secret: test_jwt_secret_key # 自定义密钥（至少32位）
+  expire: 7200 # 过期时间（/秒，暂定两小时）
