@@ -17,6 +17,19 @@ spring:
     password: your_email_auth_code
     port: 465
     protocol: smtps
+  profiles:
+    active: dev
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.GJSMZ.patent.entity
 
 logging:
   level:
@@ -24,10 +37,6 @@ logging:
     com.study: DEBUG
     org.springframework.security: DEBUG
     org.springframework.web: DEBUG
-mybatis-plus:
-  mapper-locations: classpath:mapper/*.xml
-  type-aliases-package: com.GJSMZ.patent.entity
-
 jwt:
   secret: test_jwt_secret_key # 自定义密钥（至少32位）
   expire: 7200 # 过期时间（/秒，暂定两小时）
