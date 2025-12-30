@@ -64,19 +64,23 @@ const form = ref({
 
 const handleLogin = async () => {
   try {
-    // 调用后端 /auth/login 接口
+    // 1. 调用登录接口
     const res = await request.post('/auth/login', {
       account: form.value.account,
       password: form.value.password,
       remember: form.value.remember
     })
-    // 后端返回的token在res.data中
+
+    // 2. 保存Token
     const token = res.data
-    // 调用后端接口获取用户信息（可选，也可在登录接口直接返回）
-    const userRes = await request.get('/auth/user-info') // 需后端新增该接口
+    // 给request实例配置默认Token请求头
+    request.defaults.headers.common['Authorization'] = 'Bearer ' + token
+
+    // 3. 调用用户信息接口
+    const userRes = await request.get('/auth/user-info')
     const userInfo = userRes.data
 
-    // 保存登录状态
+    // 4. 保存登录状态（原有逻辑）
     userStore.loginSuccess(token, userInfo)
     alert('登录成功！')
     router.push('/')

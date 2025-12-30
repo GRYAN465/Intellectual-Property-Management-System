@@ -1,5 +1,5 @@
 server:
-  port: 8082 # 后端端口
+  port: 8081 # 后端端口
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -35,13 +35,17 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.web: DEBUG
 jwt:
-  secret: test_jwt_secret_key # 自定义密钥（至少32位）
+  # 方式1：使用URL安全的Base64编码密钥（推荐，无_/-等异常字符）
+  # 生成方式：https://www.base64encode.org/ 输入32位以上字符串，选择URL安全编码
+  secret: ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SjFjMlZ5Ym1GdFltRnpaU0lzSW1saGRDSTZNVFExT0Rjek56UXhOREF3T0RrNU56STNOQT09
+  # 方式2：若用普通字符串，必须≥32位（纯字母数字，无_/-）
+  # secret: mysecretkey1234567890abcdefghijklmnopqrstuvwxyz123456
   expire: 7200 # 过期时间（/秒，暂定两小时）
 aliyun:
   market:
     sms:
       host: https://gyytz.market.alicloudapi.com  # 官方示例的host
       path: /sms/smsSend                         # 官方示例的path
-      appcode: 2b4a87e1958e40eb90f2e54b4d56e0ea                     # 替换为你的真实AppCode（官方示例强调的认证参数）
+      appcode: 2b4a87e1958e40eb90f2e54b4d56e0ea   # 替换为你的真实AppCode（官方示例强调的认证参数）
       smsSignId: 2e65b1bb3d054466b82f0c9d125465e2 # 替换为你的短信前缀ID（官方示例值）
       templateId: 908e94ccf08b4476ba6c876d13f084ad # 替换为你的短信模板ID（官方示例值）
