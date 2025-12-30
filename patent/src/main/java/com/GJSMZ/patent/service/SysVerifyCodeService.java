@@ -7,6 +7,8 @@ import com.GJSMZ.patent.dto.SendCodeDTO;
 
 public interface SysVerifyCodeService extends IService<SysVerifyCode> {
 
+    Boolean sendCode(SendCodeDTO dto);
+
     // 验证验证码
     Boolean checkCode(String target, Integer type, String code);
 }
