@@ -13,7 +13,7 @@ public class CorsConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
         // 允许前端域名跨域
-        config.addAllowedOrigin("http://localhost:8083");
+        config.addAllowedOrigin("http://localhost:8080");
         // 允许携带Cookie/Token
         config.setAllowCredentials(true);
         // 允许所有请求方法（GET/POST等）

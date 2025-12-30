@@ -50,8 +50,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // 精准允许前端8083端口跨域（避免*的安全风险）
-        config.setAllowedOrigins(Arrays.asList("http://localhost:8083"));
+        // 精准允许前端8080端口跨域（避免*的安全风险）
+        config.setAllowedOrigins(Arrays.asList("http://localhost:8080"));
         // 允许携带Cookie/Token（前端withCredentials=true对应）
         config.setAllowCredentials(true);
         // 允许所有请求方法
