@@ -2,7 +2,6 @@ package com.GJSMZ.patent.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
-import java.util.Date;
 
 /**
  * ip文件类
@@ -45,16 +44,15 @@ public class IpDocument {
     /**
      * 上传者id
      */
-    private String userId;
+    private String uploadUserId;
 
     /**
-     * 上传时间
+     * ip状态
      */
-    @TableField(fill = FieldFill.INSERT)
-    private Date uploadTime;
+    private int ipState;
 
     /**
      * 文件隐私状态
      */
-    private int status;
+    private int previewStatus;
 }
