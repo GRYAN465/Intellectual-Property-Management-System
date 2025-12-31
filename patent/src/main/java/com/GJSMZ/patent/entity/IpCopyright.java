@@ -7,6 +7,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 @Data
@@ -58,8 +59,20 @@ public class IpCopyright implements Serializable {
     private LocalDate expireDate;
 
     /** 是否过期 */
-    private String copyrightState;
+    private Integer copyrightState;
 
     /** 知识产权状态：1-私密，2-组员可查看，3-公开 */
     private Integer previewStatus;
+
+    /**
+     * 创建时间
+     */
+    @TableField(value = "create_time", fill = FieldFill.INSERT)
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间
+     */
+    @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
 }
