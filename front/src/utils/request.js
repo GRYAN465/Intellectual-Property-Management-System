@@ -1,46 +1,70 @@
 import axios from 'axios'
 import { useUserStore } from '@/store/userStore'
 import router from '../router'
+import { ElMessage } from 'element-plus' // 替换alert为ElementPlus提示（更友好）
 
-// 创建Axios实例，配置后端基础地址
+// 创建Axios实例
 const service = axios.create({
-    baseURL: 'http://localhost:8081', // 后端接口地址（端口8081）
+    baseURL: 'http://localhost:8081',
     timeout: 5000,
-    withCredentials: true // 允许携带Cookie（跨域需要）
+    withCredentials: true
 })
 
-// 请求拦截器：携带JWT Token
+// 请求拦截器：携带JWT Token（核心逻辑保留，补充容错）
 service.interceptors.request.use(
     config => {
+        // 避免Token为空时仍携带
         const token = localStorage.getItem('token')
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}` // 格式：Bearer + 空格 + token
+        if (token && token.trim()) { // 校验Token非空且非空白
+            config.headers.Authorization = `Bearer ${token.trim()}` // 去除首尾空格
         }
         return config
     },
     error => Promise.reject(error)
 )
 
-// 响应拦截器：统一处理后端返回格式
+// 响应拦截器：统一处理响应
 service.interceptors.response.use(
     response => {
         const res = response.data
-        // 后端返回code≠200则视为失败
         if (res.code !== 200) {
-            alert(res.msg || '请求失败')
-            return Promise.reject(new Error(res.msg || 'Error'))
+            ElMessage.error(res.msg || '请求失败')
+            return Promise.reject(new Error(res.msg || '请求失败'))
         }
-        return res // 成功则返回完整响应数据
+        return res
     },
     error => {
-        // Token过期/无效（后端返回401）
-        if (error.response?.status === 401) {
-            const userStore = useUserStore()
-            userStore.logout() // 清除登录状态
-            router.push('/auth?type=login')
-            alert('登录已过期，请重新登录')
+        // 改为延迟获取store，避免运行时错误
+        const getStore = () => {
+            try {
+                return useUserStore()
+            } catch (e) {
+                return null
+            }
         }
-        alert(error.message || '网络异常')
+
+        // Token过期/无效（401）处理
+        if (error.response?.status === 401) {
+            const userStore = getStore()
+            userStore?.logout() // 安全调用：有store则清除状态
+            localStorage.removeItem('token') // 强制清空Token
+            // 避免重复跳转登录页
+            if (router.currentRoute.fullPath !== '/auth?type=login') {
+                router.push('/auth?type=login')
+            }
+            ElMessage.error('登录已过期，请重新登录')
+        }
+        // 5. 其他错误分类提示（更精准）
+        else if (error.response?.status === 500) {
+            ElMessage.error('服务器内部错误，请稍后重试')
+        }
+        else if (error.message.includes('timeout')) {
+            ElMessage.error('请求超时，请检查网络')
+        }
+        else {
+            ElMessage.error(error.message || '网络异常，请重试')
+        }
+
         return Promise.reject(error)
     }
 )

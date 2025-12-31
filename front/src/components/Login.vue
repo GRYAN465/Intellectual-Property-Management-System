@@ -47,8 +47,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from "element-plus";
 import { useUserStore } from '@/store/userStore'
 import request from '../utils/request'
 
@@ -61,31 +62,52 @@ const form = ref({
   remember: false
 })
 
+// 登录页加载时清空旧Token
+onMounted(() => {
+  localStorage.removeItem('token')
+  // 清空request默认头中的旧Token
+  delete request.defaults.headers.common['Authorization']
+})
 
 const handleLogin = async () => {
   try {
-    // 1. 调用登录接口
+    if (!form.value.account || !form.value.password) {
+      ElMessage.warning('请输入账号和密码！')
+      return
+    }
+    // 1. 调用登录接口 未成功作为通用异常已由拦截器处理
     const res = await request.post('/auth/login', {
       account: form.value.account,
       password: form.value.password,
       remember: form.value.remember
     })
-
-    // 2. 保存Token
+    // 2. Token有效性校验
     const token = res.data
-    // 给request实例配置默认Token请求头
-    request.defaults.headers.common['Authorization'] = 'Bearer ' + token
+    if (!token) {
+      ElMessage.error('未获取到有效Token')
+      return
+    }
+    // 配置request默认头
+    request.defaults.headers.common['Authorization'] = `Bearer ${token}`
 
-    // 3. 调用用户信息接口
+    // 调用用户信息接口
     const userRes = await request.get('/auth/user-info')
     const userInfo = userRes.data
-
-    // 4. 保存登录状态（原有逻辑）
+    // 保存登录状态
     userStore.loginSuccess(token, userInfo)
-    alert('登录成功！')
+    ElMessage.success('登录成功！')
     router.push('/')
   } catch (err) {
-    console.error('登录失败：', err)
+    // 完善异常处理
+    console.error('登录异常：', err)
+    // 异常时清空Token，避免脏数据
+    localStorage.removeItem('token')
+    delete request.defaults.headers.common['Authorization']
+
+    // 登录异常提示
+    if (!err.response) {
+      ElMessage.error('登录请求发送失败，请检查网络')
+  }
   }
 }
 

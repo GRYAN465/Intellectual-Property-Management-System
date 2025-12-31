@@ -75,6 +75,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from "element-plus";
 import request from '../utils/request'
 
 const router = useRouter()
@@ -91,7 +92,7 @@ const form = ref({
 const sendCode = async () => {
   const account = form.value.account
   if (!account) {
-    alert(`请输入${resetType.value === 'phone' ? '手机号' : '邮箱'}`)
+    ElMessage.error(`请输入${resetType.value === 'phone' ? '手机号' : '邮箱'}`)
     return
   }
 
@@ -100,14 +101,14 @@ const sendCode = async () => {
       target: account,
       type: 2
     })
-    alert('验证码已发送！')
+    ElMessage.success('验证码已发送！')
     countdown.value = 60
     const timer = setInterval(() => {
       countdown.value--
       if (countdown.value <= 0) clearInterval(timer)
     }, 1000)
   } catch (err) {
-    console.error('发送验证码失败：', err)
+    ElMessage.error('发送验证码失败：', err)
   }
 }
 
@@ -115,7 +116,7 @@ const sendCode = async () => {
 const handleReset = async () => {
   const { password, confirmPwd } = form.value
   if (password !== confirmPwd) {
-    alert('两次密码不一致！')
+    ElMessage.error('两次密码不一致！')
     return
   }
 
