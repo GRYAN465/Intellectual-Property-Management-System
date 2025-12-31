@@ -60,6 +60,20 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- SpringDoc OpenAPI 核心依赖 + UI界面（适配 Spring Boot 3.x） -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.5.0</version> <!-- 稳定版本，适配 Spring Boot 3.5.x -->
+		</dependency>
+
+		<!-- 可选：如果需要支持注解的类型提示，可添加 -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-common</artifactId>
+			<version>2.5.0</version>
+		</dependency>
+
 		<!-- JWT 生成/解析令牌（适配Spring Boot 3） -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
