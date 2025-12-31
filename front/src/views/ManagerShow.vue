@@ -36,7 +36,7 @@
           <span class="dashboard-card-title">待审批产权</span>
         </div>
         <el-table
-            :data="pendingPatentsList"
+            :data="coreStats.pendingPatentsList"
             border
             size="small"
             style="width: 100%;"
@@ -59,11 +59,26 @@
       </el-card>
     </div>
 
-    <!-- 3. 年报统计大模块（核心交互：年份选择） -->
+    <!-- 3. 年报统计大模块（核心交互：年份选择 + 产权分类选择） -->
     <el-card shadow="hover" class="dashboard-card dashboard-card-full-width">
-      <!-- 年报标题 + 年份下拉选择框 -->
+      <!-- 年报标题 + 年份下拉选择框 + 产权分类下拉框 -->
       <div class="dashboard-annual-header">
         <span class="dashboard-annual-title">年报统计</span>
+        <!-- 新增：产权分类下拉框 -->
+        <el-select
+            v-model="selectedIpType"
+            placeholder="请选择产权类型"
+            size="small"
+            class="dashboard-iptype-select"
+            @change="handleIpTypeChange"
+        >
+          <el-option
+              v-for="type in ipTypeList"
+              :key="type.value"
+              :label="type.label"
+              :value="type.value"
+          />
+        </el-select>
         <el-select
             v-model="selectedYear"
             placeholder="请选择年份"
@@ -171,54 +186,59 @@ import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading } from 'e
 // 导入仪表盘接口（匹配managerShow.js的导出格式）
 import {
   getCoreStats,
-  getPendingPatents,
   getYearList,
   getAnnualReportByYear
 } from '@/api/managerShow';
 
 // ========== 响应式数据定义（统一命名，清晰分类） ==========
-// 核心统计数据（总产权数、活跃用户、总维护成本、产权状态）
+// 1. 核心统计数据（总产权数、活跃用户、总维护成本、产权状态）
 const coreStats = ref({
   totalIpCount: 2568,
   activeUserCount: 136,
   totalMaintainCost: 98765,
   ipStatusRatio: {
     valid: 1926,
-    expired: 642
-  }
+    expired: 642,
+  },
+  pendingPatentsList: [
+    {
+      id: 1,
+      patentName: "一种智能终端数据加密方法",
+      applicant: "张三",
+      applyTime: "2025-11-20",
+      status: "待审核"
+    },
+    {
+      id: 2,
+      patentName: "新能源汽车电池续航优化装置",
+      applicant: "李四",
+      applyTime: "2025-11-15",
+      status: "待审核"
+    },
+    {
+      id: 3,
+      patentName: "人工智能图像识别算法",
+      applicant: "王五",
+      applyTime: "2025-11-10",
+      status: "待审核"
+    },
+    {
+      id: 4,
+      patentName: "物联网设备远程控制系统",
+      applicant: "赵六",
+      applyTime: "2025-11-05",
+      status: "待审核"
+    }
+  ]
 });
 
-// 2. 待审批产权列表初始值
-const pendingPatentsList = ref([
-  {
-    id: 1,
-    patentName: "一种智能终端数据加密方法",
-    applicant: "张三",
-    applyTime: "2025-11-20",
-    status: "待审核"
-  },
-  {
-    id: 2,
-    patentName: "新能源汽车电池续航优化装置",
-    applicant: "李四",
-    applyTime: "2025-11-15",
-    status: "待审核"
-  },
-  {
-    id: 3,
-    patentName: "人工智能图像识别算法",
-    applicant: "王五",
-    applyTime: "2025-11-10",
-    status: "待审核"
-  },
-  {
-    id: 4,
-    patentName: "物联网设备远程控制系统",
-    applicant: "赵六",
-    applyTime: "2025-11-05",
-    status: "待审核"
-  }
+// 2. 产权类型列表 + 选中类型（新增核心）
+const ipTypeList = ref([
+  { value: "专利", label: "专利" },
+  { value: "著作权", label: "著作权" },
+  { value: "商标", label: "商标" }
 ]);
+const selectedIpType = ref('专利'); // 默认选中专利
 
 // 3. 年份列表初始值 + 选中年份
 const yearList = ref([
@@ -228,7 +248,7 @@ const yearList = ref([
 ]);
 const selectedYear = ref('2024');
 
-// 4. 年报数据初始值（按年份默认返回2024年数据）
+// 4. 年报数据初始值（按年份+产权类型默认返回2024年-专利数据）
 const annualReport = ref({
   annualCore: {
     newApplyCount: 2100,
@@ -489,8 +509,8 @@ const loadCoreStats = async () => {
  */
 const loadPendingPatents = async () => {
   try {
-    const { data } = await getPendingPatents();
-    pendingPatentsList.value = data;
+    const { data } = await getCoreStats();
+    coreStats.value = data;
   } catch (error) {
     console.error('加载待审批产权列表失败：', error);
   }
@@ -513,18 +533,19 @@ const loadYearList = async () => {
 };
 
 /**
- * 按年份加载年度报告数据
+ * 按年份+产权类型加载年度报告数据（核心修改：新增ipType参数）
  * @param {string} year - 要查询的年份
+ * @param {string} ipType - 要查询的产权类型（专利/著作权/商标）
  */
-const loadAnnualReportByYear = async (year) => {
+const loadAnnualReportByCondition = async (year, ipType) => {
   try {
-    // 按接口要求传递params参数 { year: xxx }
-    const { data } = await getAnnualReportByYear({ year });
+    // 接口参数新增 ipType 字段，与年份一起传递
+    const { data } = await getAnnualReportByYear({ year, ipType });
     annualReport.value = data;
     // 重新渲染图表
     initAllCharts();
   } catch (error) {
-    console.error(`加载${year}年年度报告数据失败：`, error);
+    console.error(`加载${year}年-${ipType}的年度报告数据失败：`, error);
   }
 };
 
@@ -540,7 +561,28 @@ const handleYearChange = async (year) => {
     background: 'rgba(0, 0, 0, 0.1)'
   });
   try {
-    await loadAnnualReportByYear(year);
+    // 传递 年份 + 当前选中的产权类型
+    await loadAnnualReportByCondition(year, selectedIpType.value);
+  } finally {
+    // 关闭加载状态
+    loadingInstance.value?.close();
+  }
+};
+
+/**
+ * 产权类型选择变更事件处理（新增）
+ */
+const handleIpTypeChange = async (ipType) => {
+  if (!ipType) return;
+  // 显示加载状态
+  loadingInstance.value = ElLoading.service({
+    lock: true,
+    text: '正在加载数据...',
+    background: 'rgba(0, 0, 0, 0.1)'
+  });
+  try {
+    // 传递 当前选中的年份 + 产权类型
+    await loadAnnualReportByCondition(selectedYear.value, ipType);
   } finally {
     // 关闭加载状态
     loadingInstance.value?.close();
@@ -561,8 +603,9 @@ onMounted(async () => {
       loadPendingPatents(),
       loadYearList()
     ]);
-    if (selectedYear.value) {
-      await loadAnnualReportByYear(selectedYear.value);
+    // 初始化加载：默认年份 + 默认产权类型
+    if (selectedYear.value && selectedIpType.value) {
+      await loadAnnualReportByCondition(selectedYear.value, selectedIpType.value);
     }
     window.addEventListener('resize', handleChartResize);
 
@@ -576,6 +619,7 @@ onMounted(async () => {
     loadingInstance.value?.close();
   }
 });
+
 onUnmounted(() => {
   // 移除窗口 resize 事件监听
   window.removeEventListener('resize', handleChartResize);
@@ -724,6 +768,11 @@ onUnmounted(() => {
   font-weight: 700;
   color: #1f2937;
   margin: 0;
+}
+
+/* 新增：产权类型下拉框样式 */
+.dashboard-iptype-select {
+  width: 120px;
 }
 
 .dashboard-year-select {
