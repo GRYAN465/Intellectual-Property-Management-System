@@ -1,57 +1,115 @@
 package com.GJSMZ.patent.entity;
 
-
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
-import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.io.Serializable;
 
+/**
+ * 专利实体类
+ */
 @Data
+@EqualsAndHashCode(callSuper = false)
+@Accessors(chain = true)
 @TableName("ip_patent")
 public class IpPatent implements Serializable {
+
     @Serial
     private static final long serialVersionUID = 1L;
 
-    @TableId(value = "application_id")
+    /**
+     * 关联申请ID（主键，外键关联 ip_application.application_id）
+     */
+    @TableId(value = "application_id", type = IdType.INPUT)
     private Long applicationId;
 
-    /** 知识产权名称 */
+    /**
+     * 知识产权名称
+     */
+    @TableField("ip_name")
     private String ipName;
 
-    /** 专利号/公开号 */
-    private String patentCode;
+    /**
+     * 申请号
+     */
+    @TableField("application_number")
+    private String applicationNumber;
 
-    /** 发明人列表，JSON格式存储 */
-    private String inventors;
+    /**
+     * 公开号（授权前公开的编号）
+     */
+    @TableField("publication_number")
+    private String publicationNumber;
 
-    /** 发明人数量 */
-    private Integer inventorCount;
+    /**
+     * 公开日（授权前公开日期）
+     */
+    @TableField("publication_date")
+    private LocalDate publicationDate;
 
-    /** 第一发明人 */
-    private String firstInventor;
+    /**
+     * 专利分类号（IPC 分类号）
+     */
+    @TableField("classification_code")
+    private String classificationCode;
 
-    /** 技术领域 */
-    private String technicalField;
+    /**
+     * 专利证书号（授权后颁发的证书编号）
+     */
+    @TableField("certificate_number")
+    private String certificateNumber;
 
-    /** 申请费 */
-    private BigDecimal applicationFee;
+    /**
+     * 国别/地区（CN/JP/US 等）
+     */
+    @TableField(value = "country_region", fill = FieldFill.INSERT)
+    private String countryRegion = "CN";
 
-    /** 授权日 */
-    private LocalDate authorizationDate;
+    /**
+     * 法律状态（受理、实审、授权、无效等）
+     */
+    @TableField("legal_status")
+    private String legalStatus;
 
-    /** 到期日（保护期截止日） */
-    private LocalDate expireDate;
+    /**
+     * 上次缴费金额
+     */
+    @TableField("annual_fee_amount")
+    private BigDecimal annualFeeAmount;
 
-    /** 权利主体（专利权人） */
-    private String rightSubject;
+    /**
+     * 创建时间
+     */
+    @TableField(value = "create_time", fill = FieldFill.INSERT)
+    private LocalDateTime createTime;
 
-    /** 专利状态 */
-    private String patentState;
+    /**
+     * 更新时间
+     */
+    @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
 
-    /** 知识产权状态：1-私密，2-组员可查看，3-公开 */
+    /**
+     * 代理状态：1-正常 2-未过期待缴费 3-过期
+     */
+    @TableField("Agency_state")
+    private Integer agencyState;
+
+    /**
+     * 知识产权状态：1-私密，2-组员可查看，3-公开
+     */
+    @TableField("preview_status")
     private Integer previewStatus;
+
+    /**
+     * 申请费
+     */
+    @TableField("application_fee")
+    private BigDecimal applicationFee;
 }
