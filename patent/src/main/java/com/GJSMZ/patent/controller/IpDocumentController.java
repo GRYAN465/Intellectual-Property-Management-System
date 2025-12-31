@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
+import com.GJSMZ.patent.dto.Resp;
 
 @RestController
 @RequestMapping("/api/ip-documents")
@@ -22,7 +23,7 @@ public class IpDocumentController {
     private IpDocumentMapper ipDocumentMapper;
 
     @GetMapping("/search")
-    public List<IpDocument> search(@RequestParam(value = "keyword", required = false) String keyword,
+    public Resp<List<IpDocument>> search(@RequestParam(value = "keyword", required = false) String keyword,
                                    @RequestParam(value = "code", required = false) String code) {
         QueryWrapper<IpDocument> qw = new QueryWrapper<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -33,6 +34,7 @@ public class IpDocumentController {
         if (code != null && !code.trim().isEmpty()) {
             qw.eq("ip_id", code.trim());
         }
-        return ipDocumentMapper.selectList(qw);
+        List<IpDocument> list = ipDocumentMapper.selectList(qw);
+        return Resp.success(list);
     }
 }
