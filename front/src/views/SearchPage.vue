@@ -85,7 +85,7 @@
                 <th>专利名称</th>
                 <th>专利编号</th>
                 <th>专利申请人</th>
-                <th>所属团队</th>
+                <th>类型</th>
                 <th>申请日期</th>
                 <th class="align-right">操作</th>
               </tr>
@@ -157,16 +157,70 @@ const fetchData = async () => {
         code: searchCode.value
       }
     })
-    // 支持两种后端返回格式：1) 统一封装 { code,msg,data }  2) 直接返回数组
-    const list = Array.isArray(res) ? res : (res && res.data ? res.data : [])
-    rows.value = list.map(item => ({
-      id: item.docId,
-      name: item.docName,
-      code: item.ipId,
-      applicant: item.userId,
-      team: 'Default Team',
-      date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
-    }))
+    
+    let allItems = []
+    const data = res.data || res
+
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      // Handle new map structure
+      const { documents, patents, trademarks, copyrights } = data
+      
+      if (Array.isArray(documents)) {
+        allItems = allItems.concat(documents.map(item => ({
+          id: 'doc_' + item.docId,
+          name: item.docName,
+          code: item.ipId,
+          applicant: item.userId,
+          team: '文档',
+          date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
+        })))
+      }
+      
+      if (Array.isArray(patents)) {
+        allItems = allItems.concat(patents.map(item => ({
+          id: 'pat_' + item.applicationId,
+          name: item.ipName,
+          code: item.patentCode,
+          applicant: item.rightSubject,
+          team: '专利',
+          date: item.authorizationDate
+        })))
+      }
+      
+      if (Array.isArray(trademarks)) {
+        allItems = allItems.concat(trademarks.map(item => ({
+          id: 'tm_' + item.applicationId,
+          name: item.ipName,
+          code: item.trademarkNo,
+          applicant: item.rightSubject,
+          team: '商标',
+          date: item.approvalRegDate
+        })))
+      }
+      
+      if (Array.isArray(copyrights)) {
+        allItems = allItems.concat(copyrights.map(item => ({
+          id: 'cpy_' + item.applicationId,
+          name: item.ipName,
+          code: String(item.applicationId),
+          applicant: item.copyrightOwner,
+          team: '著作权',
+          date: item.publishDate
+        })))
+      }
+    } else if (Array.isArray(data)) {
+      // Fallback for array format
+      allItems = data.map(item => ({
+        id: item.docId,
+        name: item.docName,
+        code: item.ipId,
+        applicant: item.userId,
+        team: '文档',
+        date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
+      }))
+    }
+
+    rows.value = allItems
     totalItems.value = rows.value.length
   } catch (error) {
     console.error(error)

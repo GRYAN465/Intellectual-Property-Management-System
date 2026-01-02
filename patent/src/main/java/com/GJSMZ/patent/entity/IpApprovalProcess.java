@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Date;
 
 @Data
-@TableName("ip_approval_process")
+@TableName("_approval_process")
 public class IpApprovalProcess implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
