@@ -47,6 +47,9 @@
           <el-table-column prop="applyTime" label="申请时间"  />
           <el-table-column prop="status" label="状态" />
         </el-table>
+        <div style="text-align: right; margin-top: 10px;">
+          <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
+        </div>
       </el-card>
 
       <!-- 产权状态饼图（窄占比） -->
@@ -182,14 +185,9 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import * as echarts from 'echarts';
 // 导入 Element Plus 组件（局部注册，按需引入）
-import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading } from 'element-plus';
+import {ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading, ElButton} from 'element-plus';
 // 导入仪表盘接口（匹配managerShow.js的导出格式）
 import request from '../utils/request'
-// import {
-//   // getCoreStats,
-//   getYearList,
-//   getAnnualReportByYear
-// } from '@/api/managerShow';
 
 // ========== 响应式数据定义（统一命名，清晰分类） ==========
 // 1. 核心统计数据（总产权数、活跃用户、总维护成本、产权状态）
@@ -533,7 +531,9 @@ const loadAnnualReportByCondition = async (year, ipType) => {
     console.error(`加载${year}年-${ipType}的年度报告数据失败：`, error);
   }
 };
-
+const goToPend = () => {
+  console.log("前往审批页面");
+};
 /**
  * 年份选择变更事件处理
  */

@@ -34,7 +34,7 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         dto.setTotalMaintainCost(98765);
         List<CoreStatsDTO.PendingPatentDTO> p = new ArrayList<>();
         p.add(new CoreStatsDTO.PendingPatentDTO(1,"1","1","1"));
-        dto.setPendingPatent(p);
+        dto.setPendingPatentsList(p);
 
         return Resp.success(dto);
     }

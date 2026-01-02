@@ -163,11 +163,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-// 新增引入图标组件
+import {useUserStore} from '@/store/userStore'
 import { ElCard, ElTable, ElTableColumn, ElButton, ElIcon ,ElTag } from 'element-plus';
 import { InfoFilled, WarningFilled } from '@element-plus/icons-vue';
 import request from '../utils/request';
 
+const userStore = useUserStore();
+const userId = userStore.userInfo.userId;
 // ========== 响应式数据定义 ==========
 // 1. 顶部核心统计数据
 const personalStats = ref({
@@ -293,7 +295,7 @@ const goToRenew = () => {
  */
 const loadPersonalStats = async () => {
   try {
-    const { data } = await request.get('api/PersonalCenter/personalStats');
+    const { data } = await request.get('api/UserShow/userStats',{params:{userId}});
     personalStats.value = data;
   } catch (error) {
     console.error('加载核心统计数据失败：', error);
@@ -305,7 +307,7 @@ const loadPersonalStats = async () => {
  */
 const loadPersonalApplyList = async () => {
   try {
-    const { data } = await request.get('api/PersonalCenter/personalApplyList');
+    const { data } = await request.get('api/UserShow/userApplyList',{params:{userId}});
     personalApplyList.value = data;
   } catch (error) {
     console.error('加载个人申请产权列表失败：', error);
@@ -317,7 +319,7 @@ const loadPersonalApplyList = async () => {
  */
 const loadPendingRenewList = async () => {
   try {
-    const { data } = await request.get('api/PersonalCenter/pendingRenewList');
+    const { data } = await request.get('api/UserShow/userRenewList',{params:{userId}});
     pendingRenewList.value = data;
   } catch (error) {
     console.error('加载待续费产权列表失败：', error);

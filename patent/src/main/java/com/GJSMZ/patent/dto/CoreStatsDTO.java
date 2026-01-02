@@ -17,7 +17,7 @@ public class CoreStatsDTO {
     //产权状态
     private IpStatusRatioDTO ipStatusRatio;
     //待审批项
-    private List<PendingPatentDTO> pendingPatent;
+    private List<PendingPatentDTO> pendingPatentsList;
 
     @Data
     public static class IpStatusRatioDTO {
