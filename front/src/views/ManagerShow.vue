@@ -47,6 +47,9 @@
           <el-table-column prop="applyTime" label="申请时间"  />
           <el-table-column prop="status" label="状态" />
         </el-table>
+        <div style="text-align: right; margin-top: 10px;">
+          <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
+        </div>
       </el-card>
 
       <!-- 产权状态饼图（窄占比） -->
@@ -182,13 +185,9 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import * as echarts from 'echarts';
 // 导入 Element Plus 组件（局部注册，按需引入）
-import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading } from 'element-plus';
+import {ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading, ElButton} from 'element-plus';
 // 导入仪表盘接口（匹配managerShow.js的导出格式）
-import {
-  getCoreStats,
-  getYearList,
-  getAnnualReportByYear
-} from '@/api/managerShow';
+import request from '../utils/request'
 
 // ========== 响应式数据定义（统一命名，清晰分类） ==========
 // 1. 核心统计数据（总产权数、活跃用户、总维护成本、产权状态）
@@ -231,7 +230,6 @@ const coreStats = ref({
     }
   ]
 });
-
 // 2. 产权类型列表 + 选中类型（新增核心）
 const ipTypeList = ref([
   { value: "专利", label: "专利" },
@@ -239,7 +237,6 @@ const ipTypeList = ref([
   { value: "商标", label: "商标" }
 ]);
 const selectedIpType = ref('专利'); // 默认选中专利
-
 // 3. 年份列表初始值 + 选中年份
 const yearList = ref([
   { value: "2024", label: "2024年" },
@@ -247,7 +244,6 @@ const yearList = ref([
   { value: "2022", label: "2022年" }
 ]);
 const selectedYear = ref('2024');
-
 // 4. 年报数据初始值（按年份+产权类型默认返回2024年-专利数据）
 const annualReport = ref({
   annualCore: {
@@ -304,21 +300,8 @@ const annualReport = ref({
       fee: 21943,
       color: "#66B2FF"
     },
-    {
-      ipType: "其他",
-      count: 3317,
-      fee: 21943,
-      color: "#99CCFF"
-    },
-    {
-      ipType: "其他",
-      count: 3015,
-      fee: 21943,
-      color: "#CCCCCC"
-    }
   ]
 });
-
 // ECharts 实例缓存（用于销毁和自适应）
 const chartsInstance = ref({});
 // 加载状态
@@ -497,7 +480,7 @@ const handleChartResize = () => {
  */
 const loadCoreStats = async () => {
   try {
-    const { data } = await getCoreStats();
+    const { data } = await request.get('api/ManagerShow/coreStats');
     coreStats.value = data;
   } catch (error) {
     console.error('加载核心统计数据失败：', error);
@@ -509,7 +492,7 @@ const loadCoreStats = async () => {
  */
 const loadPendingPatents = async () => {
   try {
-    const { data } = await getCoreStats();
+    const { data } = await request.get('api/ManagerShow/coreStats');
     coreStats.value = data;
   } catch (error) {
     console.error('加载待审批产权列表失败：', error);
@@ -521,8 +504,8 @@ const loadPendingPatents = async () => {
  */
 const loadYearList = async () => {
   try {
-    const { data } = await getYearList();
-    yearList.value = data;
+    const { data } = await request.get('api/ManagerShow/yearList');
+    yearList.value = data
     // 默认选中最新年份（列表第一个）
     if (data.length > 0) {
       selectedYear.value = data[0].value;
@@ -540,7 +523,7 @@ const loadYearList = async () => {
 const loadAnnualReportByCondition = async (year, ipType) => {
   try {
     // 接口参数新增 ipType 字段，与年份一起传递
-    const { data } = await getAnnualReportByYear({ year, ipType });
+    const { data } = await request.get('api/ManagerShow/annualReport',{params:{ year:year,ipType: ipType }});
     annualReport.value = data;
     // 重新渲染图表
     initAllCharts();
@@ -548,7 +531,9 @@ const loadAnnualReportByCondition = async (year, ipType) => {
     console.error(`加载${year}年-${ipType}的年度报告数据失败：`, error);
   }
 };
-
+const goToPend = () => {
+  console.log("前往审批页面");
+};
 /**
  * 年份选择变更事件处理
  */

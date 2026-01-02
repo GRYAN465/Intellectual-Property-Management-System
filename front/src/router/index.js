@@ -3,8 +3,11 @@ import Home from '../views/Home.vue'
 import About from '../views/About.vue'
 import AuthPage from '../views/AuthPage.vue'
 import Manager from '../views/ManagerShow.vue'
+import UserShow from "@/views/UserShow.vue";
 import SearchPage from '../views/SearchPage.vue'
 import { useUserStore } from '@/store/userStore'
+
+
 
 const routes = [
   {
@@ -28,6 +31,11 @@ const routes = [
     path: '/manager',
     name: 'Manager',
     component: Manager,
+  },
+  {
+    path: '/userShow',
+    name: 'UserShow',
+    component: UserShow,
   },
   {
     path: '/auth',

@@ -21,30 +21,25 @@ public class ManagerShowController {
 
     // 1. 获取核心统计数据
     @GetMapping("/coreStats")
-    public CoreStatsDTO getCoreStats() {
+    public Resp<CoreStatsDTO> getCoreStats() {
         return managerShowService.getCoreStats();
     }
 
-//    // 2. 获取待审批产权列表
-//    @GetMapping("/pendingPatents")
-//    public List<PendingPatentDTO> getPendingPatents() {
-//        return managerShowService.getPendingPatents();
-//    }
 
     // 2. 获取年份列表
     @GetMapping("/yearList")
-    public List<YearOptionDTO> getYearList() {
+    public Resp<List<YearOptionDTO>> getYearList() {
         return managerShowService.getYearList();
     }
 
     // 3. 按年份获取年报数据
     @GetMapping("/annualReport")
-    public AnnualReportDTO getAnnualReport(
+    public Resp< AnnualReportDTO> getAnnualReport(
             @RequestParam String year,
             @RequestParam String ipType // 新增接收产权类型参数
     ) {
         // 业务逻辑：根据year和ipType查询对应数据
-        AnnualReportDTO data = managerShowService.getAnnualReport(year, ipType);
-        return data;
+        return managerShowService.getAnnualReport(year, ipType);
+
     }
 }
