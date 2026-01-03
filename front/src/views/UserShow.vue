@@ -48,7 +48,7 @@
         </div>
       </header>
 
-      <!-- 3. 原有个人端核心内容：完全保留不变 -->
+      <!-- 3. 原有个人端核心内容：添加滚动容器 -->
       <div class="dashboard-container">
         <!-- 1. 顶部核心统计卡片区域 -->
         <div class="dashboard-section dashboard-section-top">
@@ -84,13 +84,17 @@
             <div class="dashboard-card-title-wrapper">
               <span class="dashboard-card-title">个人申请产权</span>
             </div>
-            <el-table
-                :data="personalApplyList.data"
-                border
-                size="small"
-                style="width: 100%;"
-                :cell-style="{ padding: '8px 10px' }"
-            >
+            <!-- 新增：个人申请产权表格滚动容器 -->
+            <div class="personal-apply-table-container">
+              <el-table
+                  :data="personalApplyList.data"
+                  border
+                  size="small"
+                  style="width: 100%;"
+                  :cell-style="{ padding: '8px 10px' }"
+
+              :header-cell-style="{ position: 'sticky', top: 0, background: '#fff', zIndex: 1 }"
+              >
               <el-table-column prop="propertyName" label="产权名称" width="230" />
               <el-table-column prop="propertyType" label="产权分类" width="230" />
               <el-table-column
@@ -112,7 +116,8 @@
                   <el-button type="text" size="small" @click="handleDetail">详情</el-button>
                 </template>
               </el-table-column>
-            </el-table>
+              </el-table>
+            </div>
           </el-card>
 
           <!-- 消息提示框（优化样式） -->
@@ -151,13 +156,16 @@
             <div class="dashboard-card-title-wrapper">
               <span class="dashboard-card-title">待续费产权</span>
             </div>
-            <el-table
-                :data="pendingRenewList.data"
-                border
-                size="small"
-                style="width: 100%;"
-                :cell-style="{ padding: '8px 10px' }"
-            >
+            <!-- 新增：待续费产权表格滚动容器 -->
+            <div class="pending-renew-table-container">
+              <el-table
+                  :data="pendingRenewList.data"
+                  border
+                  size="small"
+                  style="width: 100%;"
+                  :cell-style="{ padding: '8px 10px' }"
+              :header-cell-style="{ position: 'sticky', top: 0, background: '#fff', zIndex: 1 }"
+              >
               <el-table-column prop="propertyName" label="产权名称" width="300" />
               <el-table-column
                   prop="renewStatus"
@@ -174,7 +182,8 @@
                 </template>
               </el-table-column>
               <el-table-column prop="renewDeadline" label="续费截止日期"  />
-            </el-table>
+              </el-table>
+            </div>
             <div style="text-align: right; margin-top: 10px;">
               <el-button type="primary" size="small" @click="goToRenew">前往续费</el-button>
             </div>
@@ -247,6 +256,16 @@ const personalApplyList = ref({
       propertyName: "专利四",
       propertyType: "外观设计",
       approvalStatus: 3
+    },
+    {
+      propertyName: "专利四",
+      propertyType: "外观设计",
+      approvalStatus: 3
+    },
+    {
+      propertyName: "专利四",
+      propertyType: "外观设计",
+      approvalStatus: 3
     }
   ],
   pendingCount: 2,
@@ -258,17 +277,17 @@ const pendingRenewList = ref({
   data: [
     {
       propertyName: "专利二",
-      renewStatus: 1, // 1-待续费
+      renewStatus: 1, // 1-待续费 2-未到期 3-已过期
       renewDeadline: "2025-12-12"
     },
     {
       propertyName: "专利三",
-      renewStatus: 1,
+      renewStatus: 2,
       renewDeadline: "2025-12-12"
     },
     {
       propertyName: "专利四",
-      renewStatus: 1,
+      renewStatus: 3,
       renewDeadline: "2025-12-12"
     }
   ],
@@ -283,7 +302,7 @@ const pendingRenewList = ref({
  */
 const getApprovalStatusText = (status) => {
   switch (status) {
-    case 1: return "申请";
+    case 1: return "申请中";
     case 2: return "组长审批";
     case 3: return "管理员审批";
     case 4: return "已通过";
@@ -549,6 +568,48 @@ onMounted(async () => {
 .el-table__row:hover>td {
   background-color: #f5f7fa !important;
 }
+
+/* 新增：个人申请产权表格滚动容器样式 */
+.personal-apply-table-container {
+  width: 100%;
+  height: 180px; /* 固定高度 */
+  overflow-y: auto; /* 垂直滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动 */
+  margin: 8px 0; /* 上下间距 */
+}
+
+/* 新增：待续费产权表格滚动容器样式 */
+.pending-renew-table-container {
+  width: 100%;
+  height: 180px; /* 固定高度 */
+  overflow-y: auto; /* 垂直滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动 */
+  margin: 8px 0; /* 上下间距 */
+}
+
+/* 优化滚动条样式 */
+.personal-apply-table-container::-webkit-scrollbar,
+.pending-renew-table-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.personal-apply-table-container::-webkit-scrollbar-track,
+.pending-renew-table-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.personal-apply-table-container::-webkit-scrollbar-thumb,
+.pending-renew-table-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.personal-apply-table-container::-webkit-scrollbar-thumb:hover,
+.pending-renew-table-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
 .ip-dashboard {
   display: grid;
   grid-template-columns: 230px 1fr;
@@ -713,16 +774,21 @@ onMounted(async () => {
     display: none;
   }
 }
-/* 响应式适配（保留原有） */
-@media (max-width: 1024px) {
-  .dashboard-card-wide, .dashboard-card-narrow {
-    flex: 1 1 100%;
-  }
-}
 
+/* 响应式适配表格滚动容器 */
 @media (max-width: 768px) {
   .dashboard-section {
     flex-direction: column;
+  }
+
+  .dashboard-card-wide, .dashboard-card-narrow {
+    flex: 1 1 100%;
+  }
+
+  /* 小屏幕调整表格滚动容器高度 */
+  .personal-apply-table-container,
+  .pending-renew-table-container {
+    height: 200px;
   }
 }
 </style>
