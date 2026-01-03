@@ -58,7 +58,7 @@ public class IpDocumentController {
         // 搜索专利
         QueryWrapper<IpPatent> pw = new QueryWrapper<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
-            pw.and(w -> w.like("ip_name", keyword.trim()).or().like("patent_code", keyword.trim()));
+            pw.and(w -> w.like("ip_name", keyword.trim()).or().like("publication_number", keyword.trim()));
         }
         if (code != null && !code.trim().isEmpty()) {
             pw.eq("application_id", code.trim());

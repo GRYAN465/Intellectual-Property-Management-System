@@ -1,4 +1,5 @@
 <template>
+  <DashboardLayout pageTitle="撤销记录页">
   <div class="dashboard-container">
     <!-- 1. 顶部核心统计卡片区域 -->
     <div class="dashboard-section dashboard-section-top">
@@ -159,9 +160,11 @@
       </el-card>
     </div>
   </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
+import DashboardLayout from '../components/DashboardLayout.vue'
 import { ref, onMounted } from 'vue';
 import {useUserStore} from '@/store/userStore'
 import { ElCard, ElTable, ElTableColumn, ElButton, ElIcon ,ElTag } from 'element-plus';

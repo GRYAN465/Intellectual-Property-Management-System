@@ -25,13 +25,11 @@ const routes = [
      path: '/search',
      name: 'Search',
      component: SearchPage,
-     meta: { requiresAuth: true } // 需要登录才能访问
    },
   {
     path: '/manager',
     name: 'Manager',
     component: Manager,
-    meta: { requiresAuth: true } // 需要登录才能访问0
   },
   {
     path: '/userShow',

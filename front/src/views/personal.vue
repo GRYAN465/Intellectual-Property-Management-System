@@ -1,102 +1,119 @@
 <template>
-  <div class="ip-dashboard">
-    <!-- 侧边栏（复用原有样式） -->
-    <aside class="sidebar">
-      <div class="logo">
-        <div class="logo-mark">IP</div>
-        <div class="logo-text">
-          <p>智慧办公</p>
-          <small>知识产权管理系统</small>
+  <DashboardLayout pageTitle="个人中心">
+    <div class="personal-grid">
+      <!-- 欢迎栏 -->
+      <div class="welcome-bar">
+        <span>Hi, {{ userInfo.real_name }}</span>
+        <span class="welcome-desc">下午好，今天是你加入公司的第 100 天～</span>
+      </div>
+
+      <!-- 个人信息卡片 -->
+      <div class="info-card">
+        <div class="card-header">
+          <h3>个人信息</h3>
+          <button class="edit-btn" aria-label="编辑信息">✏️</button>
+        </div>
+        <div class="info-grid">
+          <div class="info-item">
+            <label>真实姓名</label>
+            <span>{{ userInfo.real_name }}</span>
+          </div>
+          <div class="info-item">
+            <label>职位</label>
+            <span>{{ userInfo.position }}</span>
+          </div>
+          <div class="info-item">
+            <label>手机号码</label>
+            <span>{{ userInfo.phone || '未填写' }}</span>
+          </div>
+          <div class="info-item">
+            <label>办公邮箱</label>
+            <span>{{ userInfo.email || '未填写' }}</span>
+          </div>
+          <div class="info-item">
+            <label>账号权限</label>
+            <span>{{ userInfo.role_code === 1 ? '管理员' : '普通用户' }}</span>
+          </div>
+          <div class="info-item">
+            <label>所属团队</label>
+            <span>{{ userInfo.teams.join('、') }}</span>
+          </div>
+        </div>
+        <button class="pwd-btn">修改密码</button>
+      </div>
+
+      <!-- 团队已申请专利模块 -->
+      <div class="patent-card">
+        <div class="card-header">
+          <h3>团队已申请专利</h3>
+          <div ref="teamSelect" class="select" @click.stop="toggleTeamDropdown">
+            <span>选择团队</span>
+            <span class="caret">▾</span>
+            <div v-if="teamDropdownVisible" class="select-menu">
+              <div
+                  v-for="option in teamOptions"
+                  :key="option.value"
+                  class="select-item"
+                  @click.stop="setTeam(option.value)"
+              >
+                {{ option.label }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+            <tr>
+              <th>专利名称</th>
+              <th>申请人</th>
+              <th>申请团队</th>
+              <th class="align-right">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="patent in teamPatents" :key="patent.id">
+              <td>{{ patent.name }}</td>
+              <td>{{ patent.applicant }}</td>
+              <td>{{ patent.team }}</td>
+              <td class="align-right">
+                <a href="javascript:;" class="link">详情</a>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+          <!-- 分页（复用原有样式） -->
+          <div class="table-footer">
+            <div class="pagination">
+              <button class="pager" :disabled="currentPage === 1" @click="jumpTo(currentPage - 1)">‹</button>
+              <button class="pager" :class="{ active: p === currentPage }" v-for="p in [1,50,51,52,53,54]" :key="p" @click="jumpTo(p)">{{ p }}</button>
+              <button class="pager" @click="jumpTo(currentPage + 1)" :disabled="currentPage === 90">›</button>
+              <span class="pager ghost">...</span>
+              <button class="pager">90</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="nav-section">主导航</div>
-      <nav class="nav-list">
-        <a class="nav-item" href="javascript:;"><span class="icon">🏠</span>仪表盘</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">📄</span>专利处理页</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">🔍</span>搜索页</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">📒</span>撤销记录页</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
-      </nav>
-
-      <div class="nav-section">个人中心</div>
-      <nav class="nav-list">
-        <a class="nav-item active" href="javascript:;"><span class="icon">👤</span>个人中心</a>
-      </nav>
-    </aside>
-
-    <!-- 主内容区 -->
-    <main class="main">
-      <!-- 顶部栏（调整标题为个人中心） -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="crumb">首页 / 个人中心</div>
-          <h2 class="page-title">个人中心</h2>
-        </div>
-        <div class="topbar-right">
-          <button class="icon-btn" aria-label="search">
-            <span>🔍</span>
-          </button>
-          <button class="icon-btn" aria-label="notification">
-            <span>🔔</span>
-          </button>
-          <div class="user">
-            <div class="user-avatar">
-              <!-- 模拟用户头像（可替换为真实头像） -->
-              <img src="https://picsum.photos/200/200?random=1" alt="头像" style="width:100%;height:100%;border-radius:8px;" />
-            </div>
-            <div class="user-name">{{ userInfo.real_name }}</div>
+      <!-- 右侧区域 -->
+      <div class="right-section">
+        <!-- 蓝色个人卡片 -->
+        <div class="user-profile-card">
+          <div class="profile-header-actions">
+            <button class="icon-btn-transparent">⋮</button>
           </div>
-        </div>
-      </header>
-
-      <!-- 内容区（替换为个人中心结构） -->
-      <section class="content">
-        <!-- 欢迎栏 -->
-        <div class="welcome-bar">
-          <span>Hi, {{ userInfo.real_name }}</span>
-          <span class="welcome-desc">下午好，今天是你加入公司的第 100 天～</span>
-        </div>
-
-        <!-- 个人信息卡片 -->
-        <div class="info-card">
-          <div class="card-header">
-            <h3>个人信息</h3>
-            <button class="edit-btn" aria-label="编辑信息">✏️</button>
+          <div class="avatar-container">
+            <img src="https://picsum.photos/200/200?random=1" alt="头像" class="big-avatar" />
+            <button class="avatar-add-btn">+</button>
           </div>
-          <div class="info-grid">
-            <div class="info-item">
-              <label>真实姓名</label>
-              <span>{{ userInfo.real_name }}</span>
-            </div>
-            <div class="info-item">
-              <label>职位</label>
-              <span>{{ userInfo.position }}</span>
-            </div>
-            <div class="info-item">
-              <label>手机号码</label>
-              <span>{{ userInfo.phone || '未填写' }}</span>
-            </div>
-            <div class="info-item">
-              <label>办公邮箱</label>
-              <span>{{ userInfo.email || '未填写' }}</span>
-            </div>
-            <div class="info-item">
-              <label>账号权限</label>
-              <span>{{ userInfo.role_code === 1 ? '管理员' : '普通用户' }}</span>
-            </div>
-            <div class="info-item">
-              <label>所属团队</label>
-              <span>{{ userInfo.teams.join('、') }}</span>
-            </div>
-          </div>
-          <button class="pwd-btn">修改密码</button>
+          <div class="profile-name">My Account</div>
+          <div class="profile-desc">XXXG 港澳业务拓展组员工 直客销售</div>
         </div>
 
-        <!-- 团队已申请专利模块 -->
-        <div class="patent-card">
-          <div class="card-header">
-            <h3>团队已申请专利</h3>
+        <!-- 团队成员列表 -->
+        <div class="team-members-list">
+          <div class="list-header">
+            <h3>团队成员</h3>
             <div ref="teamSelect" class="select" @click.stop="toggleTeamDropdown">
               <span>选择团队</span>
               <span class="caret">▾</span>
@@ -112,74 +129,32 @@
               </div>
             </div>
           </div>
-          <div class="table-card">
-            <table>
-              <thead>
-              <tr>
-                <th>专利名称</th>
-                <th>申请人</th>
-                <th>申请团队</th>
-                <th class="align-right">操作</th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr v-for="patent in teamPatents" :key="patent.id">
-                <td>{{ patent.name }}</td>
-                <td>{{ patent.applicant }}</td>
-                <td>{{ patent.team }}</td>
-                <td class="align-right">
-                  <a href="javascript:;" class="link">详情</a>
-                </td>
-              </tr>
-              </tbody>
-            </table>
-            <!-- 分页（复用原有样式） -->
-            <div class="table-footer">
-              <div class="pagination">
-                <button class="pager" :disabled="currentPage === 1" @click="jumpTo(currentPage - 1)">‹</button>
-                <button class="pager" :class="{ active: p === currentPage }" v-for="p in [1,50,51,52,53,54]" :key="p" @click="jumpTo(p)">{{ p }}</button>
-                <button class="pager" @click="jumpTo(currentPage + 1)" :disabled="currentPage === 90">›</button>
-                <span class="pager ghost">...</span>
-                <button class="pager">90</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右侧团队成员卡片（复用原有样式） -->
-        <div class="team-card">
-          <div class="card-header">
-            <h3>My Account</h3>
-            <button class="add-btn" aria-label="添加">+</button>
-          </div>
-          <div class="account-desc">
-            {{ userInfo.real_name }} {{ userInfo.position }} 直属销售
-          </div>
-          <div class="member-list">
+          <div class="members">
             <div class="member-item" v-for="member in teamMembers" :key="member.id">
-              <div class="member-avatar">
-                <img :src="`https://picsum.photos/200/200?random=${member.id}`" alt="头像" />
-              </div>
+              <img :src="`https://picsum.photos/200/200?random=${member.id}`" alt="头像" class="member-avatar" />
               <div class="member-info">
                 <div class="member-name">{{ member.name }}</div>
                 <div class="member-role">{{ member.role }}</div>
               </div>
             </div>
           </div>
-          <div class="team-actions">
-            <button class="team-btn">加入团队</button>
-            <button class="team-btn">退出团队</button>
-            <button class="team-btn">邀请新成员</button>
-          </div>
         </div>
-      </section>
-    </main>
-  </div>
+
+        <!-- 底部按钮 -->
+        <div class="bottom-actions">
+          <button class="action-btn">加入团队</button>
+          <button class="action-btn">退出团队</button>
+          <button class="action-btn">邀请新成员</button>
+        </div>
+      </div>
+    </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import request from '../utils/request'
+import DashboardLayout from '../components/DashboardLayout.vue'
 
 // 用户信息（模拟，实际从接口获取）
 const userInfo = ref({
@@ -249,149 +224,7 @@ onUnmounted(() => {
 </script>
 
 <style lang="less" scoped>
-/* 复用原有基础样式 */
-.ip-dashboard {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  min-height: 100vh;
-  background: #f5f7fa;
-  color: #1f2937;
-}
-
-.sidebar {
-  background: #171c26;
-  color: #e5e7eb;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-mark {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: 1px;
-}
-
-.logo-text p {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.logo-text small {
-  color: #9ca3af;
-}
-
-.nav-section {
-  font-size: 12px;
-  color: #6b7280;
-  letter-spacing: 1px;
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #d1d5db;
-  text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.nav-item:hover {
-  background: #232b3a;
-}
-
-.nav-item.active {
-  background: #1f8ff4;
-  color: #fff;
-}
-
-.icon {
-  width: 20px;
-  text-align: center;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
-  padding: 20px 26px;
-  gap: 18px;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.crumb {
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 4px;
-}
-
-.page-title {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.icon-btn {
-  width: 38px;
-  height: 38px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #fff;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-}
-
-.user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.content {
-  background: #fff;
-  border-radius: 16px;
-  padding: 18px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+.personal-grid {
   display: grid;
   grid-template-columns: 1fr 280px;
   grid-template-areas:
@@ -505,77 +338,155 @@ th, td {
   padding: 12px 16px;
 }
 
-.team-card {
+.right-section {
   grid-area: team;
-  background: #2563eb;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.user-profile-card {
+  background: #0052d9; /* 腾讯蓝风格 */
   color: #fff;
   border-radius: 12px;
   padding: 20px;
-  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  min-height: 200px;
 }
-.team-card .card-header {
-  margin-bottom: 12px;
+
+.profile-header-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
-.team-card .card-header h3 {
-  color: #fff;
-}
-.add-btn {
-  background: rgba(255,255,255,0.2);
+
+.icon-btn-transparent {
+  background: transparent;
   border: none;
   color: #fff;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  font-size: 20px;
   cursor: pointer;
 }
-.account-desc {
-  font-size: 13px;
+
+.avatar-container {
+  position: relative;
+  margin-bottom: 16px;
+  margin-top: 10px;
+}
+
+.big-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.avatar-add-btn {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  background: #2563eb; /* 稍微亮一点的蓝 */
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.profile-name {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.profile-desc {
+  font-size: 12px;
   opacity: 0.8;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.team-members-list {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  flex: 1; /* 占据剩余空间 */
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 20px;
 }
-.member-list {
+
+.list-header h3 {
+  font-size: 16px;
+  color: #333;
+  font-weight: 600;
+}
+
+.members {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 20px;
 }
+
 .member-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
+
 .member-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
 }
+
 .member-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
+
 .member-name {
   font-size: 14px;
+  color: #333;
   font-weight: 500;
 }
+
 .member-role {
   font-size: 12px;
-  opacity: 0.8;
+  color: #999;
 }
-.team-actions {
+
+.bottom-actions {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
-.team-btn {
-  padding: 6px 12px;
-  background: rgba(255,255,255,0.2);
-  border: none;
+
+.action-btn {
+  flex: 1;
+  background: #0052d9;
   color: #fff;
-  border-radius: 6px;
-  cursor: pointer;
+  border: none;
+  padding: 10px 0;
+  border-radius: 4px;
   font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.action-btn:hover {
+  background: #003bb3;
 }
 
 .select {
@@ -646,13 +557,7 @@ th, td {
 
 /* 响应式适配 */
 @media (max-width: 1200px) {
-  .ip-dashboard {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    display: none;
-  }
-  .content {
+  .personal-grid {
     grid-template-columns: 1fr;
     grid-template-areas:
       "welcome"

@@ -1,0 +1,8 @@
+{
+  "outPath":"target/docs",
+  "allInOne": true,
+  "coverOld": true,
+  "allInOneDocFileName": "后端接口文档",
+  "serverUrl": "http://127.0.0.1:8080/server",
+  "projectName": "后端服务"
+}

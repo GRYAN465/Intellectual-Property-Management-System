@@ -1,4 +1,5 @@
 <template>
+  <DashboardLayout pageTitle="专利处理页">
   <!-- 主内容容器：统一命名格式，清晰注释 -->
   <div class="dashboard-container">
     <!-- 1. 顶部核心统计卡片区域：总产权数、活跃用户、总维护成本 -->
@@ -178,10 +179,12 @@
         </el-card>
       </div>
     </el-card>
-  </div>
+    </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
+import DashboardLayout from '../components/DashboardLayout.vue'
 import { ref, onMounted, onUnmounted } from 'vue';
 import * as echarts from 'echarts';
 // 导入 Element Plus 组件（局部注册，按需引入）

@@ -1,131 +1,131 @@
 <template>
-  <div class="ip-dashboard">
-    <aside class="sidebar">
-      <div class="logo">
-        <div class="logo-mark">IP</div>
-        <div class="logo-text">
-          <p>智慧办公</p>
-          <small>知识产权管理系统</small>
+  <DashboardLayout pageTitle="搜索页">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="pill active">导出专利</button>
+        <button class="pill ghost">已选 {{ selectedCount }} 项</button>
+      </div>
+      <div class="toolbar-right">
+        <div class="search-box">
+          <input v-model="searchCode" placeholder="输入专利编号" @keyup.enter="fetchData" />
+          <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
+        </div>
+        <div ref="teamSelect" class="select" @click.stop="toggleTeamDropdown">
+          <span>{{ currentTeamLabel }}</span>
+          <span class="caret">▾</span>
+          <div v-if="teamDropdownVisible" class="select-menu">
+            <div
+              v-for="option in teamOptions"
+              :key="option.value"
+              class="select-item"
+              :class="{ selected: option.value === teamFilter }"
+              @click.stop="setTeam(option.value)"
+            >
+              {{ option.label }}
+            </div>
+          </div>
+        </div>
+        <div class="search-box wide">
+          <input v-model="globalSearch" placeholder="输入你需要搜索的专利" @keyup.enter="fetchData" />
+          <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
+        </div>
+        <button class="icon-btn ai-btn" @click="openAiDialog" title="AI 助手">
+          🤖
+        </button>
+      </div>
+    </div>
+
+    <!-- AI Dialog -->
+    <div v-if="aiDialogVisible" class="ai-dialog-overlay" @click="closeAiDialog">
+      <div class="ai-dialog" @click.stop>
+        <div class="ai-dialog-header">
+          <div class="ai-title-group">
+            <span class="ai-icon">🤖</span>
+            <span class="ai-title">AI 智能助手</span>
+          </div>
+          <button class="close-btn" @click="closeAiDialog">×</button>
+        </div>
+        
+        <div class="ai-dialog-body" ref="chatBody">
+          <div v-if="chatMessages.length === 0" class="ai-welcome">
+            <p>你好！我是你的专利智能助手。</p>
+            <p>你可以问我关于专利检索、分析或相关法律法规的问题。</p>
+          </div>
+          
+          <div v-for="(msg, index) in chatMessages" :key="index" class="chat-message" :class="msg.role">
+            <div class="message-avatar">{{ msg.role === 'user' ? '👤' : '🤖' }}</div>
+            <div class="message-content">{{ msg.content }}</div>
+          </div>
+          
+          <div v-if="aiLoading" class="chat-message ai">
+            <div class="message-avatar">🤖</div>
+            <div class="message-content loading">正在思考中...</div>
+          </div>
+        </div>
+
+        <div class="ai-dialog-footer">
+          <input 
+            v-model="aiInput" 
+            placeholder="输入你的问题..." 
+            @keyup.enter="handleAiSearch"
+            :disabled="aiLoading"
+          />
+          <button class="send-btn" @click="handleAiSearch" :disabled="aiLoading || !aiInput.trim()">
+            发送
+          </button>
         </div>
       </div>
+    </div>
 
-      <div class="nav-section">主导航</div>
-      <nav class="nav-list">
-        <a class="nav-item" href="javascript:;"><span class="icon">🏠</span>仪表盘</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">📄</span>专利处理页</a>
-        <a class="nav-item active" href="javascript:;"><span class="icon">🔍</span>搜索页</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">📒</span>撤销记录页</a>
-        <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
-      </nav>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
+            <th>专利名称</th>
+            <th>专利编号</th>
+            <th>专利申请人</th>
+            <th>类型</th>
+            <th>申请日期</th>
+            <th class="align-right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in pagedRows" :key="row.id">
+            <td><input type="checkbox" :checked="isSelected(row.id)" @change="toggleRow(row.id)" /></td>
+            <td>{{ row.name }}</td>
+            <td>{{ row.code }}</td>
+            <td>{{ row.applicant }}</td>
+            <td>{{ row.team }}</td>
+            <td>{{ row.date }}</td>
+            <td class="actions align-right">
+              <a href="javascript:;" class="link">详情</a>
+              <a href="javascript:;" class="link danger">删除</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-      <div class="nav-section">个人中心</div>
-      <nav class="nav-list">
-        <a class="nav-item" href="javascript:;"><span class="icon">👤</span>个人中心</a>
-      </nav>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="crumb">首页 / 搜索页</div>
-          <h2 class="page-title">搜索页</h2>
+      <div class="table-footer">
+        <div class="info">共 {{ totalItems }} 项数据</div>
+        <div class="pagination">
+          <button class="pager" :disabled="currentPage === 1" @click="jumpTo(currentPage - 1)">‹</button>
+          <button class="pager" :class="{ active: p === currentPage }" v-for="p in visiblePages" :key="p" @click="jumpTo(p)">{{ p }}</button>
+          <button class="pager" @click="jumpTo(currentPage + 1)" :disabled="currentPage === totalPages">›</button>
+          <span class="pager ghost">...</span>
+          <button class="pager">90</button>
+          <button class="pager">+</button>
         </div>
-        <div class="topbar-right">
-          <button class="icon-btn" aria-label="search">
-            <span>🔍</span>
-          </button>
-          <button class="icon-btn" aria-label="notification">
-            <span>🔔</span>
-          </button>
-          <div class="user">
-            <div class="user-avatar">U</div>
-            <div class="user-name">User</div>
-          </div>
-        </div>
-      </header>
-
-      <section class="content">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <button class="pill active">导出专利</button>
-            <button class="pill ghost">已选 {{ selectedCount }} 项</button>
-          </div>
-          <div class="toolbar-right">
-            <div class="search-box">
-              <input v-model="searchCode" placeholder="输入专利编号" @keyup.enter="fetchData" />
-              <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
-            </div>
-            <div ref="teamSelect" class="select" @click.stop="toggleTeamDropdown">
-              <span>{{ currentTeamLabel }}</span>
-              <span class="caret">▾</span>
-              <div v-if="teamDropdownVisible" class="select-menu">
-                <div
-                  v-for="option in teamOptions"
-                  :key="option.value"
-                  class="select-item"
-                  :class="{ selected: option.value === teamFilter }"
-                  @click.stop="setTeam(option.value)"
-                >
-                  {{ option.label }}
-                </div>
-              </div>
-            </div>
-            <div class="search-box wide">
-              <input v-model="globalSearch" placeholder="输入你需要搜索的专利" @keyup.enter="fetchData" />
-              <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="table-card">
-          <table>
-            <thead>
-              <tr>
-                <th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
-                <th>专利名称</th>
-                <th>专利编号</th>
-                <th>专利申请人</th>
-                <th>类型</th>
-                <th>申请日期</th>
-                <th class="align-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in pagedRows" :key="row.id">
-                <td><input type="checkbox" :checked="isSelected(row.id)" @change="toggleRow(row.id)" /></td>
-                <td>{{ row.name }}</td>
-                <td>{{ row.code }}</td>
-                <td>{{ row.applicant }}</td>
-                <td>{{ row.team }}</td>
-                <td>{{ row.date }}</td>
-                <td class="actions align-right">
-                  <a href="javascript:;" class="link">详情</a>
-                  <a href="javascript:;" class="link danger">删除</a>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="table-footer">
-            <div class="info">共 {{ totalItems }} 项数据</div>
-            <div class="pagination">
-              <button class="pager" :disabled="currentPage === 1" @click="jumpTo(currentPage - 1)">‹</button>
-              <button class="pager" :class="{ active: p === currentPage }" v-for="p in visiblePages" :key="p" @click="jumpTo(p)">{{ p }}</button>
-              <button class="pager" @click="jumpTo(currentPage + 1)" :disabled="currentPage === totalPages">›</button>
-              <span class="pager ghost">...</span>
-              <button class="pager">90</button>
-              <button class="pager">+</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+      </div>
+    </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import request from '../utils/request'
+import axios from 'axios'
+import DashboardLayout from '../components/DashboardLayout.vue'
 
 const teamOptions = [
   { label: '所属团队', value: 'all' },
@@ -143,11 +143,63 @@ const teamDropdownVisible = ref(false)
 const teamSelect = ref(null)
 const selected = ref(new Set())
 
+// AI Dialog State
+const aiDialogVisible = ref(false)
+const aiInput = ref('')
+const chatMessages = ref([])
+const aiLoading = ref(false)
+const chatBody = ref(null)
+
 const pageSize = 17
 const totalItems = ref(0)
 const currentPage = ref(1)
 
 const currentTeamLabel = computed(() => teamOptions.find(item => item.value === teamFilter.value)?.label || '所属团队')
+
+const openAiDialog = () => {
+  aiDialogVisible.value = true
+  // 如果有全局搜索词且没有聊天记录，自动带入
+  if (globalSearch.value && chatMessages.value.length === 0) {
+    aiInput.value = globalSearch.value
+  }
+}
+
+const closeAiDialog = () => {
+  aiDialogVisible.value = false
+}
+
+const scrollToBottom = () => {
+  setTimeout(() => {
+    if (chatBody.value) {
+      chatBody.value.scrollTop = chatBody.value.scrollHeight
+    }
+  }, 100)
+}
+
+const handleAiSearch = async () => {
+  const query = aiInput.value.trim()
+  if (!query || aiLoading.value) return
+
+  // Add user message
+  chatMessages.value.push({ role: 'user', content: query })
+  aiInput.value = ''
+  aiLoading.value = true
+  scrollToBottom()
+
+  try {
+    const aiRes = await axios.post('http://localhost:8000/query', {
+      query: query
+    })
+    // Add AI response
+    chatMessages.value.push({ role: 'ai', content: aiRes.data })
+  } catch (error) {
+    console.error('AI Search Error:', error)
+    chatMessages.value.push({ role: 'ai', content: '抱歉，AI 服务暂时不可用，请稍后再试。' })
+  } finally {
+    aiLoading.value = false
+    scrollToBottom()
+  }
+}
 
 const fetchData = async () => {
   try {
@@ -294,157 +346,6 @@ onUnmounted(() => {
 </script>
 
 <style lang="less" scoped>
-.ip-dashboard {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  min-height: 100vh;
-  background: #f5f7fa;
-  color: #1f2937;
-}
-
-.sidebar {
-  background: #171c26;
-  color: #e5e7eb;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-mark {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: 1px;
-}
-
-.logo-text p {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.logo-text small {
-  color: #9ca3af;
-}
-
-.nav-section {
-  font-size: 12px;
-  color: #6b7280;
-  letter-spacing: 1px;
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #d1d5db;
-  text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.nav-item:hover {
-  background: #232b3a;
-}
-
-.nav-item.active {
-  background: #1f8ff4;
-  color: #fff;
-}
-
-.icon {
-  width: 20px;
-  text-align: center;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
-  padding: 20px 26px;
-  gap: 18px;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.crumb {
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 4px;
-}
-
-.page-title {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.icon-btn {
-  width: 38px;
-  height: 38px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  cursor: pointer;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #fff;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-}
-
-.user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-}
-
-.content {
-  background: #fff;
-  border-radius: 16px;
-  padding: 18px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -552,6 +453,197 @@ onUnmounted(() => {
   color: #4338ca;
 }
 
+/* AI Dialog Styles */
+.ai-btn {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white;
+  border: none;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s;
+}
+
+.ai-btn:hover {
+  transform: scale(1.05);
+}
+
+.ai-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.ai-dialog {
+  width: 600px;
+  height: 70vh;
+  background: #fff;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-dialog-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f9fafb;
+}
+
+.ai-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 16px;
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: #9ca3af;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.close-btn:hover {
+  color: #4b5563;
+}
+
+.ai-dialog-body {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ai-welcome {
+  text-align: center;
+  color: #64748b;
+  margin-top: 40px;
+}
+
+.chat-message {
+  display: flex;
+  gap: 12px;
+  max-width: 85%;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.message-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.chat-message.ai .message-avatar {
+  background: #e0e7ff;
+}
+
+.chat-message.user .message-avatar {
+  background: #dbeafe;
+}
+
+.message-content {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.chat-message.ai .message-content {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  color: #334155;
+  border-top-left-radius: 2px;
+}
+
+.chat-message.user .message-content {
+  background: #3b82f6;
+  color: #fff;
+  border-top-right-radius: 2px;
+}
+
+.message-content.loading {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.ai-dialog-footer {
+  padding: 16px 20px;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+  display: flex;
+  gap: 10px;
+}
+
+.ai-dialog-footer input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+}
+
+.ai-dialog-footer input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.send-btn {
+  padding: 0 20px;
+  background: #3b82f6;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.send-btn:disabled {
+  background: #93c5fd;
+  cursor: not-allowed;
+}
+
 .table-card {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -654,14 +746,6 @@ tbody tr:hover {
 }
 
 @media (max-width: 1200px) {
-  .ip-dashboard {
-    grid-template-columns: 1fr;
-  }
-
-  .sidebar {
-    display: none;
-  }
-
   .toolbar,
   .toolbar-right {
     flex-wrap: wrap;
