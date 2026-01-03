@@ -1,11 +1,9 @@
 package com.GJSMZ.patent.service;
-
-// 接口：SysUserService.java
+import com.GJSMZ.patent.dto.*;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.GJSMZ.patent.entity.SysUser;
-import com.GJSMZ.patent.dto.LoginDTO;
-import com.GJSMZ.patent.dto.RegisterDTO;
-import com.GJSMZ.patent.dto.ResetPwdDTO;
+
+import java.util.List;
 
 public interface SysUserService extends IService<SysUser> {
     // 登录
@@ -16,4 +14,12 @@ public interface SysUserService extends IService<SysUser> {
     Boolean resetPassword(ResetPwdDTO dto);
     // 按账号查询用户
     SysUser getByPhoneOrEmail(String account);
+    // 修改个人信息
+    Boolean updateUserInfo(Long userId, UserInfoDTO dto);
+    // 修改密码
+    Boolean changePassword(Long userId, ChangePwdDTO dto);
+    // 获取用户所属部门列表
+    List<SysUser> getUserDept(Long userId);
+    // 获取部门成员列表
+    List<SysUser> getDeptMembers(Long deptId);
 }
