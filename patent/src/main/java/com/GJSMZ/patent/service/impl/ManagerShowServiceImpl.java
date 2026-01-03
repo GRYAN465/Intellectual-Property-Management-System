@@ -652,9 +652,9 @@ public class ManagerShowServiceImpl implements ManagerShowService {
 
         // 定义知识产权类型配置：类型名称、类型编码、对应颜色
         List<Object[]> ipTypeConfigs = new ArrayList<>();
-        ipTypeConfigs.add(new Object[]{"专利", 1, "003366"});
-        ipTypeConfigs.add(new Object[]{"商标", 2, "0066CC"});
-        ipTypeConfigs.add(new Object[]{"著作权", 3, "66B2FF"});
+        ipTypeConfigs.add(new Object[]{"专利", 1, "#003366"});
+        ipTypeConfigs.add(new Object[]{"商标", 2, "#0066CC"});
+        ipTypeConfigs.add(new Object[]{"著作权", 3, "#66B2FF"});
 
         for (Object[] config : ipTypeConfigs) {
             String ipType = (String) config[0];

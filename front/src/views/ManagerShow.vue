@@ -84,18 +84,21 @@
             <div class="dashboard-card-title-wrapper">
               <span class="dashboard-card-title">待审批产权</span>
             </div>
-            <el-table
-                :data="coreStats.pendingPatentsList"
-                border
-                size="small"
-                style="width: 100%;"
-                :cell-style="{ padding: '8px 10px' }"
-            >
-              <el-table-column prop="patentName" label="专利名称" width="200" />
-              <el-table-column prop="applicant" label="申请人"  />
-              <el-table-column prop="applyTime" label="申请时间"  />
-              <el-table-column prop="status" label="状态" />
-            </el-table>
+            <div class="pending-table-container">
+              <el-table
+                  :data="coreStats.pendingPatentsList"
+                  border
+                  size="small"
+                  style="width: 100%;"
+                  :cell-style="{ padding: '8px 10px' }"
+                  :header-cell-style="{ position: 'sticky', top: 0, background: '#fff' }"
+              >
+                <el-table-column prop="patentName" label="专利名称" width="200" />
+                <el-table-column prop="applicant" label="申请人"  />
+                <el-table-column prop="applyTime" label="申请时间"  />
+                <el-table-column prop="status" label="状态" />
+              </el-table>
+            </div>
             <div style="text-align: right; margin-top: 10px;">
               <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
             </div>
@@ -192,10 +195,11 @@
 
           <!-- 3.3 年报子模块：团队数据 + 产权分类数据 -->
           <div class="dashboard-section dashboard-annual-submodule-row">
-            <!-- 团队数据 -->
+            <!-- 团队数据（仅表格滚动，外层无滚动） -->
             <el-card shadow="hover" class="dashboard-card dashboard-card-team">
               <span class="dashboard-chart-subtitle">团队数据</span>
-              <div class="dashboard-team-data-module">
+              <!-- 仅表格容器滚动，外层卡片无滚动 -->
+              <div class="dashboard-team-table-container">
                 <el-table
                     :data="annualReport.teamData || []"
                     border
@@ -205,13 +209,13 @@
                 >
                   <el-table-column prop="teamName" label="团队名称" width="130" />
                   <el-table-column prop="applyCount" label="申请数" width="140" />
-                  <el-table-column prop="renewCount" label="续展数" width="140" />
+                  <el-table-column prop="renewCount" label="续费数" width="140" />
                   <el-table-column prop="cost" label="成本"  />
                 </el-table>
               </div>
             </el-card>
 
-            <!-- 产权分类数据（表格 + 饼图） -->
+            <!-- 产权分类数据（表格 + 饼图，无滚动） -->
             <el-card shadow="hover" class="dashboard-card dashboard-card-ratio">
               <span class="dashboard-chart-subtitle">分类数据</span>
               <div class="dashboard-ip-ratio-module">
@@ -302,10 +306,10 @@ const yearList = ref([
 const selectedYear = ref('2024');
 // 4. 年报数据初始值（按年份+产权类型默认返回2024年-专利数据）
 const annualReport = ref({
-    newApplyCount: 2100,
-    renewOrderCount: 1850,
-    annualMaintainCost: 52000,
-    annualRegisterCost:9929,
+  newApplyCount: 2100,
+  renewOrderCount: 1850,
+  annualMaintainCost: 52000,
+  annualRegisterCost:9929,
   threeYearTrend: {
     newApply: [1800, 1950, 2100],
     maintainCost: [45000, 48000, 52000],
@@ -334,6 +338,24 @@ const annualReport = ref({
       applyCount: 102,
       renewCount: 89,
       cost: 5600
+    },
+    {
+      teamName: "研发三组",
+      applyCount: 280,
+      renewCount: 220,
+      cost: 11500
+    },
+    {
+      teamName: "运营组",
+      applyCount: 95,
+      renewCount: 80,
+      cost: 4800
+    },
+    {
+      teamName: "测试组",
+      applyCount: 78,
+      renewCount: 65,
+      cost: 3200
     }
   ],
   ipRatioData: [
@@ -676,6 +698,8 @@ onUnmounted(() => {
 .dashboard-container {
   padding: 20px;
   background-color: #f5f7fa;
+  /* 移除外层容器滚动 */
+  overflow: visible;
 }
 
 /* 区域通用样式 */
@@ -683,6 +707,8 @@ onUnmounted(() => {
   display: flex;
   gap: 20px;
   margin-bottom: 20px;
+  /* 移除外层区域滚动 */
+  overflow: visible;
 }
 
 /* 顶部核心统计区域 */
@@ -702,6 +728,8 @@ onUnmounted(() => {
   background: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
   box-sizing: border-box;
+  /* 移除卡片外层滚动 */
+  overflow: visible;
 }
 
 .dashboard-card-primary {
@@ -732,14 +760,31 @@ onUnmounted(() => {
   background: #f5f7fa;
   border: none;
   box-shadow: none !important;
+  /* 移除外层滚动 */
+  overflow: visible;
 }
 
-.dashboard-card-team, .dashboard-card-ratio {
+/* 团队数据卡片：固定高度，内部表格滚动 */
+.dashboard-card-team {
   flex: 1;
   min-width: 300px;
   margin-bottom: 0;
-  height: 300px;
+  height: 350px;
   padding: 12px 16px;
+  /* 外层无滚动 */
+  overflow: hidden;
+
+}
+
+/* 分类数据卡片：无滚动，尺寸适配 */
+.dashboard-card-ratio {
+  flex: 1;
+  min-width: 300px;
+  margin-bottom: 0;
+  height: 350px;
+  padding: 12px 16px;
+  /* 外层无滚动 */
+  overflow: visible;
 }
 
 /* 卡片内部样式 */
@@ -825,6 +870,8 @@ onUnmounted(() => {
   border-radius: 8px;
   margin-bottom: 15px;
   box-sizing: border-box;
+  /* 移除子模块滚动 */
+  overflow: visible;
 }
 
 .dashboard-annual-submodule-white {
@@ -836,6 +883,8 @@ onUnmounted(() => {
   display: flex;
   gap: 20px;
   align-items: flex-start;
+  /* 移除图表行滚动 */
+  overflow: visible;
 }
 
 .dashboard-annual-chart-item {
@@ -845,6 +894,8 @@ onUnmounted(() => {
 .dashboard-annual-submodule-row {
   flex-wrap: nowrap;
   gap: 20px;
+  /* 移除行滚动 */
+  overflow: visible;
 }
 
 /* 图表通用样式 */
@@ -897,16 +948,17 @@ onUnmounted(() => {
   color: #303133;
 }
 
-/* 团队数据 + 产权分类数据内部样式 */
-.dashboard-team-data-module {
-  background: #fff;
-  padding: 15px;
-  border-radius: 8px;
-  height: 240px;
-  overflow: auto;
+/* 团队数据表格容器：仅表格滚动，固定高度 */
+.dashboard-team-table-container {
+  width: 100%;
+  height: 240px; /* 适配卡片高度，预留标题空间 */
+  overflow-y: auto; /* 仅垂直滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动 */
   box-sizing: border-box;
+  margin-top: 8px;
 }
 
+/* 分类数据模块：无滚动，适配布局 */
 .dashboard-ip-ratio-module {
   background: #fff;
   padding: 15px;
@@ -916,12 +968,44 @@ onUnmounted(() => {
   align-items: center;
   height: 240px;
   box-sizing: border-box;
+  /* 移除滚动 */
+  overflow: visible;
+}
+
+/* 待审批表格容器样式 */
+.pending-table-container {
+  width: 100%;
+  height: 200px; /* 固定高度，可根据需求调整 */
+  overflow-y: auto; /* 垂直方向溢出滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动（可选） */
+  margin: 8px 0; /* 上下间距 */
+}
+
+/* 优化滚动条样式（统一风格） */
+.pending-table-container::-webkit-scrollbar,
+.dashboard-team-table-container::-webkit-scrollbar {
+  width: 6px;
+}
+.pending-table-container::-webkit-scrollbar-track,
+.dashboard-team-table-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+.pending-table-container::-webkit-scrollbar-thumb,
+.dashboard-team-table-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+.pending-table-container::-webkit-scrollbar-thumb:hover,
+.dashboard-team-table-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
 /* 表格 hover 高亮 */
 .el-table__row:hover>td {
   background-color: #f5f7fa !important;
 }
+
 /* 根布局：侧边栏+主内容区网格布局 */
 .ip-dashboard {
   display: grid;
@@ -929,6 +1013,8 @@ onUnmounted(() => {
   min-height: 100vh;
   background: #f5f7fa;
   color: #1f2937;
+  /* 根容器无滚动 */
+  overflow: visible;
 }
 
 /* 左侧侧边导航栏样式 */
@@ -1014,6 +1100,8 @@ onUnmounted(() => {
   flex-direction: column;
   padding: 20px 26px;
   gap: 18px;
+  /* 主内容区无滚动 */
+  overflow: visible;
 }
 
 /* 顶部栏样式 */
@@ -1109,6 +1197,10 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
+  .pending-table-container {
+    height: 200px; /* 小屏幕调整高度 */
+  }
+
   .dashboard-section-top, .dashboard-section-middle, .dashboard-annual-chart-row {
     flex-direction: column;
   }
@@ -1126,6 +1218,14 @@ onUnmounted(() => {
   .dashboard-ip-ratio-module {
     flex-direction: column;
     height: auto;
+  }
+
+  /* 移动端团队表格高度适配 */
+  .dashboard-card-team {
+    height: 350px;
+  }
+  .dashboard-team-table-container {
+    height: 290px;
   }
 }
 </style>
