@@ -1,183 +1,238 @@
 <template>
-  <!-- 主内容容器：统一命名格式，清晰注释 -->
-  <div class="dashboard-container">
-    <!-- 1. 顶部核心统计卡片区域：总产权数、活跃用户、总维护成本 -->
-    <div class="dashboard-section dashboard-section-top">
-      <!-- 总产权数卡片 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-primary">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">总产权数(个)</span>
-          <span class="dashboard-card-value">{{ coreStats.totalIpCount || 0 }}</span>
-        </div>
-      </el-card>
-
-      <!-- 活跃用户卡片 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-default">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">活跃用户(个)</span>
-          <span class="dashboard-card-value">{{ coreStats.activeUserCount || 0 }}</span>
-        </div>
-      </el-card>
-
-      <!-- 总计维护成本卡片 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-default">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">总计维护成本(元)</span>
-          <span class="dashboard-card-value">{{ coreStats.totalMaintainCost || 0 }}</span>
-        </div>
-      </el-card>
-    </div>
-
-    <!-- 2. 待审批产权 + 产权状态区域 -->
-    <div class="dashboard-section dashboard-section-middle">
-      <!-- 待审批产权列表（宽占比） -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
-        <div class="dashboard-card-title-wrapper">
-          <span class="dashboard-card-title">待审批产权</span>
-        </div>
-        <el-table
-            :data="coreStats.pendingPatentsList"
-            border
-            size="small"
-            style="width: 100%;"
-            :cell-style="{ padding: '8px 10px' }"
-        >
-          <el-table-column prop="patentName" label="专利名称" width="200" />
-          <el-table-column prop="applicant" label="申请人"  />
-          <el-table-column prop="applyTime" label="申请时间"  />
-          <el-table-column prop="status" label="状态" />
-        </el-table>
-        <div style="text-align: right; margin-top: 10px;">
-          <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
-        </div>
-      </el-card>
-
-      <!-- 产权状态饼图（窄占比） -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
-        <div class="dashboard-card-title-wrapper">
-          <span class="dashboard-card-title">产权状态</span>
-          <span class="dashboard-tag">2025</span>
-        </div>
-        <div id="ipStatusChart" class="dashboard-chart"></div>
-      </el-card>
-    </div>
-
-    <!-- 3. 年报统计大模块（核心交互：年份选择 + 产权分类选择） -->
-    <el-card shadow="hover" class="dashboard-card dashboard-card-full-width">
-      <!-- 年报标题 + 年份下拉选择框 + 产权分类下拉框 -->
-      <div class="dashboard-annual-header">
-        <span class="dashboard-annual-title">年报统计</span>
-        <!-- 新增：产权分类下拉框 -->
-        <el-select
-            v-model="selectedIpType"
-            placeholder="请选择产权类型"
-            size="small"
-            class="dashboard-iptype-select"
-            @change="handleIpTypeChange"
-        >
-          <el-option
-              v-for="type in ipTypeList"
-              :key="type.value"
-              :label="type.label"
-              :value="type.value"
-          />
-        </el-select>
-        <el-select
-            v-model="selectedYear"
-            placeholder="请选择年份"
-            size="small"
-            class="dashboard-year-select"
-            @change="handleYearChange"
-        >
-          <el-option
-              v-for="year in yearList"
-              :key="year.value"
-              :label="year.label"
-              :value="year.value"
-          />
-        </el-select>
-      </div>
-
-      <!-- 3.1 年报子模块：三年趋势 + 年度核心统计卡片 -->
-      <div class="dashboard-annual-submodule dashboard-annual-submodule-white">
-        <div class="dashboard-annual-chart-row">
-          <!-- 三年新申请数折线图 -->
-          <div class="dashboard-annual-chart-item">
-            <span class="dashboard-chart-subtitle">三年新申请数</span>
-            <div id="annualApplyChart" class="dashboard-chart"></div>
-          </div>
-
-          <!-- 三年维护成本柱状图 -->
-          <div class="dashboard-annual-chart-item">
-            <span class="dashboard-chart-subtitle">三年维护成本走势</span>
-            <div id="annualCostChart" class="dashboard-chart"></div>
-          </div>
-
-          <!-- 年度核心统计卡片 -->
-          <div class="dashboard-annual-stats-card">
-            <div class="dashboard-stats-item">
-              <span class="dashboard-stats-label">年新申请产权数</span>
-              <span class="dashboard-stats-value">{{ annualReport.annualCore.newApplyCount || 0 }}</span>
-            </div>
-            <div class="dashboard-stats-item">
-              <span class="dashboard-stats-label">年续订订单数</span>
-              <span class="dashboard-stats-value">{{ annualReport.annualCore.renewOrderCount || 0 }}</span>
-            </div>
-            <div class="dashboard-stats-item">
-              <span class="dashboard-stats-label">年维护成本</span>
-              <span class="dashboard-stats-value">{{ annualReport.annualCore.annualMaintainCost || 0 }} 元</span>
-            </div>
-          </div>
+  <!-- 新根容器：支撑侧边栏+主内容区网格布局 -->
+  <div class="ip-dashboard">
+    <!-- 1. 新增：左侧侧边导航栏（样式与之前一致） -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-mark">IP</div>
+        <div class="logo-text">
+          <p>智慧办公</p>
+          <small>知识产权管理系统</small>
         </div>
       </div>
 
-      <!-- 3.2 年报子模块：月数据走势 -->
-      <div class="dashboard-annual-submodule dashboard-annual-submodule-white">
-        <span class="dashboard-chart-subtitle">月数据走势</span>
-        <div id="monthlyTrendChart" class="dashboard-chart"></div>
-      </div>
+      <div class="nav-section">主导航</div>
+      <nav class="nav-list">
+        <a class="nav-item active" href="javascript:;"><span class="icon">🏠</span>仪表盘</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">📄</span>专利处理页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">🔍</span>搜索页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">📒</span>撤销记录页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
+      </nav>
 
-      <!-- 3.3 年报子模块：团队数据 + 产权分类数据 -->
-      <div class="dashboard-section dashboard-annual-submodule-row">
-        <!-- 团队数据 -->
-        <el-card shadow="hover" class="dashboard-card dashboard-card-team">
-          <span class="dashboard-chart-subtitle">团队数据</span>
-          <div class="dashboard-team-data-module">
+      <div class="nav-section">个人中心</div>
+      <nav class="nav-list">
+        <a class="nav-item" href="javascript:;"><span class="icon">👤</span>个人中心</a>
+      </nav>
+    </aside>
+
+    <!-- 2. 新增：主内容区（包裹顶部栏+原有核心内容） -->
+    <main class="main">
+      <!-- 新增：顶部栏（面包屑+页面标题+用户信息） -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="crumb">首页 / 管理员仪表盘</div>
+          <h2 class="page-title">管理员仪表盘</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" aria-label="search">
+            <span>🔍</span>
+          </button>
+          <button class="icon-btn" aria-label="notification">
+            <span>🔔</span>
+          </button>
+          <div class="user">
+            <div class="user-avatar">A</div>
+            <div class="user-name">Admin</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3. 原有核心内容：保留不变，外层保留 dashboard-container 容器 -->
+      <div class="dashboard-container">
+        <!-- 1. 顶部核心统计卡片区域：总产权数、活跃用户、总维护成本 -->
+        <div class="dashboard-section dashboard-section-top">
+          <!-- 总产权数卡片 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-primary">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">总产权数(个)</span>
+              <span class="dashboard-card-value">{{ coreStats.totalIpCount || 0 }}</span>
+            </div>
+          </el-card>
+
+          <!-- 活跃用户卡片 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-default">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">活跃用户(个)</span>
+              <span class="dashboard-card-value">{{ coreStats.activeUserCount || 0 }}</span>
+            </div>
+          </el-card>
+
+          <!-- 总计维护成本卡片 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-default">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">总计维护成本(元)</span>
+              <span class="dashboard-card-value">{{ coreStats.totalMaintainCost || 0 }}</span>
+            </div>
+          </el-card>
+        </div>
+
+        <!-- 2. 待审批产权 + 产权状态区域 -->
+        <div class="dashboard-section dashboard-section-middle">
+          <!-- 待审批产权列表（宽占比） -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
+            <div class="dashboard-card-title-wrapper">
+              <span class="dashboard-card-title">待审批产权</span>
+            </div>
             <el-table
-                :data="annualReport.teamData || []"
+                :data="coreStats.pendingPatentsList"
                 border
                 size="small"
                 style="width: 100%;"
                 :cell-style="{ padding: '8px 10px' }"
             >
-              <el-table-column prop="teamName" label="团队名称" width="180" />
-              <el-table-column prop="applyCount" label="申请数" width="140" />
-              <el-table-column prop="renewCount" label="续展数" width="140" />
-              <el-table-column prop="cost" label="成本"  />
+              <el-table-column prop="patentName" label="专利名称" width="200" />
+              <el-table-column prop="applicant" label="申请人"  />
+              <el-table-column prop="applyTime" label="申请时间"  />
+              <el-table-column prop="status" label="状态" />
             </el-table>
-          </div>
-        </el-card>
+            <div style="text-align: right; margin-top: 10px;">
+              <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
+            </div>
+          </el-card>
 
-        <!-- 产权分类数据（表格 + 饼图） -->
-        <el-card shadow="hover" class="dashboard-card dashboard-card-ratio">
-          <span class="dashboard-chart-subtitle">分类数据</span>
-          <div class="dashboard-ip-ratio-module">
-            <el-table
-                :data="annualReport.ipRatioData || []"
-                border
+          <!-- 产权状态饼图（窄占比） -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
+            <div class="dashboard-card-title-wrapper">
+              <span class="dashboard-card-title">产权状态</span>
+              <span class="dashboard-tag">2025</span>
+            </div>
+            <div id="ipStatusChart" class="dashboard-chart"></div>
+          </el-card>
+        </div>
+
+        <!-- 3. 年报统计大模块（核心交互：年份选择 + 产权分类选择） -->
+        <el-card shadow="hover" class="dashboard-card dashboard-card-full-width">
+          <!-- 年报标题 + 年份下拉选择框 + 产权分类下拉框 -->
+          <div class="dashboard-annual-header">
+            <span class="dashboard-annual-title">年报统计</span>
+            <!-- 新增：产权分类下拉框 -->
+            <el-select
+                v-model="selectedIpType"
+                placeholder="请选择产权类型"
                 size="small"
-                style="width: 65%;"
-                :cell-style="{ padding: '6px 8px' }"
+                class="dashboard-iptype-select"
+                @change="handleIpTypeChange"
             >
-              <el-table-column prop="ipType" label="知识产权" width="150" />
-              <el-table-column prop="count" label="数量" width="120"  />
-              <el-table-column prop="fee" label="续费额"  />
-            </el-table>
-            <div id="ipRatioChart" class="dashboard-chart-small"></div>
+              <el-option
+                  v-for="type in ipTypeList"
+                  :key="type.value"
+                  :label="type.label"
+                  :value="type.value"
+              />
+            </el-select>
+            <el-select
+                v-model="selectedYear"
+                placeholder="请选择年份"
+                size="small"
+                class="dashboard-year-select"
+                @change="handleYearChange"
+            >
+              <el-option
+                  v-for="year in yearList"
+                  :key="year.value"
+                  :label="year.label"
+                  :value="year.value"
+              />
+            </el-select>
+          </div>
+
+          <!-- 3.1 年报子模块：三年趋势 + 年度核心统计卡片 -->
+          <div class="dashboard-annual-submodule dashboard-annual-submodule-white">
+            <div class="dashboard-annual-chart-row">
+              <!-- 三年新申请数折线图 -->
+              <div class="dashboard-annual-chart-item">
+                <span class="dashboard-chart-subtitle">三年{{selectedIpType}}新申请数</span>
+                <div id="annualApplyChart" class="dashboard-chart"></div>
+              </div>
+
+              <!-- 三年维护成本柱状图 -->
+              <div class="dashboard-annual-chart-item">
+                <span class="dashboard-chart-subtitle">三年{{selectedIpType}}维护成本走势</span>
+                <div id="annualCostChart" class="dashboard-chart"></div>
+              </div>
+
+              <!-- 年度核心统计卡片 -->
+              <div class="dashboard-annual-stats-card">
+                <div class="dashboard-stats-item">
+                  <span class="dashboard-stats-label">{{selectedYear}}年新申请产权数</span>
+                  <span class="dashboard-stats-value">{{ annualReport.newApplyCount || 0 }}</span>
+                </div>
+                <div class="dashboard-stats-item">
+                  <span class="dashboard-stats-label">{{selectedYear}}年续订订单数</span>
+                  <span class="dashboard-stats-value">{{ annualReport.renewOrderCount || 0 }}</span>
+                </div>
+                <div class="dashboard-stats-item">
+                  <span class="dashboard-stats-label">{{selectedYear}}年续费维护成本</span>
+                  <span class="dashboard-stats-value">{{ annualReport.annualMaintainCost || 0 }} 元</span>
+                </div>
+                <div class="dashboard-stats-item">
+                  <span class="dashboard-stats-label">{{selectedYear}}年登记成本</span>
+                  <span class="dashboard-stats-value">{{ annualReport.annualRegisterCost || 0 }} 元</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3.2 年报子模块：月数据走势 -->
+          <div class="dashboard-annual-submodule dashboard-annual-submodule-white">
+            <span class="dashboard-chart-subtitle">{{selectedIpType}}月数据走势</span>
+            <div id="monthlyTrendChart" class="dashboard-chart"></div>
+          </div>
+
+          <!-- 3.3 年报子模块：团队数据 + 产权分类数据 -->
+          <div class="dashboard-section dashboard-annual-submodule-row">
+            <!-- 团队数据 -->
+            <el-card shadow="hover" class="dashboard-card dashboard-card-team">
+              <span class="dashboard-chart-subtitle">团队数据</span>
+              <div class="dashboard-team-data-module">
+                <el-table
+                    :data="annualReport.teamData || []"
+                    border
+                    size="small"
+                    style="width: 100%;"
+                    :cell-style="{ padding: '8px 10px' }"
+                >
+                  <el-table-column prop="teamName" label="团队名称" width="130" />
+                  <el-table-column prop="applyCount" label="申请数" width="140" />
+                  <el-table-column prop="renewCount" label="续展数" width="140" />
+                  <el-table-column prop="cost" label="成本"  />
+                </el-table>
+              </div>
+            </el-card>
+
+            <!-- 产权分类数据（表格 + 饼图） -->
+            <el-card shadow="hover" class="dashboard-card dashboard-card-ratio">
+              <span class="dashboard-chart-subtitle">分类数据</span>
+              <div class="dashboard-ip-ratio-module">
+                <el-table
+                    :data="annualReport.ipRatioData || []"
+                    border
+                    size="small"
+                    style="width: 75%;"
+                    :cell-style="{ padding: '8px 10px' }"
+                >
+                  <el-table-column prop="ipType" label="知识产权" width="120" />
+                  <el-table-column prop="count" label="数量" width="120"  />
+                  <el-table-column prop="fee" label="续费额"  />
+                </el-table>
+                <div id="ipRatioChart" class="dashboard-chart-small"></div>
+              </div>
+            </el-card>
           </div>
         </el-card>
       </div>
-    </el-card>
+    </main>
   </div>
 </template>
 
@@ -198,6 +253,7 @@ const coreStats = ref({
   ipStatusRatio: {
     valid: 1926,
     expired: 642,
+    waiter:230
   },
   pendingPatentsList: [
     {
@@ -246,11 +302,10 @@ const yearList = ref([
 const selectedYear = ref('2024');
 // 4. 年报数据初始值（按年份+产权类型默认返回2024年-专利数据）
 const annualReport = ref({
-  annualCore: {
     newApplyCount: 2100,
     renewOrderCount: 1850,
-    annualMaintainCost: 52000
-  },
+    annualMaintainCost: 52000,
+    annualRegisterCost:9929,
   threeYearTrend: {
     newApply: [1800, 1950, 2100],
     maintainCost: [45000, 48000, 52000],
@@ -321,13 +376,14 @@ const initIpStatusChart = () => {
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     series: [{
       type: 'pie',
-      radius: ['40%', '70%'],
+      radius: ['10%', '70%'],
       center: ['50%', '50%'],
       data: [
         { value: coreStats.value.ipStatusRatio?.valid || 0, name: '有效' },
-        { value: coreStats.value.ipStatusRatio?.expired || 0, name: '过期' }
+        { value: coreStats.value.ipStatusRatio?.expired || 0, name: '过期' },
+        { value: coreStats.value.ipStatusRatio?.waiter || 0, name: '待续费' }
       ],
-      color: ['#1890ff', '#ccc'],
+      color: ['#1890ff', '#ccc','#003366'],
       label: { show: true, formatter: '{d}%' }
     }]
   };
@@ -448,7 +504,7 @@ const initIpRatioChart = () => {
     tooltip: { trigger: 'item', formatter: '{b}: {c}' },
     series: [{
       type: 'pie',
-      radius: ['40%', '70%'],
+      radius: ['20%', '70%'],
       center: ['50%', '50%'],
       data: pieData,
       label: { show: false }
@@ -865,6 +921,176 @@ onUnmounted(() => {
 /* 表格 hover 高亮 */
 .el-table__row:hover>td {
   background-color: #f5f7fa !important;
+}
+/* 根布局：侧边栏+主内容区网格布局 */
+.ip-dashboard {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+  background: #f5f7fa;
+  color: #1f2937;
+}
+
+/* 左侧侧边导航栏样式 */
+.sidebar {
+  background: #171c26;
+  color: #e5e7eb;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.logo-text p {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.logo-text small {
+  color: #9ca3af;
+  display: block;
+}
+
+.nav-section {
+  font-size: 12px;
+  color: #6b7280;
+  letter-spacing: 1px;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #d1d5db;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: #232b3a;
+}
+
+.nav-item.active {
+  background: #1f8ff4;
+  color: #fff;
+}
+
+.icon {
+  width: 20px;
+  text-align: center;
+}
+
+/* 主内容区容器样式 */
+.main {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 26px;
+  gap: 18px;
+}
+
+/* 顶部栏样式 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-left {
+  flex: 1;
+}
+
+.crumb {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+/* 响应式适配：小屏幕隐藏侧边栏 */
+@media (max-width: 1200px) {
+  .ip-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .toolbar,
+  .toolbar-right {
+    flex-wrap: wrap;
+  }
 }
 
 /* 响应式适配（适配不同屏幕尺寸） */

@@ -1,163 +1,215 @@
 <template>
-  <div class="dashboard-container">
-    <!-- 1. 顶部核心统计卡片区域 -->
-    <div class="dashboard-section dashboard-section-top">
-      <!-- 个人申请专利数 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-primary">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">个人申请专利数(个)</span>
-          <span class="dashboard-card-value">{{ personalStats.personalApplyCount || 0 }}</span>
+  <!-- 新根容器：支撑侧边栏+主内容区网格布局 -->
+  <div class="ip-dashboard">
+    <!-- 1. 新增：左侧侧边导航栏（统一样式） -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-mark">IP</div>
+        <div class="logo-text">
+          <p>智慧办公</p>
+          <small>知识产权管理系统</small>
         </div>
-      </el-card>
+      </div>
 
-      <!-- 团队申请专利数 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-default">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">团队申请专利数(个)</span>
-          <span class="dashboard-card-value">{{ personalStats.teamApplyCount || 0 }}</span>
-        </div>
-      </el-card>
+      <div class="nav-section">主导航</div>
+      <nav class="nav-list">
+        <a class="nav-item active" href="javascript:;"><span class="icon">🏠</span>仪表盘</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">📄</span>专利处理页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">🔍</span>搜索页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">📒</span>撤销记录页</a>
+        <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
+      </nav>
 
-      <!-- 个人续费金额 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-default">
-        <div class="dashboard-card-header">
-          <span class="dashboard-card-label">个人续费金额(元)</span>
-          <span class="dashboard-card-value">{{ personalStats.personalRenewAmount || 0 }}</span>
-        </div>
-      </el-card>
-    </div>
+      <div class="nav-section">个人中心</div>
+      <nav class="nav-list">
+        <a class="nav-item" href="javascript:;"><span class="icon">👤</span>个人中心</a>
+      </nav>
+    </aside>
 
-    <!-- 2. 个人申请产权 + 消息提示区域 -->
-    <div class="dashboard-section dashboard-section-middle">
-      <!-- 个人申请产权表格 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
-        <div class="dashboard-card-title-wrapper">
-          <span class="dashboard-card-title">个人申请产权</span>
+    <!-- 2. 新增：主内容区（包裹顶部栏+原有个人端核心内容） -->
+    <main class="main">
+      <!-- 新增：顶部栏（面包屑+页面标题+个人用户信息） -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="crumb">首页 / 个人仪表盘</div>
+          <h2 class="page-title">个人仪表盘</h2>
         </div>
-        <el-table
-            :data="personalApplyList.data"
-            border
-            size="small"
-            style="width: 100%;"
-            :cell-style="{ padding: '8px 10px' }"
-        >
-          <el-table-column prop="propertyName" label="产权名称" width="300" />
-          <el-table-column prop="propertyType" label="产权分类" width="300" />
-          <el-table-column
-              prop="approvalStatus"
-              label="审批状态"
-              width="300"
-          >
-            <template #default="scope">
-              <el-tag
-                  :style="getApprovalTagStyle(scope.row.approvalStatus)"
-                  border="none"
+        <div class="topbar-right">
+          <button class="icon-btn" aria-label="search">
+            <span>🔍</span>
+          </button>
+          <button class="icon-btn" aria-label="notification">
+            <span>🔔</span>
+          </button>
+          <div class="user">
+            <div class="user-avatar">U</div>
+            <div class="user-name">User</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3. 原有个人端核心内容：完全保留不变 -->
+      <div class="dashboard-container">
+        <!-- 1. 顶部核心统计卡片区域 -->
+        <div class="dashboard-section dashboard-section-top">
+          <!-- 个人申请专利数 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-primary">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">个人申请专利数(个)</span>
+              <span class="dashboard-card-value">{{ personalStats.personalApplyCount || 0 }}</span>
+            </div>
+          </el-card>
+
+          <!-- 团队申请专利数 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-default">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">团队申请专利数(个)</span>
+              <span class="dashboard-card-value">{{ personalStats.teamApplyCount || 0 }}</span>
+            </div>
+          </el-card>
+
+          <!-- 个人续费金额 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-default">
+            <div class="dashboard-card-header">
+              <span class="dashboard-card-label">个人续费金额(元)</span>
+              <span class="dashboard-card-value">{{ personalStats.personalRenewAmount || 0 }}</span>
+            </div>
+          </el-card>
+        </div>
+
+        <!-- 2. 个人申请产权 + 消息提示区域 -->
+        <div class="dashboard-section dashboard-section-middle">
+          <!-- 个人申请产权表格 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
+            <div class="dashboard-card-title-wrapper">
+              <span class="dashboard-card-title">个人申请产权</span>
+            </div>
+            <el-table
+                :data="personalApplyList.data"
+                border
+                size="small"
+                style="width: 100%;"
+                :cell-style="{ padding: '8px 10px' }"
+            >
+              <el-table-column prop="propertyName" label="产权名称" width="230" />
+              <el-table-column prop="propertyType" label="产权分类" width="230" />
+              <el-table-column
+                  prop="approvalStatus"
+                  label="审批状态"
+                  width="230"
               >
-                {{ getApprovalStatusText(scope.row.approvalStatus) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" align="center">
-            <template #default>
-              <el-button type="text" size="small" @click="handleDetail">详情</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
+                <template #default="scope">
+                  <el-tag
+                      :style="getApprovalTagStyle(scope.row.approvalStatus)"
+                      border="none"
+                  >
+                    {{ getApprovalStatusText(scope.row.approvalStatus) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" align="center">
+                <template #default>
+                  <el-button type="text" size="small" @click="handleDetail">详情</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-card>
 
-      <!-- 消息提示框（优化样式） -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
-        <div class="notification-card">
-          <div class="notification-item">
-            <el-icon class="notification-icon" color="#409EFF">
-              <InfoFilled />
-            </el-icon>
-            <div class="notification-content">
-              <div class="notification-title">
-                <span>{{ personalApplyList.pendingCount }}</span> 个专利待审批
+          <!-- 消息提示框（优化样式） -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
+            <div class="notification-card">
+              <div class="notification-item">
+                <el-icon class="notification-icon" color="#409EFF">
+                  <InfoFilled />
+                </el-icon>
+                <div class="notification-content">
+                  <div class="notification-title">
+                    <span>{{ personalApplyList.pendingCount }}</span> 个产权待组长审核
+                  </div>
+                  <div class="notification-desc">请关注审批动态</div>
+                </div>
               </div>
-              <div class="notification-desc">请关注审批动态</div>
-            </div>
-          </div>
-          <div class="notification-item">
-            <el-icon class="notification-icon" color="#F56C6C">
-              <WarningFilled />
-            </el-icon>
-            <div class="notification-content">
-              <div class="notification-title">
-                <span>{{ personalApplyList.rejectedCount }}</span> 个专利申请被驳回
+              <div class="notification-item">
+                <el-icon class="notification-icon" color="#409EFF">
+                  <InfoFilled />
+                </el-icon>
+                <div class="notification-content">
+                  <div class="notification-title">
+                    <span>{{ personalApplyList.rejectedCount }}</span> 个产权待管理员审批
+                  </div>
+                  <div class="notification-desc">请关注审批动态</div>
+                </div>
               </div>
-              <div class="notification-desc">请补充文件</div>
             </div>
-          </div>
+          </el-card>
         </div>
-      </el-card>
-    </div>
 
-    <!-- 3. 待续费产权 + 操作按钮区域 -->
-    <div class="dashboard-section dashboard-section-bottom">
-      <!-- 待续费产权表格 -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
-        <div class="dashboard-card-title-wrapper">
-          <span class="dashboard-card-title">待续费产权</span>
-        </div>
-        <el-table
-            :data="pendingRenewList.data"
-            border
-            size="small"
-            style="width: 100%;"
-            :cell-style="{ padding: '8px 10px' }"
-        >
-          <el-table-column prop="propertyName" label="产权名称" width="300" />
-          <el-table-column
-              prop="renewStatus"
-              label="续费状态"
-              width="300"
-          >
-            <template #default="scope">
-              <el-tag
-                  :style="getRenewTagStyle(scope.row.renewStatus)"
-                  border="none"
+        <!-- 3. 待续费产权 + 操作按钮区域 -->
+        <div class="dashboard-section dashboard-section-bottom">
+          <!-- 待续费产权表格 -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
+            <div class="dashboard-card-title-wrapper">
+              <span class="dashboard-card-title">待续费产权</span>
+            </div>
+            <el-table
+                :data="pendingRenewList.data"
+                border
+                size="small"
+                style="width: 100%;"
+                :cell-style="{ padding: '8px 10px' }"
+            >
+              <el-table-column prop="propertyName" label="产权名称" width="300" />
+              <el-table-column
+                  prop="renewStatus"
+                  label="续费状态"
+                  width="300"
               >
-                {{ getRenewStatusText(scope.row.renewStatus) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="renewDeadline" label="续费截止日期"  />
-        </el-table>
-        <div style="text-align: right; margin-top: 10px;">
-          <el-button type="primary" size="small" @click="goToRenew">前往续费</el-button>
-        </div>
-      </el-card>
+                <template #default="scope">
+                  <el-tag
+                      :style="getRenewTagStyle(scope.row.renewStatus)"
+                      border="none"
+                  >
+                    {{ getRenewStatusText(scope.row.renewStatus) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="renewDeadline" label="续费截止日期"  />
+            </el-table>
+            <div style="text-align: right; margin-top: 10px;">
+              <el-button type="primary" size="small" @click="goToRenew">前往续费</el-button>
+            </div>
+          </el-card>
 
-      <!-- 待续费消息提示框（优化样式） -->
-      <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
-        <div class="notification-card">
-          <div class="notification-item">
-            <el-icon class="notification-icon" color="#409EFF">
-              <InfoFilled />
-            </el-icon>
-            <div class="notification-content">
-              <div class="notification-title">
-                <span>{{ pendingRenewList.pendingCount }}</span> 个专利待续费
+          <!-- 待续费消息提示框（优化样式） -->
+          <el-card shadow="hover" class="dashboard-card dashboard-card-narrow">
+            <div class="notification-card">
+              <div class="notification-item">
+                <el-icon class="notification-icon" color="#409EFF">
+                  <InfoFilled />
+                </el-icon>
+                <div class="notification-content">
+                  <div class="notification-title">
+                    <span>{{ pendingRenewList.pendingCount }}</span> 个专利待续费
+                  </div>
+                  <div class="notification-desc">请及时续费</div>
+                </div>
               </div>
-              <div class="notification-desc">请及时续费</div>
-            </div>
-          </div>
-          <div class="notification-item" style="margin-top: 16px;">
-            <el-icon class="notification-icon" color="#F56C6C">
-              <WarningFilled />
-            </el-icon>
-            <div class="notification-content">
-              <div class="notification-title">
-                <span>{{ pendingRenewList.cancelledCount }}</span> 个专利被撤销
+              <div class="notification-item" style="margin-top: 16px;">
+                <el-icon class="notification-icon" color="#F56C6C">
+                  <WarningFilled />
+                </el-icon>
+                <div class="notification-content">
+                  <div class="notification-title">
+                    <span>{{ pendingRenewList.cancelledCount }}</span> 个专利被撤销
+                  </div>
+                  <div class="notification-desc">请重新申请</div>
+                </div>
               </div>
-              <div class="notification-desc">请重新申请</div>
             </div>
-          </div>
+          </el-card>
         </div>
-      </el-card>
-    </div>
+      </div>
+    </main>
   </div>
 </template>
 
@@ -184,7 +236,7 @@ const personalApplyList = ref({
     {
       propertyName: "专利二",
       propertyType: "发明专利",
-      approvalStatus: 1 // 1-待审批 2-已通过 3-已驳回
+      approvalStatus: 1 // 1-申请 2-组长审批 3-管理员审批 4-已通过
     },
     {
       propertyName: "专利三",
@@ -231,9 +283,10 @@ const pendingRenewList = ref({
  */
 const getApprovalStatusText = (status) => {
   switch (status) {
-    case 1: return "待审批";
-    case 2: return "已通过";
-    case 3: return "已驳回";
+    case 1: return "申请";
+    case 2: return "组长审批";
+    case 3: return "管理员审批";
+    case 4: return "已通过";
     default: return "未知状态";
   }
 };
@@ -243,9 +296,10 @@ const getApprovalStatusText = (status) => {
 const getApprovalTagStyle = (status) => {
   let bgColor = "#888";
   switch (status) {
-    case 1: bgColor = "#F59E0B"; break;
-    case 2: bgColor = "#10B981"; break;
-    case 3: bgColor = "#EF4444"; break;
+    case 1: bgColor = "#409EFF"; break;
+    case 2: bgColor = "#F59E0B"; break;
+    case 3: bgColor = "#F59E0B"; break;
+    case 4: bgColor = "#10B981"; break;
   }
   return {
     backgroundColor: bgColor,
@@ -258,14 +312,24 @@ const getApprovalTagStyle = (status) => {
  * 格式化续费状态（保留你原有的逻辑）
  */
 const getRenewStatusText = (status) => {
-  return status === 1 ? "待续费" : "未知状态";
+  switch (status) {
+    case 1: return "未到期";
+    case 2: return "待续费";
+    case 3: return "已过期";
+    default: return "未知状态";
+  }
 };
 
 /**
  * 续费状态标签样式（适配数字1）
  */
 const getRenewTagStyle = (status) => {
-  const bgColor = status === 1 ? "#F59E0B" : "#888";
+  let bgColor = "#888";
+  switch (status) {
+    case 1: bgColor = "#10B981"; break;
+    case 2: bgColor = "#F59E0B"; break;
+    case 3: bgColor = "#F56C6C"; break;
+  }
   return {
     backgroundColor: bgColor,
     color: "#fff",
@@ -485,7 +549,170 @@ onMounted(async () => {
 .el-table__row:hover>td {
   background-color: #f5f7fa !important;
 }
+.ip-dashboard {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+  background: #f5f7fa;
+  color: #1f2937;
+}
 
+/* 左侧侧边导航栏样式 */
+.sidebar {
+  background: #171c26;
+  color: #e5e7eb;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.logo-text p {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.logo-text small {
+  color: #9ca3af;
+  display: block;
+}
+
+.nav-section {
+  font-size: 12px;
+  color: #6b7280;
+  letter-spacing: 1px;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #d1d5db;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: #232b3a;
+}
+
+.nav-item.active {
+  background: #1f8ff4;
+  color: #fff;
+}
+
+.icon {
+  width: 20px;
+  text-align: center;
+}
+
+/* 主内容区容器样式 */
+.main {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 26px;
+  gap: 18px;
+}
+
+/* 顶部栏样式 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-left {
+  flex: 1;
+}
+
+.crumb {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+/* 响应式适配：小屏幕隐藏侧边栏 */
+@media (max-width: 1200px) {
+  .ip-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+}
 /* 响应式适配（保留原有） */
 @media (max-width: 1024px) {
   .dashboard-card-wide, .dashboard-card-narrow {

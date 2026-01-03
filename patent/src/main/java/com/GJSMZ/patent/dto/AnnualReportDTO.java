@@ -1,6 +1,8 @@
 package com.GJSMZ.patent.dto;
 
 import lombok.Data;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -14,9 +16,9 @@ public class AnnualReportDTO {
     // 年新申请产权数
     private Integer renewOrderCount;
     // 年续订订单数
-    private Integer annualMaintainCost;
+    private BigDecimal annualMaintainCost;
     // 年维护成本（元）
-
+    private BigDecimal annualRegisterCost;
 
     private ThreeYearTrendDTO threeYearTrend;
     // 三年趋势
@@ -58,7 +60,7 @@ public class AnnualReportDTO {
         // 申请数
         private Integer renewCount;
         // 续展数
-        private Integer cost;
+        private BigDecimal cost;
         // 成本（元）
     }
     // IpRatioDataDTO（产权分类数据）
@@ -68,7 +70,7 @@ public class AnnualReportDTO {
         // 知识产权类型（如"专利"）
         private Integer count;
         // 数量
-        private Integer fee;
+        private BigDecimal fee;
         // 续费额（元）
         private String color;
         // 图表颜色（16进制）
