@@ -35,21 +35,32 @@ public class AuthController {
     }
     @GetMapping("/user-info")
     public Map<String, Object> getUserInfo(HttpServletRequest request) {
-        // 从请求属性中获取用户ID（JWT拦截器已存入）
+        // 从请求属性中获取用户ID
         Long userId = (Long) request.getAttribute("userId");
         SysUser user = userService.getById(userId);
 
         Map<String, Object> result = new HashMap<>();
         result.put("code", 200);
         result.put("msg", "success");
-        // 返回用户信息（隐藏密码）
+        // 返回用户信息
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put("userId", user.getUserId());
         userInfo.put("name", user.getRealName());
         userInfo.put("role", user.getRoleCode() == 1 ? "admin" : "normal");
         userInfo.put("phone", user.getPhone());
         userInfo.put("email", user.getEmail());
+        userInfo.put("position", user.getPosition());
         result.put("data", userInfo);
+        if (user.getGender() == null) {
+            userInfo.put("gender", "未知");
+        } else if (user.getGender() == 1) {
+            userInfo.put("gender", "男");
+        } else if (user.getGender() == 2) {
+            userInfo.put("gender", "女");
+        } else {
+            userInfo.put("gender", "未知");
+        };
+        userInfo.put("createTime", user.getCreateTime());
         return result;
     }
 
