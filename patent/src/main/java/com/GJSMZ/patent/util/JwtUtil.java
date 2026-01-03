@@ -12,7 +12,7 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 
 /**
- * 修复JWT Base64解码异常（Illegal base64 character: '_'）
+ * 修复JWT Base64解码异常
  * 核心：使用URL安全的Base64编码器，且密钥必须≥256位
  */
 @Component

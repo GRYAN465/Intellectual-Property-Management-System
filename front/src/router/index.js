@@ -1,10 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
-import About from '../views/About.vue'
 import AuthPage from '../views/AuthPage.vue'
 import Manager from '../views/ManagerShow.vue'
 import UserShow from "@/views/UserShow.vue";
 import SearchPage from '../views/SearchPage.vue'
+import Personal from "@/views/personal.vue";
 import { useUserStore } from '@/store/userStore'
 
 
@@ -14,23 +14,24 @@ const routes = [
     path: '/',
     name: 'Home',
     component: Home,
-    meta: { requiresAuth: true } // 需要登录才能访问
+    //meta: { requiresAuth: true } // 需要登录才能访问
   },
   {
-    path: '/about',
-    name: 'About',
-    component: About,
-    meta: { requiresAuth: true } // 需要登录才能访问
+    path: '/personal',
+    name: 'Personal',
+    component: Personal,
   },
-  {
-    path: '/search',
-    name: 'Search',
-    component: SearchPage,
-  },
+   {
+     path: '/search',
+     name: 'Search',
+     component: SearchPage,
+     meta: { requiresAuth: true } // 需要登录才能访问
+   },
   {
     path: '/manager',
     name: 'Manager',
     component: Manager,
+    meta: { requiresAuth: true } // 需要登录才能访问0
   },
   {
     path: '/userShow',

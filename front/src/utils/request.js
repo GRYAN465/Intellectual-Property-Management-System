@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useUserStore } from '@/store/userStore'
 import router from '../router'
-import { ElMessage } from 'element-plus' // 替换alert为ElementPlus提示（更友好）
+import { ElMessage } from 'element-plus'
 
 // 创建Axios实例
 const service = axios.create({
