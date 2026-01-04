@@ -3,6 +3,8 @@ package com.GJSMZ.patent.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
+
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -10,6 +12,7 @@ import java.util.Date;
 @Data
 @TableName("ip_application_submit")
 public class IpApplicationSubmit implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     @TableId(value = "application_id", type = IdType.AUTO)

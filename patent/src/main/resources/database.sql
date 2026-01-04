@@ -114,7 +114,7 @@ CREATE TABLE `ip_approval_process` (
 CREATE TABLE `ip_patent` (
                              `application_id`      BIGINT       NOT NULL COMMENT '关联申请ID（主键）',
                              `ip_name`             VARCHAR(100)  NOT NULL COMMENT '知识产权名称',
-                             `application_type`             VARCHAR(50)  NOT NULL COMMENT '知识产权类型',
+                             `patent_type`    TINYINT       NOT NULL COMMENT '专利类型：1-发明专利 2-实用新型 3-外观设计 */',
                              `application_number`  VARCHAR(100)  NOT NULL COMMENT '申请号',
                              `publication_number`  VARCHAR(50)   NULL COMMENT '公开号',
                              `publication_date`    DATE          NULL COMMENT '公开日',
