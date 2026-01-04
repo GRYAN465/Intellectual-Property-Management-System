@@ -122,6 +122,6 @@ public class IpPatent implements Serializable {
     /**
      * 专利类型
      */
-    @TableField("application_type")
+    @TableField("patent_type")
     private Integer patentType;
 }

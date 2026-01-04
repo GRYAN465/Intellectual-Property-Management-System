@@ -63,15 +63,18 @@ public class PatentApplicationDTO {
     private String legalStatus = "受理";
 
     /** 专利类型：1-发明专利 2-实用新型 3-外观设计 */
+    @NotNull(message = "专利类型不能为空")
     private Integer patentType;
 
     /** 申请费 */
     private BigDecimal applicationFee;
 
     /** 年费金额 */
+    @NotNull(message = "年费金额不能为空")
     private BigDecimal annualFeeAmount;
 
     /** 到期时间 */
+    @NotNull(message = "到期时间不能为空")
     private Date expireDate;
 
     // ========== 状态配置 ==========

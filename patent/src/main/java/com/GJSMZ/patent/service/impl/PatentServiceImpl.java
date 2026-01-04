@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -33,7 +35,6 @@ public class PatentServiceImpl implements PatentService {
         application.setApplyDeptId(dto.getApplyDeptId());
         application.setCurrentStep(1);
         application.setApprovalStatus(0);
-        //application.setApplyTime(LocalDateTime.now());
 
         // 使用MyBatis Plus插入
         int insertResult = ipApplicationSubmitMapper.insert(application);
@@ -60,7 +61,7 @@ public class PatentServiceImpl implements PatentService {
         patent.setPreviewStatus(dto.getPreviewStatus() != null ? dto.getPreviewStatus() : 1);
         patent.setApplicationFee(dto.getApplicationFee());
         patent.setExpireDate(dto.getExpireDate());
-        patent.setPatentType(dto.getPatentType());
+        patent.setPatentType(dto.getPatentType() != null ? dto.getPatentType() : 0);
 
 
         int insertPatent = ipPatentMapper.insert(patent);
