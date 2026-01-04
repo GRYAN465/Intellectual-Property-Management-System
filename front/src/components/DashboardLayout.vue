@@ -26,6 +26,9 @@
         <router-link to="/userShow" class="nav-item" active-class="active">
           <span class="icon">📒</span>撤销记录页
         </router-link>
+        <router-link to="/message" class="nav-item" active-class="active">
+          <span class="icon">🔔</span>消息中心
+        </router-link>
         <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
       </nav>
 

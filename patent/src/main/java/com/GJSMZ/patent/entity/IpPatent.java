@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.io.Serializable;
+import java.util.Date;
 
 /**
  * 专利实体类
@@ -111,4 +112,16 @@ public class IpPatent implements Serializable {
      */
     @TableField("application_fee")
     private BigDecimal applicationFee;
+
+    /**
+     * 到期时间
+     */
+    @TableField(value = "expire_date")
+    private Date expireDate;
+
+    /**
+     * 专利类型
+     */
+    @TableField("application_type")
+    private BigDecimal applicationType;
 }
