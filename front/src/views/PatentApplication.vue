@@ -207,13 +207,16 @@
                 </el-select>
               </el-form-item>
               <el-form-item
-                  label="申请时间"
-                  class="form-item full-width"
+                  label="到期日"
+                  prop="expire_date"
+                  class="form-item"
               >
-                <el-input
-                    v-model="create_time"
-                    placeholder=""
-                    readonly
+                <el-date-picker
+                    v-model="formData.expire_date"
+                    type="date"
+                    placeholder="请选择到期日期"
+                    format="YYYY-MM-DD"
+                    value-format="YYYY-MM-DD"
                     style="width: 100%"
                 />
               </el-form-item>
@@ -241,7 +244,27 @@
                     clearable
                 />
               </el-form-item>
+
               <div class="form-item-spacer"></div>
+            </div>
+            <div class="form-row">
+            <el-form-item
+                label="专利类型"
+                prop="application_type"
+                class="form-item"
+            >
+              <!-- 推荐使用下拉选择框（更规范，避免用户随意输入） -->
+              <el-select
+                  v-model="formData.application_type"
+                  placeholder="请选择专利类型"
+                  clearable
+                  style="width: 100%;"
+              >
+                <el-option label="发明专利" value="发明专利" />
+                <el-option label="实用新型专利" value="实用新型专利" />
+                <el-option label="外观设计专利" value="外观设计专利" />
+              </el-select>
+            </el-form-item>
             </div>
           </div>
           <!-- 专利认证文件上传区块 -->
@@ -377,7 +400,6 @@ import {
 } from '@element-plus/icons-vue'
 import { submitForm} from '@/api/patentApi'
 
-const create_time = ref('')
 const router = useRouter()
 const formRef = ref()
 const loading = ref(false)
@@ -402,7 +424,7 @@ const formData = reactive({
   application_fee: '',
   dept_name:'',
   user_id:'',
-
+  expire_date:'',
   previewPermission: 'public',
   remark: '',
   // patentFile: null
@@ -440,14 +462,6 @@ const formRules = {
     { pattern: /^\d+(\.\d{1,2})?$/, message: '请输入正确的金额格式，最多两位小数', trigger: 'blur' }
   ]
 }
-onMounted(() => {
-  // 获取当前日期，格式为YYYY-MM-DD
-  const today = new Date()
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  create_time.value = `${year}-${month}-${day}`
-})
 // 上传配置
 const uploadAction = '/api/upload' // 替换为实际的上传接口
 
