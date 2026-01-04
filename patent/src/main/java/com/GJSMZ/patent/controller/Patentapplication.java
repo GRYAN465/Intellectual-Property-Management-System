@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/api/patents")
-public class PatentApplication {
+public class Patentapplication {
 
     @Autowired
     private PatentService patentService;
