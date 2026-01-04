@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.GJSMZ.patent.mapper.IpRenewRecordMapper">
+
+    <insert id="insertRenewRecord" parameterType="com.GJSMZ.patent.entity.IpRenewRecord" useGeneratedKeys="true" keyProperty="renewId" keyColumn="renew_id">
+        INSERT INTO ip_renew_record (
+            ip_id,
+            ip_name,
+            renew_amount,
+            renew_user_id,
+            renew_dept_id,
+            renew_time,
+            renew_until,
+            renew_proof_url,
+            renew_status,
+            valid_until
+        ) VALUES (
+                     #{ipId},
+                     #{ipName},
+                     #{renewAmount},
+                     #{renewUserId},
+                     #{renewDeptId},
+                     #{renewTime},
+                     #{renewUntil},
+                     #{renewProofUrl},
+                     #{renewStatus},
+                     #{validUntil}
+                 )
+    </insert>
+
+    <select id="selectRenewRecordPage" resultType="com.GJSMZ.patent.entity.IpRenewRecord">
+        SELECT
+        renew_id,
+        ip_id,
+        ip_name,
+        renew_amount,
+        renew_user_id,
+        renew_dept_id,
+        renew_time,
+        renew_until,
+        renew_proof_url,
+        renew_status,
+        valid_until
+        FROM ip_renew_record
+        WHERE 1 = 1
+        <if test="ipName != null and ipName != ''">
+            AND ip_name LIKE CONCAT('%', #{ipName}, '%')
+        </if>
+        <if test="ipId != null">
+            AND ip_id = #{ipId}
+        </if>
+        <if test="renewTime != null and renewTime != ''">
+            AND renew_time = #{renewTime}
+        </if>
+        ORDER BY renew_id DESC
+        LIMIT #{pageSize} OFFSET #{pageNum}
+    </select>
+
+    <select id="selectRenewRecordCount" resultType="long">
+        SELECT COUNT(1)
+        FROM ip_renew_record
+        WHERE 1 = 1
+        <if test="ipName != null and ipName != ''">
+            AND ip_name LIKE CONCAT('%', #{ipName}, '%')
+        </if>
+        <if test="ipId != null">
+            AND ip_id = #{ipId}
+        </if>
+        <if test="renewTime != null and renewTime != ''">
+            AND renew_time = #{renewTime}
+        </if>
+    </select>
+
+    <select id="selectRenewRecordExport" resultType="com.GJSMZ.patent.entity.IpRenewRecord">
+        SELECT
+        renew_id,
+        ip_id,
+        ip_name,
+        renew_amount,
+        renew_user_id,
+        renew_dept_id,
+        renew_time,
+        renew_until,
+        renew_proof_url,
+        renew_status,
+        valid_until
+        FROM ip_renew_record
+        WHERE 1 = 1
+        <if test="ipName != null and ipName != ''">
+            AND ip_name LIKE CONCAT('%', #{ipName}, '%')
+        </if>
+        <if test="ipId != null">
+            AND ip_id = #{ipId}
+        </if>
+        <if test="renewTime != null and renewTime != ''">
+            AND renew_time = #{renewTime}
+        </if>
+        ORDER BY renew_id DESC
+    </select>
+
+</mapper>

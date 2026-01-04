@@ -51,3 +51,11 @@ aliyun:
       appcode: 2b4a87e1958e40eb90f2e54b4d56e0ea   # AppCode
       smsSignId: 2e65b1bb3d054466b82f0c9d125465e2 # 短信前缀ID
       templateId: 908e94ccf08b4476ba6c876d13f084ad # 短信模板ID
+
+ip-renew:
+  # 距离到期 <= N 天时，自动把 time_status 从 1(有效期内) 更新为 2(待续费)
+  days-ahead: 90
+  # 业务时区：避免 Date/LocalDate 转换时出现“日期偏一天”
+  zone-id: Asia/Shanghai
+  # 默认每天凌晨 1 点执行（可按需调整）
+  cron: "0 0 1 * * *"

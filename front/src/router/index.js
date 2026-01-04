@@ -5,7 +5,6 @@ import Manager from '../views/ManagerShow.vue'
 import UserShow from "@/views/UserShow.vue";
 import SearchPage from '../views/SearchPage.vue'
 import Personal from "@/views/personal.vue";
-import Message from "@/views/Message.vue";
 import { useUserStore } from '@/store/userStore'
 import PatentApplication from "@/views/PatentApplication.vue";
 
@@ -52,11 +51,6 @@ const routes = [
   {
     path: '/:pathMatch(.*)*', // 404 页面
     redirect: '/auth?type=login'
-  },
-  {
-    path: '/Message',   // 消息通知
-    name: 'Message',
-    component: Message,
   }
 ]
 

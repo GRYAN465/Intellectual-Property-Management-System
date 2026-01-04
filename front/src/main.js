@@ -1,13 +1,23 @@
 import { createApp } from 'vue'
-import { createPinia } from 'pinia' // 引入 Pinia
+import { createPinia } from 'pinia' // 引入 Pinia（来自第一个main.js）
 import App from './App.vue'
+import router from './router'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
-import router from './router'
-import './assets/index.less' // 全局样式
+import './assets/index.less'
+import { Edit, Download, Search, Refresh } from '@element-plus/icons-vue'
+
 
 const app = createApp(App)
-app.use(createPinia()) // 使用 Pinia
+
+app.use(createPinia())
 app.use(router)
 app.use(ElementPlus)
+
+app.component('Edit', Edit)
+app.component('Download', Download)
+app.component('Search', Search)
+app.component('Refresh', Refresh)
+
+
 app.mount('#app')

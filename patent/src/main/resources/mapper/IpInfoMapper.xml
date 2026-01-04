@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.GJSMZ.patent.mapper.IpInfoMapper">
+
+    <!--
+      约定：
+      - sourceType: 'PATENT' / 'TRADEMARK'
+      - ipType: 1=PATENT, 2=TRADEMARK
+      - 待续费判断：agency_state = 2
+      - 到期字段：
+          * 商标：ip_trademark.expire_date
+          * 专利：ip_patent.expire_date
+     -->
+
+    <sql id="pending_union">
+        SELECT
+            t.application_id AS ip_id,
+            t.ip_name AS ip_name,
+            2 AS ip_type,
+            s.applicant_id AS applicant_id,
+            s.apply_dept_id AS apply_dept_id,
+            t.expire_date AS expiration_time,
+            d.dept_name AS dept_name,
+            u.real_name AS applicant_name,
+            'TRADEMARK' AS source_type
+        FROM ip_trademark t
+                 JOIN ip_application_submit s ON s.application_id = t.application_id
+                 LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+                 LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+        WHERE t.agency_state = 2
+
+        UNION ALL
+
+        SELECT
+            p.application_id AS ip_id,
+            p.ip_name AS ip_name,
+            1 AS ip_type,
+            s.applicant_id AS applicant_id,
+            s.apply_dept_id AS apply_dept_id,
+            p.expire_date AS expiration_time,
+            d.dept_name AS dept_name,
+            u.real_name AS applicant_name,
+            'PATENT' AS source_type
+        FROM ip_patent p
+                 JOIN ip_application_submit s ON s.application_id = p.application_id
+                 LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+                 LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+        WHERE p.agency_state = 2
+    </sql>
+
+    <select id="selectPendingRenewIp" resultType="com.GJSMZ.patent.entity.IpRenewItem">
+        SELECT * FROM (
+        <include refid="pending_union"/>
+        ) x
+        WHERE 1=1
+        <if test="ipName != null and ipName != ''">
+            AND x.ip_name LIKE CONCAT('%', #{ipName}, '%')
+        </if>
+        <if test="ipId != null">
+            AND x.ip_id = #{ipId}
+        </if>
+        ORDER BY x.expiration_time ASC
+        LIMIT #{pageSize} OFFSET #{pageNum}
+    </select>
+
+    <select id="selectPendingRenewIpCount" resultType="long">
+        SELECT COUNT(1) FROM (
+        <include refid="pending_union"/>
+        ) x
+        WHERE 1=1
+        <if test="ipName != null and ipName != ''">
+            AND x.ip_name LIKE CONCAT('%', #{ipName}, '%')
+        </if>
+        <if test="ipId != null">
+            AND x.ip_id = #{ipId}
+        </if>
+    </select>
+
+    <select id="selectIpById" resultType="com.GJSMZ.patent.entity.IpRenewItem">
+        SELECT * FROM (
+        <include refid="pending_union"/>
+        UNION ALL
+        SELECT
+        t.application_id AS ip_id,
+        t.ip_name AS ip_name,
+        2 AS ip_type,
+        s.applicant_id AS applicant_id,
+        s.apply_dept_id AS apply_dept_id,
+        t.expire_date AS expiration_time,
+        d.dept_name AS dept_name,
+        u.real_name AS applicant_name,
+        'TRADEMARK' AS source_type
+        FROM ip_trademark t
+        JOIN ip_application_submit s ON s.application_id = t.application_id
+        LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+        LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+
+        UNION ALL
+        SELECT
+        p.application_id AS ip_id,
+        p.ip_name AS ip_name,
+        1 AS ip_type,
+        s.applicant_id AS applicant_id,
+        s.apply_dept_id AS apply_dept_id,
+        p.expire_date AS expiration_time,
+        d.dept_name AS dept_name,
+        u.real_name AS applicant_name,
+        'PATENT' AS source_type
+        FROM ip_patent p
+        JOIN ip_application_submit s ON s.application_id = p.application_id
+        LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+        LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+        ) x
+        WHERE x.ip_id = #{ipId}
+        LIMIT 1
+    </select>
+
+    <update id="updateExpireDateAfterRenew">
+        <choose>
+            <when test="sourceType == 'TRADEMARK'">
+                UPDATE ip_trademark
+                SET expire_date = #{expirationTime},
+                agency_state = 1,
+                update_time = NOW()
+                WHERE application_id = #{ipId}
+            </when>
+            <otherwise>
+                UPDATE ip_patent
+                SET expire_date = #{expirationTime},
+                agency_state = 1,
+                update_time = NOW()
+                WHERE application_id = #{ipId}
+            </otherwise>
+        </choose>
+    </update>
+
+    <update id="markExpiringToPendingRenew">
+        UPDATE ip_trademark
+        SET agency_state = 2,
+            update_time = NOW()
+        WHERE agency_state = 1
+          AND expire_date &lt;= #{cutoff}
+        ;
+
+        UPDATE ip_patent
+        SET agency_state = 2,
+            update_time = NOW()
+        WHERE agency_state = 1
+          AND expire_date &lt;= #{cutoff}
+    </update>
+
+</mapper>
