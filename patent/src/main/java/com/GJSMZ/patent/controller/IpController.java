@@ -9,7 +9,7 @@ import com.GJSMZ.patent.service.SysDeptService;
 import com.GJSMZ.patent.service.SysUserService;
 import com.GJSMZ.patent.util.PageInfo;
 import com.GJSMZ.patent.util.Result;
-import com.GJSMZ.patent.vo.IpApplicationSubmitVO;
+import com.GJSMZ.patent.dto.IpApplicationSubmitVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;

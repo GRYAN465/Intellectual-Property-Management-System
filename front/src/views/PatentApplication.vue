@@ -1,12 +1,5 @@
 <template>
-  <div class="patent-application-container">
-    <!-- 顶部标题区域 -->
-    <header class="application-header">
-      <div class="header-content">
-        <h1 class="title">专利登记申请报表</h1>
-      </div>
-    </header>
-
+  <DashboardLayout pageTitle="专利登记申请报表">
     <!-- 中间表单区域 -->
     <main class="application-form-area">
       <div class="form-container">
@@ -361,7 +354,7 @@
         </div>
       </div>
     </footer>
-  </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
@@ -377,6 +370,7 @@ import {
   Document,
   Close
 } from '@element-plus/icons-vue'
+import DashboardLayout from '../components/DashboardLayout.vue'
 
 const router = useRouter()
 const formRef = ref()

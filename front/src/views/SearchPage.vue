@@ -653,7 +653,13 @@ onUnmounted(() => {
 table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed; /* 固定表格布局，避免列宽抖动 */
+  table-layout: auto; /* 使用自动布局，让浏览器根据内容计算列宽 */
+}
+
+/* 统一 box-sizing 并设置默认左对齐，解决表头（默认居中）与数据不对齐的问题 */
+table, th, td {
+  box-sizing: border-box;
+  text-align: left;
 }
 
 thead {
