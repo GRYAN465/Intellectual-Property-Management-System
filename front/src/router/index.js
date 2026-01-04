@@ -6,6 +6,7 @@ import UserShow from "@/views/UserShow.vue";
 import SearchPage from '../views/SearchPage.vue'
 import Personal from "@/views/personal.vue";
 import { useUserStore } from '@/store/userStore'
+import PatentApplication from "@/views/PatentApplication.vue";
 
 
 
@@ -30,6 +31,11 @@ const routes = [
     path: '/manager',
     name: 'Manager',
     component: Manager,
+  },
+  {
+    path: '/PatentApplication',
+    name: 'PatentApplication',
+    component: PatentApplication,
   },
   {
     path: '/userShow',
