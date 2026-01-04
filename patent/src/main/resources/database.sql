@@ -114,9 +114,11 @@ CREATE TABLE `ip_approval_process` (
 CREATE TABLE `ip_patent` (
                              `application_id`      BIGINT       NOT NULL COMMENT '关联申请ID（主键）',
                              `ip_name`             VARCHAR(100)  NOT NULL COMMENT '知识产权名称',
+                             `application_type`             VARCHAR(50)  NOT NULL COMMENT '知识产权类型',
                              `application_number`  VARCHAR(100)  NOT NULL COMMENT '申请号',
                              `publication_number`  VARCHAR(50)   NULL COMMENT '公开号',
                              `publication_date`    DATE          NULL COMMENT '公开日',
+                             `expire_date`    DATE          NULL COMMENT '到期日',
                              `classification_code` VARCHAR(50)   NULL COMMENT '专利分类号（IPC）',
                              `certificate_number`  VARCHAR(50)   NULL COMMENT '专利证书号',
                              `country_region`      CHAR(2)       NOT NULL DEFAULT 'CN' COMMENT '国别/地区',
