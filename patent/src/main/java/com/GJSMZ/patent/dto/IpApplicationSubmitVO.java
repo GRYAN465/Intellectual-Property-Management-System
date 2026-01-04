@@ -1,4 +1,4 @@
-package com.GJSMZ.patent.vo;
+package com.GJSMZ.patent.dto;
 
 import lombok.Data;
 
