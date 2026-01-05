@@ -22,12 +22,17 @@ public class DeptController {
     private DeptUserRelationService deptUserRelationService;
 
     /**
-     * 获取所有部门列表
+     * 获取指定用户所属的部门列表
+     * @param userId 用户ID（必填）
+     * @return 该用户所属的部门列表
      */
     @GetMapping("/list")
-    public Result<List<SysDept>> getDeptList() {
-        List<SysDept> depts = sysDeptService.list();
-        return Result.success(depts);
+    public Result<List<SysDept>> getDeptList(@RequestParam Long userId) { // 新增userId参数
+        // 步骤1：根据用户ID查询所属部门ID列表
+        List<Long> deptIds = deptUserRelationService.getDeptIdsByUserId(userId);
+        // 步骤2：根据部门ID列表查询完整部门信息
+        List<SysDept> userDepts = sysDeptService.listByIds(deptIds);
+        return Result.success(userDepts);
     }
 
     /**
