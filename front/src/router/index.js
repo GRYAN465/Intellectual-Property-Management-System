@@ -8,8 +8,9 @@ import Personal from "@/views/personal.vue";
 import { useUserStore } from '@/store/userStore'
 import PatentApplication from "@/views/PatentApplication.vue";
 import CopyrightApplication from "@/views/CopyrightApplication.vue";
-import TrademarkApplication from "@/views/TrademarkApplication.vue";
-
+import Message from "@/views/Message.vue";
+import IpRenewPage from "@/views/IpRenewPage.vue";
+import IpRenewRecordPage from "@/views/IpRenewRecordPage.vue";
 
 
 const routes = [
@@ -45,14 +46,24 @@ const routes = [
     component: CopyrightApplication,
   },
   {
-    path: '/TrademarkApplication',
-    name: 'TrademarkApplication',
-    component: TrademarkApplication,
+    path: '/ipRenew',
+    name: 'IpRenew',
+    component: IpRenewPage,
+  },
+  {
+    path: '/ipRenewRecord',
+    name: 'IpRenewRecord',
+    component: IpRenewRecordPage,
   },
   {
     path: '/userShow',
     name: 'UserShow',
     component: UserShow,
+  },
+  {
+    path: '/message',
+    name: 'Message',
+    component: Message,
   },
   {
     path: '/auth',
