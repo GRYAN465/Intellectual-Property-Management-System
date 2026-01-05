@@ -23,6 +23,12 @@
         <router-link to="/CopyrightApplication" class="nav-item" active-class="active">
           <span class="icon">📝</span>著作权申请页
         </router-link>
+        <router-link to="/ipRenew" class="nav-item" active-class="active">
+          <span class="icon">🔁</span>知识产权续费
+        </router-link>
+        <router-link to="/ipRenewRecord" class="nav-item" active-class="active">
+          <span class="icon">📜</span>续费记录
+        </router-link>
         <router-link to="/search" class="nav-item" active-class="active">
           <span class="icon">🔍</span>搜索页
         </router-link>
@@ -32,7 +38,7 @@
         <router-link to="/message" class="nav-item" active-class="active">
           <span class="icon">🔔</span>消息中心
         </router-link>
-        <a class="nav-item" href="javascript:;"><span class="icon">➕</span>更多</a>
+        <a class="nav-item" href="javascript:"><span class="icon">➕</span>更多</a>
       </nav>
 
       <div class="nav-section">个人中心</div>
