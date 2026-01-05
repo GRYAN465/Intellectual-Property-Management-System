@@ -1,4 +1,5 @@
 <template>
+  <DashboardLayout pageTitle="专利申请页">
   <div class="patent-application-container">
     <!-- 顶部标题区域 -->
     <header class="application-header">
@@ -382,6 +383,7 @@
       </div>
     </footer>
   </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
@@ -398,6 +400,7 @@ import {
   Close
 } from '@element-plus/icons-vue'
 import { submitForm} from '@/api/patentApi'
+import DashboardLayout from "@/components/DashboardLayout.vue";
 
 const router = useRouter()
 const formRef = ref()

@@ -25,7 +25,7 @@ public class IpCopyright implements Serializable {
     /** 作品类型：1-文字，2-口述，…14-软件 */
     private Integer workType;
 
-    /** 作者列表，JSON格式存储 */
+    /** 作者列表 */
     private String authors;
 
     /** 作者数量 */
