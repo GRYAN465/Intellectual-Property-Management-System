@@ -160,7 +160,7 @@
                 </el-form-item>
 
                 <el-form-item
-                    label="上次缴费金额"
+                    label="年费金额"
                     prop="annualFeeAmount"
                     class="form-item"
                 >
