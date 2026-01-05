@@ -246,7 +246,7 @@ const userStore = useUserStore()
 const router = useRouter()
 
 // ========== 基础变量 ==========
-const deptList = ref([]) // 所有团队/部门列表
+const deptList = ref([]) // 当前用户所属团队/部门列表（原：所有团队）
 const userDeptNames = ref([]) // 当前用户所属团队名称
 const editModalVisible = ref(false) // 编辑信息弹窗
 const pwdModalVisible = ref(false) // 修改密码弹窗
@@ -409,30 +409,34 @@ const handleOutside = (event) => {
 }
 
 // ========== 接口请求 ==========
-// 获取部门/团队列表
+// 核心修改：获取当前用户所属团队列表（替代原“获取所有团队”）
 const fetchDeptList = async () => {
   try {
-    const res = await request.get('/api/dept/list')
+    // 调用修改后的后端接口，传入userId参数
+    const res = await request.get('/api/dept/list', {
+      params: { userId: userStore.userInfo.userId }
+    })
     deptList.value = res.data || []
     // 默认选中第一个团队
     if (deptList.value.length > 0) {
       currentIpDept.value = deptList.value[0]
       currentMemberTeam.value = deptList.value[0]
+    } else {
+      // 无所属团队时清空选中状态
+      currentIpDept.value = {}
+      currentMemberTeam.value = {}
+      ElMessage.warning('你暂无所属团队，请先加入')
     }
   } catch (err) {
     ElMessage.error('获取团队列表失败：' + err.message)
   }
 }
 
-// 获取当前用户所属团队
+// 简化：复用fetchDeptList获取用户所属团队，无需单独请求
 const fetchUserDept = async () => {
   try {
-    const res = await request.get('/api/user/dept', {
-      params: { userId: userStore.userInfo.userId }
-    })
-    // 修复：后端返回的是SysUser列表，需调整为获取部门名称（根据实际业务修正）
-    // 注：如果后端返回的是部门列表，直接取deptName；如果是用户列表，需根据业务调整
-    userDeptNames.value = res.data.map(item => item.deptName || item.realName) || []
+    // 直接从deptList中提取团队名称
+    userDeptNames.value = deptList.value.map(item => item.deptName) || []
   } catch (err) {
     ElMessage.error('获取所属团队失败：' + err.message)
   }
@@ -562,7 +566,12 @@ const joinDept = () => {
         }
       })
       ElMessage.success('加入团队成功')
+      // 重新加载用户所属团队列表
+      await fetchDeptList()
       fetchUserDept()
+      // 重新加载知识产权和成员列表
+      if (currentIpDept.value.deptId) fetchIpList()
+      if (currentMemberTeam.value.deptId) fetchMemberList()
     } catch (err) {
       ElMessage.error('加入失败：' + err.message)
     }
@@ -571,7 +580,7 @@ const joinDept = () => {
 
 // 退出团队（修复：接口路径+参数）
 const quitDept = () => {
-  if (userDeptNames.value.length === 0) {
+  if (deptList.value.length === 0) { // 改为判断deptList
     ElMessage.warning('你暂无所属团队')
     return
   }
@@ -586,8 +595,14 @@ const quitDept = () => {
         }
       })
       ElMessage.success('退出团队成功')
+      // 重新加载用户所属团队列表
+      await fetchDeptList()
       fetchUserDept()
+      // 重新加载成员列表
       fetchMemberList()
+      // 清空知识产权列表（退出后无权限查看）
+      ipList.value = []
+      ipTotal.value = 0
     } catch (err) {
       ElMessage.error('退出失败：' + err.message)
     }
@@ -610,9 +625,9 @@ onMounted(async () => {
     position: userStore.userInfo.position || '',
     gender: userStore.userInfo.gender || 0
   }
-  // 加载基础数据
+  // 加载基础数据（先加载用户所属团队）
   await fetchDeptList()
-  await fetchUserDept()
+  fetchUserDept()
   // 加载业务数据
   if (currentIpDept.value.deptId) {
     await fetchIpList()
