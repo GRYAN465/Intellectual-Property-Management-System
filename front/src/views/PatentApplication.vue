@@ -1,12 +1,12 @@
 <template>
   <DashboardLayout pageTitle="专利申请页">
   <div class="patent-application-container">
-    <!-- 顶部标题区域 -->
-    <header class="application-header">
-      <div class="header-content">
-        <h1 class="title">专利登记申请报表</h1>
-      </div>
-    </header>
+<!--    &lt;!&ndash; 顶部标题区域 &ndash;&gt;-->
+<!--    <header class="application-header">-->
+<!--      <div class="header-content">-->
+<!--        <h1 class="title">专利登记申请报表</h1>-->
+<!--      </div>-->
+<!--    </header>-->
 
     <!-- 中间表单区域 -->
     <main class="application-form-area">
