@@ -88,6 +88,7 @@ CREATE TABLE `ip_application_submit` (
                                          `approval_status` TINYINT     NOT NULL DEFAULT 0 COMMENT '审批状态：0-待审核，1-已提交',
                                          `current_step`   TINYINT      NOT NULL DEFAULT 1 COMMENT '当前步骤：1-申请，2-组长审批，3-管理员审批，4-已通过',
                                          `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                         `update_time`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                          PRIMARY KEY (`application_id`),
                                          KEY `idx_ip_applicant` (`applicant_id`),
                                          KEY `idx_ip_apply_dept` (`apply_dept_id`),
@@ -114,7 +115,7 @@ CREATE TABLE `ip_approval_process` (
 CREATE TABLE `ip_patent` (
                              `application_id`      BIGINT       NOT NULL COMMENT '关联申请ID（主键）',
                              `ip_name`             VARCHAR(100)  NOT NULL COMMENT '知识产权名称',
-                             `application_type`             VARCHAR(50)  NOT NULL COMMENT '知识产权类型',
+                             `patent_type`    TINYINT       NOT NULL COMMENT '专利类型：1-发明专利 2-实用新型 3-外观设计 */',
                              `application_number`  VARCHAR(100)  NOT NULL COMMENT '申请号',
                              `publication_number`  VARCHAR(50)   NULL COMMENT '公开号',
                              `publication_date`    DATE          NULL COMMENT '公开日',

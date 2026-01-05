@@ -60,6 +60,17 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi</artifactId>
+			<version>5.2.5</version> <!-- 使用最新稳定版本 -->
+		</dependency>
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>5.2.5</version>
+		</dependency>
+
 		<!-- JWT 生成/解析令牌（适配Spring Boot 3） -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

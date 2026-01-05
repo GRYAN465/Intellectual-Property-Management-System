@@ -1,0 +1,74 @@
+import service from '../utils/request'
+/**
+ * 获取待续费知识产权列表
+ * @param {Object} params - 分页+查询参数（pageNum、pageSize、ipName、ipNo 等）
+ * @returns {Promise} - 接口响应数据
+ */
+export function getPendingRenewIp(params) {
+
+    return service({
+        url: '/ip/renew/pending',
+        method: 'GET',
+        params
+    })
+
+}
+
+/**
+ * 获取单个知识产权详情
+ * @param {string} ipId - 知识产权编号
+ * @returns {Promise} - 接口响应数据
+ */
+export function getIpInfo(ipId) {
+    return service({
+        url: `/ip/renew/ipInfo/${encodeURIComponent(ipId)}`,
+        method: 'GET'
+    })
+}
+
+/**
+ * 提交知识产权续费
+ * @param {Object} data - 续费提交参数（ipNo、renewYears、validUntil 等）
+ * @returns {Promise} - 接口响应数据
+ */
+export function doRenew(data) {
+    return service({
+        url: '/ip/renew/doRenew',
+        method: 'POST',
+        data
+    })
+    // 简化写法：
+    // return service.post('/ip/renew/doRenew', data)
+}
+
+/**
+ * 获取续费记录分页列表
+ * @param {Object} params - 分页+查询参数（pageNum、pageSize、ipNo、startTime 等）
+ * @returns {Promise} - 接口响应数据
+ */
+export function getRenewRecordPage(params) {
+    return service({
+        url: '/ip/renew/record',
+        method: 'GET',
+        params
+    })
+    // 简化写法：
+    // return service.get('/ip/renew/record', { params })
+}
+
+/**
+ * 获取续费记录导出URL（保留原有逻辑，仅调整基础URL）
+ * @param {Object} params - 导出查询参数
+ * @returns {string} - 完整导出URL
+ */
+export function exportRenewRecordUrl(params) {
+
+    const url = new URL('http://localhost:8081/ip/renew/export', window.location.origin)
+    // 保留原有参数拼接逻辑，过滤无效参数
+    Object.entries(params || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v).length > 0) {
+            url.searchParams.append(k, v)
+        }
+    })
+    return url.toString()
+}

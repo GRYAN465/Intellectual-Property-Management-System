@@ -25,11 +25,11 @@
             <div class="form-row">
               <el-form-item
                   label="知识产权名称"
-                  prop="ip_name"
+                  prop="ipName"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.ip_name"
+                    v-model="formData.ipName"
                     placeholder="请输入知识产权名称，如：一种智能办公系统V1.0"
                     clearable
                 />
@@ -37,11 +37,11 @@
 
               <el-form-item
                   label="申请号"
-                  prop="application_number"
+                  prop="applicationNumber"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.application_number"
+                    v-model="formData.applicationNumber"
                     placeholder="请输入申请号，如：CN2026XXXXXX.X"
                     clearable
                 />
@@ -52,11 +52,11 @@
             <div class="form-row">
               <el-form-item
                   label="公开号"
-                  prop="publication_number"
+                  prop="publicationNumber"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.publication_number"
+                    v-model="formData.publicationNumber"
                     placeholder="请输入公开号（授权前公开的编号）"
                     clearable
                 />
@@ -64,11 +64,11 @@
 
               <el-form-item
                   label="公开日"
-                  prop="publication_date"
+                  prop="publicationDate"
                   class="form-item"
               >
                 <el-date-picker
-                    v-model="formData.publication_date"
+                    v-model="formData.publicationDate"
                     type="date"
                     placeholder="请选择公开日期（授权前公开日期）"
                     format="YYYY-MM-DD"
@@ -82,11 +82,11 @@
             <div class="form-row">
               <el-form-item
                   label="专利分类号（IPC）"
-                  prop="classification_code"
+                  prop="classificationCode"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.classification_code"
+                    v-model="formData.classificationCode"
                     placeholder="请输入专利分类号（IPC分类号）"
                     clearable
                 />
@@ -94,11 +94,11 @@
 
               <el-form-item
                   label="专利证书号"
-                  prop="certificate_number"
+                  prop="certificateNumber"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.certificate_number"
+                    v-model="formData.certificateNumber"
                     placeholder="请输入专利证书号（授权后颁发的证书编号）"
                     clearable
                 />
@@ -109,11 +109,11 @@
             <div class="form-row">
               <el-form-item
                   label="申请费"
-                  prop="application_fee"
+                  prop="applicationFee"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.application_fee"
+                    v-model="formData.applicationFee"
                     placeholder="请输入申请费金额"
                     type="number"
                     min="0"
@@ -126,11 +126,11 @@
 
               <el-form-item
                   label="年费金额"
-                  prop="annual_fee_amount"
+                  prop="annualFeeAmount"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.annual_fee_amount"
+                    v-model="formData.annualFeeAmount"
                     placeholder="请输入上次缴费金额"
                     clearable
                     type="number"
@@ -146,11 +146,11 @@
             <div class="form-row">
               <el-form-item
                   label="法律状态"
-                  prop="legal_status"
+                  prop="legalStatus"
                   class="form-item"
               >
                 <el-select
-                    v-model="formData.legal_status"
+                    v-model="formData.legalStatus"
                     placeholder="请选择法律状态"
                     clearable
                     class="full-width"
@@ -164,11 +164,11 @@
 
               <el-form-item
                   label="代理状态"
-                  prop="agency_state"
+                  prop="agencyState"
                   class="form-item"
               >
                 <el-select
-                    v-model="formData.agency_state"
+                    v-model="formData.agencyState"
                     placeholder="请选择代理状态"
                     clearable
                     class="full-width"
@@ -184,11 +184,11 @@
             <div class="form-row">
               <el-form-item
                   label="国别/地区"
-                  prop="country_region"
+                  prop="countryRegion"
                   class="form-item"
               >
                 <el-select
-                    v-model="formData.country_region"
+                    v-model="formData.countryRegion"
                     placeholder="请选择国别/地区"
                     clearable
                     filterable
@@ -208,11 +208,11 @@
               </el-form-item>
               <el-form-item
                   label="到期日"
-                  prop="expire_date"
+                  prop="expireDate"
                   class="form-item"
               >
                 <el-date-picker
-                    v-model="formData.expire_date"
+                    v-model="formData.expireDate"
                     type="date"
                     placeholder="请选择到期日期"
                     format="YYYY-MM-DD"
@@ -223,23 +223,23 @@
             </div>
             <div class="form-row">
               <el-form-item
-                  label="申请人id"
-                  prop="user_id"
+                  label="申请人ID"
+                  prop="applicantId"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.user_id"
+                    v-model="formData.applicantId"
                     placeholder="请输入内容"
                     clearable
                 />
               </el-form-item>
               <el-form-item
-                  label="所属团队"
-                  prop="dept_name"
+                  label="所属团队ID"
+                  prop="applyDeptId"
                   class="form-item"
               >
                 <el-input
-                    v-model="formData.dept_name"
+                    v-model="formData.applyDeptId"
                     placeholder="请输入内容"
                     clearable
                 />
@@ -250,19 +250,18 @@
             <div class="form-row">
             <el-form-item
                 label="专利类型"
-                prop="application_type"
+                prop="patentType"
                 class="form-item"
             >
-              <!-- 推荐使用下拉选择框（更规范，避免用户随意输入） -->
               <el-select
-                  v-model="formData.application_type"
+                  v-model="formData.patentType"
                   placeholder="请选择专利类型"
                   clearable
                   style="width: 100%;"
               >
-                <el-option label="发明专利" value="发明专利" />
-                <el-option label="实用新型专利" value="实用新型专利" />
-                <el-option label="外观设计专利" value="外观设计专利" />
+                <el-option label="发明专利" value=1 />
+                <el-option label="实用新型专利" value=2 />
+                <el-option label="外观设计专利" value=3 />
               </el-select>
             </el-form-item>
             </div>
@@ -408,59 +407,76 @@ const savingDraft = ref(false)
 // 表单数据
 const formData = reactive({
   // 必填字段
-  ip_name: '',
-  application_number: '',
-  agency_state: '',
-  preview_status: '',
+  ipName: '',               // 知识产权名称
+  applicationNumber: '',    // 申请号
+  agencyState: '',          // 代理状态
 
   // 可选字段
-  publication_number: '',
-  publication_date: '',
-  classification_code: '',
-  certificate_number: '',
-  country_region: 'CN', // 默认中国
-  legal_status: '',
-  annual_fee_amount: '',
-  application_fee: '',
-  dept_name:'',
-  user_id:'',
-  expire_date:'',
-  previewPermission: 'public',
-  remark: '',
+  publicationNumber: '',    // 公开号
+  publicationDate: '',      // 公开日期
+  classificationCode: '',   // 分类号
+  certificateNumber: '',    // 证书号
+  countryRegion: 'CN',      // 默认中国
+  legalStatus: '',          // 法律状态
+  annualFeeAmount: '',      // 年费金额
+  applicationFee: '',       // 申请费
+  applyDeptId: '',             // 部门名称
+  applicantId: '',               // 用户ID
+  expireDate: '',           // 有效期
+  previewPermission: 'public', // 预览权限
+  remark: ''                // 备注
   // patentFile: null
 })
 
 // 表单验证规则
 const formRules = {
-  // patentType: [
-  //   { required: true, message: '请选择专利类型', trigger: 'change' }
-  // ],
-  ip_name: [
-    { required: true, message: '请输入知识产权名称', trigger: 'blur' },
-    { max: 100, message: '知识产权名称不能超过100个字符', trigger: 'blur' }
+  ipName: [
+    { required: true, message: '知识产权名称不能为空', trigger: 'blur' },
+    { required: true, message: '知识产权名称不能为空', trigger: 'submit' }
   ],
-  application_number: [
-    { required: true, message: '请输入申请号', trigger: 'blur' },
-    { max: 100, message: '申请号不能超过100个字符', trigger: 'blur' }
-  ],
-  agency_state: [
-    { required: true, message: '请选择代理状态', trigger: 'change' }
-  ],
-  preview_status: [
-    { required: true, message: '请选择知识产权状态', trigger: 'change' }
-  ],
-  certificate_number: [
-    { max: 50, message: '证书号不能超过50个字符', trigger: 'blur' }
-  ],
-  publication_number: [
-    { max: 50, message: '公开号不能超过50个字符', trigger: 'blur' }
-  ],
-  annual_fee_amount: [
-    { pattern: /^\d+(\.\d{1,2})?$/, message: '请输入正确的金额格式，最多两位小数', trigger: 'blur' }
-  ],
-  application_fee: [
-    { pattern: /^\d+(\.\d{1,2})?$/, message: '请输入正确的金额格式，最多两位小数', trigger: 'blur' }
-  ]
+}
+
+// 处理提交
+const handleSubmit = async () => {
+  try {
+    loading.value = true
+    // 验证所有字段
+    const valid = await formRef.value.validate()
+    if (!valid) return
+
+    // 显示加载动画
+    const loadingInstance = ElLoading.service({
+      lock: true,
+      text: '正在提交申请，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+
+    try {
+      await submitForm(formData)
+      // 提交成功
+      ElMessage.success({
+        message: '专利申请提交成功',
+        duration: 3000
+      })
+
+      // 重置表单
+      resetForm()
+
+      // 延迟跳转，让用户看到成功提示
+      // setTimeout(() => {
+      //   router.push('/patent/list')
+      // }, 1000)
+
+    } finally {
+      loadingInstance.close()
+    }
+
+  } catch (error) {
+    console.error('提交错误:', error)
+    ElMessage.error('提交失败，请检查表单填写是否正确')
+  } finally {
+    loading.value = false
+  }
 }
 // 上传配置
 const uploadAction = '/api/upload' // 替换为实际的上传接口
@@ -542,48 +558,6 @@ const handleSaveDraft = async () => {
   }
 }
 
-// 处理提交
-const handleSubmit = async () => {
-  try {
-    loading.value = true
-    // 验证所有字段
-    const valid = await formRef.value.validate()
-    if (!valid) return
-
-    // 显示加载动画
-    const loadingInstance = ElLoading.service({
-      lock: true,
-      text: '正在提交申请，请稍候...',
-      background: 'rgba(0, 0, 0, 0.7)'
-    })
-
-    try {
-      await submitForm(formData)
-      // 提交成功
-      ElMessage.success({
-        message: '专利申请提交成功',
-        duration: 3000
-      })
-
-      // 重置表单
-      resetForm()
-
-      // 延迟跳转，让用户看到成功提示
-      // setTimeout(() => {
-      //   router.push('/patent/list')
-      // }, 1000)
-
-    } finally {
-      loadingInstance.close()
-    }
-
-  } catch (error) {
-    console.error('提交错误:', error)
-    ElMessage.error('提交失败，请检查表单填写是否正确')
-  } finally {
-    loading.value = false
-  }
-}
 
 // 处理取消
 const handleCancel = async () => {
