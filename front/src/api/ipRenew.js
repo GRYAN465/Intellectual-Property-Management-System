@@ -72,3 +72,19 @@ export function exportRenewRecordUrl(params) {
     })
     return url.toString()
 }
+
+/**
+ * 上传金额 Excel
+ * @param {File} file - Excel 文件
+ * @returns {Promise} - 接口响应数据
+ */
+export function importRenewAmountExcel(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return service({
+        url: '/ip/renew/import-amount',
+        method: 'POST',
+        data: formData,
+        headers: { 'Content-Type': 'multipart/form-data' }
+    })
+}

@@ -44,6 +44,17 @@
                 <el-button type="primary" icon="Search" @click="onSearch">查询</el-button>
                 <el-button icon="Refresh" @click="resetSearch">重置</el-button>
                 <el-button type="success" icon="Download" :loading="exportLoading" @click="exportRenewRecord">导出Excel</el-button>
+
+                <!-- 仅管理员：上传金额 Excel -->
+                <el-upload
+                  v-if="isAdmin"
+                  :show-file-list="false"
+                  :before-upload="beforeUpload"
+                  :http-request="onUpload"
+                  accept=".xlsx,.xls"
+                >
+                  <el-button type="warning" icon="Upload" :loading="importLoading">上传Excel</el-button>
+                </el-upload>
               </el-form-item>
             </el-col>
           </el-row>
@@ -55,6 +66,11 @@
         <el-table :data="tableData" border stripe style="width: 100%" v-loading="listLoading">
           <el-table-column prop="renewId" label="续费ID" align="center" width="100" />
           <el-table-column prop="ipId" label="知识产权ID" align="center" width="140" />
+          <el-table-column prop="ipType" label="类型" align="center" width="100">
+            <template #default="scope">
+              {{ scope.row.ipType === 1 ? '专利' : (scope.row.ipType === 2 ? '商标' : '') }}
+            </template>
+          </el-table-column>
           <el-table-column prop="ipName" label="知识产权名称" align="center" />
 
           <el-table-column label="续费年限（年）" align="center" width="140">
@@ -93,10 +109,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import DashboardLayout from '../components/DashboardLayout.vue'
-import { exportRenewRecordUrl, getRenewRecordPage } from '../api/ipRenew'
+import { exportRenewRecordUrl, getRenewRecordPage, importRenewAmountExcel } from '../api/ipRenew'
+import { useUserStore } from '../store/userStore'
 
 // 1. 分页参数
 const pageNum = ref(1)
@@ -181,36 +198,75 @@ const exportRenewRecord = async () => {
   }
 }
 
-const toYmd = (d) => {
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
+const userStore = useUserStore()
 
-// 用于表格展示：兼容 Date/ISO 字符串/时间戳，输出 YYYY-MM-DD
-const formatYmd = (val) => {
-  if (!val) return ''
-  if (typeof val === 'string' && val.length >= 10) {
-    // 优先截取，避免时区导致“日期偏一天”
-    const head = val.slice(0, 10)
-    if (/^\d{4}-\d{2}-\d{2}$/.test(head)) return head
+const parseJwtPayload = (token) => {
+  try {
+    if (!token) return null
+    const parts = String(token).split('.')
+    if (parts.length < 2) return null
+    let payload = parts[1]
+    payload = payload.replace(/-/g, '+').replace(/_/g, '/')
+    // base64 padding
+    while (payload.length % 4) payload += '='
+    const json = decodeURIComponent(
+      atob(payload)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    )
+    return JSON.parse(json)
+  } catch (e) {
+    return null
   }
-  const d = new Date(val)
-  return Number.isNaN(d.getTime()) ? '' : toYmd(d)
 }
 
-// 续费年限计算：按 (validUntil - renewTime) 的年数“四舍五入”到最近整数，只展示整数年
-const calcRenewYears = (row) => {
-  const rt = row?.renewTime ? new Date(row.renewTime) : null
-  const vu = row?.validUntil ? new Date(row.validUntil) : null
-  if (!rt || !vu || Number.isNaN(rt.getTime()) || Number.isNaN(vu.getTime())) return ''
+const isAdmin = computed(() => {
+  const payload = parseJwtPayload(userStore?.token)
+  // 后端 SysUser.roleCode: 0/1
+  const roleCode = payload?.roleCode ?? payload?.role_code
+  if (roleCode !== undefined && roleCode !== null) {
+    return Number(roleCode) === 1
+  }
+  // 兜底：兼容旧前端 userInfo.role
+  return userStore?.userInfo?.role === 'admin'
+})
 
-  const days = (vu.getTime() - rt.getTime()) / (1000 * 60 * 60 * 24)
-  const years = days / 365.25
-  const rounded = Math.round(years)
+const importLoading = ref(false)
 
-  // 兜底：如果数据异常导致为负，则显示空
-  if (!Number.isFinite(rounded) || rounded < 0) return ''
-  return String(rounded)
+const beforeUpload = (file) => {
+  const name = file?.name || ''
+  const ok = name.endsWith('.xlsx') || name.endsWith('.xls')
+  if (!ok) {
+    ElMessage.error('请上传 .xlsx 或 .xls 文件')
+  }
+  return ok
+}
+
+const onUpload = async (uploadRequest) => {
+  // element-plus el-upload 的自定义上传
+  try {
+    importLoading.value = true
+    const res = await importRenewAmountExcel(uploadRequest.file)
+    const data = res?.data
+    const okMsg = `导入完成：成功 ${data?.successRows || 0} 条，失败 ${data?.failedRows || 0} 条`
+    ElMessage.success(okMsg)
+
+    // 如果有错误明细，给一个简短提示（详细可后续弹窗增强）
+    const errs = data?.errors || []
+    if (errs.length) {
+      ElMessage.warning(`存在 ${errs.length} 条错误（例如：${errs[0]}）`)
+    }
+
+    // 刷新页面（金额更新在专利/商标页面展示，这里不强制刷新表格也行）
+    getRenewRecordPageList()
+
+    uploadRequest.onSuccess && uploadRequest.onSuccess(res)
+  } catch (e) {
+    uploadRequest.onError && uploadRequest.onError(e)
+  } finally {
+    importLoading.value = false
+  }
 }
 </script>
 

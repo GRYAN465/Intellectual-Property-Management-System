@@ -8,6 +8,7 @@
     <insert id="insertRenewRecord" parameterType="com.GJSMZ.patent.entity.IpRenewRecord" useGeneratedKeys="true" keyProperty="renewId" keyColumn="renew_id">
         INSERT INTO ip_renew_record (
             ip_id,
+            ip_type,
             ip_name,
             renew_amount,
             renew_user_id,
@@ -19,6 +20,7 @@
             valid_until
         ) VALUES (
                      #{ipId},
+                     #{ipType},
                      #{ipName},
                      #{renewAmount},
                      #{renewUserId},
@@ -35,6 +37,7 @@
         SELECT
         renew_id,
         ip_id,
+        ip_type,
         ip_name,
         renew_amount,
         renew_user_id,
@@ -103,6 +106,7 @@
         SELECT
         renew_id,
         ip_id,
+        ip_type,
         ip_name,
         renew_amount,
         renew_user_id,

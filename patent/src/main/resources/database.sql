@@ -207,6 +207,7 @@ CREATE TABLE `ip_document` (
 CREATE TABLE `ip_renew_record` (
                                    `renew_id`        BIGINT        NOT NULL AUTO_INCREMENT COMMENT '续费记录唯一主键',
                                    `ip_id`           BIGINT        NOT NULL COMMENT '关联知识产权ID（application_id）',
+                                   `ip_type`         TINYINT       NOT NULL COMMENT '知识产权类型：1-专利 2-商标',
                                    `ip_name`         VARCHAR(100)  NOT NULL COMMENT '知识产权名称（冗余）',
                                    `renew_amount`    DECIMAL(10,2) NOT NULL COMMENT '续费金额（元）',
                                    `renew_user_id`   BIGINT        NOT NULL COMMENT '续费人用户ID',

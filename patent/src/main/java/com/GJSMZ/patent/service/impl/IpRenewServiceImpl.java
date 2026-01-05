@@ -144,6 +144,7 @@ public class IpRenewServiceImpl implements IpRenewService {
         renewRecord.setRenewAmount(ipRenewDTO.getRenewAmount());
         renewRecord.setRenewUserId(userId);
         renewRecord.setRenewDeptId(deptId);
+        renewRecord.setIpType(ipInfo.getIpType()); // 新增类型字段
 
         // IpRenewRecord 实体里日期字段是 LocalDate，这里统一按上海时区取“当天日期”
         ZoneId zoneId = ZoneId.of("Asia/Shanghai");
@@ -224,7 +225,7 @@ public class IpRenewServiceImpl implements IpRenewService {
             CellStyle textStyle = workbook.createCellStyle();
             textStyle.setDataFormat(dataFormat.getFormat("@"));
 
-            String[] headers = {"续费ID", "知识产权ID", "知识产权名称", "续费年限（年）", "续费日期", "续费后到期时间", "续费备注", "金额"};
+            String[] headers = {"续费ID", "知识产权ID", "类型", "知识产权名称", "续费年限（年）", "续费日期", "续费后到期时间", "续费备注", "金额"};
             Row headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -239,22 +240,34 @@ public class IpRenewServiceImpl implements IpRenewService {
 
                 dataRow.createCell(0).setCellValue(record.getRenewId() == null ? 0 : record.getRenewId());
                 dataRow.createCell(1).setCellValue(record.getIpId() == null ? "" : String.valueOf(record.getIpId()));
-                dataRow.createCell(2).setCellValue(record.getIpName() == null ? "" : record.getIpName());
-                dataRow.createCell(3).setCellValue(calcRenewYears(record));
 
-                Cell c4 = dataRow.createCell(4);
-                c4.setCellValue(formatLocalDate(record.getRenewTime()));
-                c4.setCellStyle(textStyle);
+                // 类型
+                String typeLabel = "";
+                if (record.getIpType() != null) {
+                    typeLabel = record.getIpType() == 1 ? "专利" : (record.getIpType() == 2 ? "商标" : "");
+                }
+                dataRow.createCell(2).setCellValue(typeLabel);
+
+                // 名称
+                dataRow.createCell(3).setCellValue(record.getIpName() == null ? "" : record.getIpName());
+
+                // 年限
+                dataRow.createCell(4).setCellValue(calcRenewYears(record));
 
                 Cell c5 = dataRow.createCell(5);
-                c5.setCellValue(formatLocalDate(record.getValidUntil()));
+                c5.setCellValue(formatLocalDate(record.getRenewTime()));
                 c5.setCellStyle(textStyle);
 
-                // 实体字段叫 renewStatus，但注释写的是“续费备注”，这里按备注导出
-                dataRow.createCell(6).setCellValue(record.getRenewStatus() == null ? "" : record.getRenewStatus());
+                Cell c6 = dataRow.createCell(6);
+                c6.setCellValue(formatLocalDate(record.getValidUntil()));
+                c6.setCellStyle(textStyle);
 
+                // 备注
+                dataRow.createCell(7).setCellValue(record.getRenewStatus() == null ? "" : record.getRenewStatus());
+
+                // 金额
                 BigDecimal amount = record.getRenewAmount();
-                dataRow.createCell(7).setCellValue(amount == null ? "" : amount.toPlainString());
+                dataRow.createCell(8).setCellValue(amount == null ? "" : amount.toPlainString());
             }
 
             for (int col = 0; col < headers.length; col++) {

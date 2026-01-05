@@ -2,11 +2,15 @@ package com.GJSMZ.patent.controller;
 
 import com.GJSMZ.patent.dto.IpRenewDTO;
 import com.GJSMZ.patent.dto.PageResultDTO;
+import com.GJSMZ.patent.dto.RenewAmountImportResultDTO;
 import com.GJSMZ.patent.entity.IpRenewItem;
 import com.GJSMZ.patent.entity.IpRenewRecord;
+import com.GJSMZ.patent.service.RenewAmountImportService;
+import com.GJSMZ.patent.service.SysUserService;
 import com.GJSMZ.patent.service.impl.IpRenewServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -21,6 +25,12 @@ public class IpRenewController {
 
     @Autowired
     private IpRenewServiceImpl ipRenewService;
+
+    @Autowired
+    private RenewAmountImportService renewAmountImportService;
+
+    @Autowired
+    private SysUserService sysUserService;
 
     /**
      * 1. 分页查询待续费知识产权（专利/商标）
@@ -108,6 +118,29 @@ public class IpRenewController {
         res.put("code", 200);
         res.put("msg", "查询成功");
         res.put("data", ipInfo);
+        return res;
+    }
+
+    /**
+     * 6. 管理员上传 Excel（格式同导出），导入“金额”列并回写到专利/商标表 annual_fee_amount。
+     */
+    @PostMapping("/import-amount")
+    public Map<String, Object> importRenewAmountExcel(HttpServletRequest request, @RequestParam("file") MultipartFile file) {
+        Long userId = (Long) request.getAttribute("userId");
+        var user = sysUserService.getById(userId);
+        boolean isAdmin = user != null && user.getRoleCode() != null && user.getRoleCode() == 1;
+        if (!isAdmin) {
+            Map<String, Object> res = new HashMap<>();
+            res.put("code", 403);
+            res.put("msg", "仅管理员可上传导入");
+            return res;
+        }
+
+        RenewAmountImportResultDTO result = renewAmountImportService.importRenewAmounts(file);
+        Map<String, Object> res = new HashMap<>();
+        res.put("code", 200);
+        res.put("msg", "导入完成");
+        res.put("data", result);
         return res;
     }
 }

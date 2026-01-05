@@ -23,9 +23,7 @@ public class IpRenewDTO {
 
     private String renewStatus;   // 续费备注（可选）
 
-    @NotNull(message = "续费人ID不能为空")
-    private Long renewUserId;     // 续费人ID
+    private Long renewUserId;     // 续费人ID（后端可从登录态注入）
 
-    @NotNull(message = "续费部门ID不能为空")
-    private Long renewDeptId;     // 续费部门ID
+    private Long renewDeptId;     // 续费部门ID（后端可从登录态注入）
 }
