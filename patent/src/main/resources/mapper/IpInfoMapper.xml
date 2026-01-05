@@ -62,6 +62,19 @@
         <if test="ipId != null">
             AND x.ip_id = #{ipId}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人申请 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND x.apply_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND x.applicant_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
+
         ORDER BY x.expiration_time ASC
         LIMIT #{pageSize} OFFSET #{pageNum}
     </select>
@@ -76,6 +89,18 @@
         </if>
         <if test="ipId != null">
             AND x.ip_id = #{ipId}
+        </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人申请 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND x.apply_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND x.applicant_id = #{userId}
+                </otherwise>
+            </choose>
         </if>
     </select>
 

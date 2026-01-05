@@ -153,4 +153,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         List<Long> userIds = relations.stream().map(DeptUserRelation::getUserId).collect(Collectors.toList());
         return this.listByIds(userIds);
     }
+
+    @Override
+    public Long getPrimaryDeptId(Long userId) {
+        if (userId == null) return null;
+        LambdaQueryWrapper<DeptUserRelation> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(DeptUserRelation::getUserId, userId)
+                .orderByAsc(DeptUserRelation::getCreateTime)
+                .last("LIMIT 1");
+        DeptUserRelation relation = deptUserRelationService.getOne(wrapper);
+        return relation == null ? null : relation.getDeptId();
+    }
 }
