@@ -393,6 +393,7 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { submitForm} from '@/api/copyrightApi'
 import {
   ElMessage,
   ElMessageBox,
@@ -448,7 +449,7 @@ const formData = reactive({
   copyrightState: 0,
   previewStatus: 3,
   remark: '',
-  // certificateFile: null,
+  certificateFile: null,
 })
 
 // 表单验证规则
@@ -517,9 +518,81 @@ const expireDateComputed = computed(() => {
   return ''
 })
 
-
 // 上传配置
 const uploadAction = '/api/upload' // 替换为实际的上传接口
+
+// 处理提交
+const handleSubmit = async () => {
+  try {
+    loading.value = true
+
+    // 验证所有字段
+    const valid = await formRef.value.validate()
+    if (!valid) return
+
+    // 如果保护期限和发表日期已填，自动计算到期日
+    if (formData.publishDate && formData.protectionPeriod && !formData.expireDate) {
+      formData.expireDate = expireDateComputed.value
+    }
+
+    // 验证日期逻辑
+    if (formData.publishDate && formData.expireDate) {
+      const publishDate = new Date(formData.publishDate)
+      const expireDate = new Date(formData.expireDate)
+
+      if (expireDate <= publishDate) {
+        ElMessage.error('到期日必须晚于发表日')
+        return
+      }
+    }
+
+    // 显示加载动画
+    const loadingInstance = ElLoading.service({
+      lock: true,
+      text: '正在提交著作权申请，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+
+    try {
+      // 准备提交数据
+      const submitData = {
+        ...formData,
+        // 移除文件对象，实际提交时通过单独的接口上传
+        certificateFile: undefined,
+        // 如果有文件，这里可以添加文件ID或路径
+        certificateFileId: formData.certificateFile ? formData.certificateFile.name : '',
+      }
+
+      // 调用API提交数据
+      const result = await submitForm(submitData)
+
+      // 提交成功
+      ElMessage.success({
+        message: '著作权申请提交成功',
+        duration: 3000
+      })
+
+      // 清除本地草稿
+      localStorage.removeItem('copyrightDraft')
+
+      // 重置表单
+      resetForm()
+
+      // // 延迟跳转，让用户看到成功提示
+      // setTimeout(() => {
+      //   router.push('/copyright/list')
+      // }, 1000)
+
+    } finally {
+      loadingInstance.close()
+    }
+  } catch (error) {
+    console.error('提交错误:', error)
+    ElMessage.error('提交失败，请检查表单填写是否正确')
+  } finally {
+    loading.value = false
+  }
+}
 
 // 文件大小格式化
 const formatFileSize = (bytes) => {
@@ -584,12 +657,6 @@ const handleCertificateSuccess = (response, file) => {
   ElMessage.success('著作权证书上传成功')
 }
 
-// 作品文件上传成功
-const handleWorkFileSuccess = (response, file) => {
-  formData.workFile = file
-  ElMessage.success('作品文件上传成功')
-}
-
 // 上传失败处理
 const handleUploadError = (error) => {
   ElMessage.error(`文件上传失败: ${error.message}`)
@@ -599,12 +666,6 @@ const handleUploadError = (error) => {
 const removeCertificateFile = () => {
   formData.certificateFile = null
   ElMessage.info('已移除著作权证书')
-}
-
-// 移除作品文件
-const removeWorkFile = () => {
-  formData.workFile = null
-  ElMessage.info('已移除作品文件')
 }
 
 // 处理暂存
@@ -624,19 +685,17 @@ const handleSaveDraft = async () => {
     ])
 
     // 验证作者列表JSON格式
-    if (formData.authors) {
-      try {
-        JSON.parse(formData.authors)
-      } catch (e) {
-        throw new Error('作者列表必须是有效的JSON格式')
-      }
-    }
+    // if (formData.authors) {
+    //   try {
+    //     JSON.parse(formData.authors)
+    //   } catch (e) {
+    //     throw new Error('作者列表必须是有效的JSON格式')
+    //   }
+    // }
 
     // 这里可以调用API保存草稿
     // await saveCopyrightDraft(formData)
 
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
 
     // 保存草稿到本地存储
     localStorage.setItem('copyrightDraft', JSON.stringify({
@@ -656,84 +715,6 @@ const handleSaveDraft = async () => {
   }
 }
 
-// 处理提交
-const handleSubmit = async () => {
-  try {
-    loading.value = true
-
-    // 验证所有字段
-    const valid = await formRef.value.validate()
-    if (!valid) return
-
-    // 如果保护期限和发表日期已填，自动计算到期日
-    if (formData.publishDate && formData.protectionPeriod && !formData.expireDate) {
-      formData.expireDate = expireDateComputed.value
-    }
-
-    // 验证日期逻辑
-    if (formData.publishDate && formData.expireDate) {
-      const publishDate = new Date(formData.publishDate)
-      const expireDate = new Date(formData.expireDate)
-
-      if (expireDate <= publishDate) {
-        ElMessage.error('到期日必须晚于发表日')
-        return
-      }
-    }
-
-    // 显示加载动画
-    const loadingInstance = ElLoading.service({
-      lock: true,
-      text: '正在提交著作权申请，请稍候...',
-      background: 'rgba(0, 0, 0, 0.7)'
-    })
-
-    try {
-      // 准备提交数据
-      const submitData = {
-        ...formData,
-        // 移除文件对象，实际提交时通过单独的接口上传
-        certificateFile: undefined,
-        workFile: undefined,
-        // 如果有文件，这里可以添加文件ID或路径
-        certificateFileId: formData.certificateFile ? formData.certificateFile.name : '',
-        workFileId: formData.workFile ? formData.workFile.name : ''
-      }
-
-      // 这里可以调用API提交数据
-      // const result = await submitCopyrightApplication(submitData)
-
-      // 模拟API调用延迟
-      await new Promise(resolve => setTimeout(resolve, 1500))
-
-      // 提交成功
-      ElMessage.success({
-        message: '著作权申请提交成功',
-        duration: 3000
-      })
-
-      // 清除本地草稿
-      localStorage.removeItem('copyrightDraft')
-
-      // 重置表单
-      resetForm()
-
-      // 延迟跳转，让用户看到成功提示
-      setTimeout(() => {
-        router.push('/copyright/list')
-      }, 1000)
-
-    } finally {
-      loadingInstance.close()
-    }
-
-  } catch (error) {
-    console.error('提交错误:', error)
-    ElMessage.error('提交失败，请检查表单填写是否正确')
-  } finally {
-    loading.value = false
-  }
-}
 
 // 处理取消
 const handleCancel = async () => {

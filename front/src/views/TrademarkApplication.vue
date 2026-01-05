@@ -1,0 +1,954 @@
+<template>
+  <DashboardLayout pageTitle="商标申请页">
+    <div class="trademark-application-container">
+      <!-- 顶部标题区域 -->
+      <header class="application-header">
+        <div class="header-content">
+          <h1 class="title">商标登记申请报表</h1>
+        </div>
+      </header>
+
+      <!-- 中间表单区域 -->
+      <main class="application-form-area">
+        <div class="form-container">
+          <el-form
+              ref="formRef"
+              :model="formData"
+              :rules="formRules"
+              label-width="140px"
+              class="trademark-form"
+          >
+            <!-- 商标信息区块 -->
+            <div class="form-section">
+              <h2 class="section-title">商标信息</h2>
+
+              <!-- 第一行：知识产权名称、商标注册号 -->
+              <div class="form-row">
+                <el-form-item
+                    label="知识产权名称"
+                    prop="ipName"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.ipName"
+                      placeholder="请输入商标名称，如：XX品牌商标"
+                      clearable
+                  />
+                </el-form-item>
+
+                <el-form-item
+                    label="商标注册号"
+                    prop="trademarkNo"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.trademarkNo"
+                      placeholder="请输入商标注册号，如：第 12345678 号"
+                      clearable
+                  />
+                </el-form-item>
+              </div>
+
+              <!-- 第二行：权利主体、代理机构名称 -->
+              <div class="form-row">
+                <el-form-item
+                    label="权利主体（商标权人）"
+                    prop="rightSubject"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.rightSubject"
+                      placeholder="请输入商标权人名称"
+                      clearable
+                  />
+                </el-form-item>
+
+                <el-form-item
+                    label="代理机构名称"
+                    prop="agencyName"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.agencyName"
+                      placeholder="请输入代理机构名称"
+                      clearable
+                  />
+                </el-form-item>
+              </div>
+
+              <!-- 第三行：代理人姓名、申请费 -->
+              <div class="form-row">
+                <el-form-item
+                    label="代理人姓名"
+                    prop="agentName"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.agentName"
+                      placeholder="请输入代理人姓名"
+                      clearable
+                  />
+                </el-form-item>
+
+                <el-form-item
+                    label="申请费"
+                    prop="applicationFee"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.applicationFee"
+                      placeholder="请输入申请费金额"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      clearable
+                  >
+                    <template #append>元</template>
+                  </el-input>
+                </el-form-item>
+              </div>
+
+              <!-- 第四行：核准注册日、到期日 -->
+              <div class="form-row">
+                <el-form-item
+                    label="核准注册日"
+                    prop="approvalRegDate"
+                    class="form-item"
+                >
+                  <el-date-picker
+                      v-model="formData.approvalRegDate"
+                      type="date"
+                      placeholder="请选择核准注册日期"
+                      format="YYYY-MM-DD"
+                      value-format="YYYY-MM-DD"
+                      style="width: 100%"
+                  />
+                </el-form-item>
+
+                <el-form-item
+                    label="到期日"
+                    prop="expireDate"
+                    class="form-item"
+                >
+                  <el-date-picker
+                      v-model="formData.expireDate"
+                      type="date"
+                      placeholder="请选择到期日期"
+                      format="YYYY-MM-DD"
+                      value-format="YYYY-MM-DD"
+                      style="width: 100%"
+                  />
+                </el-form-item>
+              </div>
+
+              <!-- 第五行：法定有效期、年费金额 -->
+              <div class="form-row">
+                <el-form-item
+                    label="法定有效期（年）"
+                    prop="legalValidityPeriod"
+                    class="form-item"
+                >
+                  <el-input-number
+                      v-model="formData.legalValidityPeriod"
+                      :min="1"
+                      :max="50"
+                      :step="1"
+                      controls-position="right"
+                      placeholder="请输入法定有效期"
+                      style="width: 100%"
+                  />
+                </el-form-item>
+
+                <el-form-item
+                    label="上次缴费金额"
+                    prop="annualFeeAmount"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.annualFeeAmount"
+                      placeholder="请输入上次缴费金额"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      clearable
+                  >
+                    <template #append>元</template>
+                  </el-input>
+                </el-form-item>
+              </div>
+
+              <!-- 第六行：代理状态、申请人ID -->
+              <div class="form-row">
+                <el-form-item
+                    label="代理状态"
+                    prop="agencyState"
+                    class="form-item"
+                >
+                  <el-select
+                      v-model="formData.agencyState"
+                      placeholder="请选择代理状态"
+                      clearable
+                      class="full-width"
+                  >
+                    <el-option label="正常" :value="1" />
+                    <el-option label="未过期待缴费" :value="2" />
+                    <el-option label="过期" :value="3" />
+                  </el-select>
+                </el-form-item>
+
+                <el-form-item
+                    label="申请人ID"
+                    prop="applicantId"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.applicantId"
+                      placeholder="请输入申请人ID"
+                      clearable
+                  />
+                </el-form-item>
+              </div>
+
+              <!-- 第七行：申请部门ID -->
+              <div class="form-row">
+                <el-form-item
+                    label="申请部门ID"
+                    prop="applyDeptId"
+                    class="form-item"
+                >
+                  <el-input
+                      v-model="formData.applyDeptId"
+                      placeholder="请输入申请部门ID"
+                      clearable
+                  />
+                </el-form-item>
+                <div class="form-item-spacer"></div>
+              </div>
+            </div>
+
+            <!-- 商标认证文件上传区块 -->
+            <div class="form-section">
+              <h2 class="section-title">商标认证文件上传</h2>
+              <div class="upload-tip">
+                请在此处上传经过国家认证的商标文件，以备审批查验
+              </div>
+
+              <el-form-item
+                  label="认证文件"
+                  prop="certificationFile"
+                  class="file-upload-item"
+              >
+                <el-upload
+                    class="upload-demo"
+                    drag
+                    :action="uploadAction"
+                    :on-success="handleCertificationSuccess"
+                    :on-error="handleUploadError"
+                    :before-upload="beforeCertificationUpload"
+                    :show-file-list="false"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                >
+                  <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+                  <div class="el-upload__text">
+                    将文件拖到此处，或<em>点击上传</em>
+                  </div>
+                  <div class="el-upload__tip">
+                    支持上传PDF、Word、Excel、图片文件，最大10MB
+                  </div>
+                </el-upload>
+
+                <!-- 文件列表显示 -->
+                <div v-if="formData.certificationFile" class="file-list">
+                  <div class="file-item">
+                    <el-icon><Document /></el-icon>
+                    <span class="file-name">{{ formData.certificationFile.name }}</span>
+                    <span class="file-size">{{ formatFileSize(formData.certificationFile.size) }}</span>
+                    <el-icon
+                        class="delete-icon"
+                        @click="removeCertificationFile"
+                    >
+                      <Close />
+                    </el-icon>
+                  </div>
+                </div>
+              </el-form-item>
+            </div>
+
+            <!-- 预览权限和备注区块 -->
+            <div class="form-section">
+              <div class="form-row">
+                <el-form-item
+                    label="预览权限"
+                    prop="previewStatus"
+                    class="form-item"
+                >
+                  <el-select
+                      v-model="formData.previewStatus"
+                      placeholder="请选择权限"
+                      clearable
+                  >
+                    <el-option label="私密" :value="1" />
+                    <el-option label="组内公开" :value="2" />
+                    <el-option label="公开" :value="3" />
+                  </el-select>
+                </el-form-item>
+              </div>
+
+              <el-form-item label="备注" prop="remark">
+                <el-input
+                    v-model="formData.remark"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="请输入备注信息"
+                    maxlength="500"
+                    show-word-limit
+                />
+              </el-form-item>
+            </div>
+          </el-form>
+        </div>
+      </main>
+
+      <!-- 底部固定按钮区域 -->
+      <footer class="application-footer">
+        <div class="footer-content">
+          <div class="button-group">
+            <el-button
+                type="default"
+                class="cancel-btn"
+                @click="handleCancel"
+                :disabled="loading"
+            >
+              取消
+            </el-button>
+            <el-button
+                type="info"
+                class="draft-btn"
+                @click="handleSaveDraft"
+                :loading="savingDraft"
+                :disabled="loading"
+            >
+              暂存
+            </el-button>
+            <el-button
+                type="primary"
+                class="submit-btn"
+                @click="handleSubmit"
+                :loading="loading"
+            >
+              提交
+            </el-button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </DashboardLayout>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  ElMessage,
+  ElMessageBox,
+  ElLoading
+} from 'element-plus'
+import {
+  UploadFilled,
+  Document,
+  Close
+} from '@element-plus/icons-vue'
+import DashboardLayout from "@/components/DashboardLayout.vue";
+
+const router = useRouter()
+const formRef = ref()
+const loading = ref(false)
+const savingDraft = ref(false)
+
+// 表单数据
+const formData = reactive({
+  // 必填字段
+  ipName: '',               // 知识产权名称
+  rightSubject: '',         // 权利主体（商标权人）
+  expireDate: '',           // 到期日
+  agencyState: '',          // 代理状态
+  previewStatus: 1,         // 预览状态
+  applicantId: '',          // 申请人ID
+  applyDeptId: '',          // 申请部门ID
+
+  // 可选字段
+  trademarkNo: '',          // 商标注册号
+  agentName: '',            // 代理人姓名
+  applicationFee: '',       // 申请费
+  approvalRegDate: '',      // 核准注册日
+  legalValidityPeriod: 10,  // 法定有效期，默认10年
+  agencyName: '',           // 代理机构名称
+  annualFeeAmount: '',      // 上次缴费金额
+  remark: '',               // 备注
+  certificationFile: null   // 认证文件
+})
+
+// 表单验证规则
+const formRules = {
+  ipName: [
+    { required: true, message: '商标名称不能为空', trigger: 'blur' },
+    { max: 200, message: '商标名称长度不能超过200个字符', trigger: 'blur' }
+  ],
+  rightSubject: [
+    { required: true, message: '权利主体（商标权人）不能为空', trigger: 'blur' }
+  ],
+  expireDate: [
+    { required: true, message: '请选择到期日期', trigger: 'blur' }
+  ],
+  agencyState: [
+    { required: true, message: '请选择代理状态', trigger: 'blur' }
+  ],
+  previewStatus: [
+    { required: true, message: '请选择预览状态', trigger: 'blur' }
+  ],
+  applicantId: [
+    { required: true, message: '请输入申请人ID', trigger: 'blur' }
+  ],
+  applyDeptId: [
+    { required: true, message: '请输入申请部门ID', trigger: 'blur' }
+  ],
+  legalValidityPeriod: [
+    { required: true, message: '请输入法定有效期', trigger: 'blur' },
+    { type: 'number', min: 1, max: 50, message: '法定有效期应在1-50年之间', trigger: 'blur' }
+  ],
+  applicationFee: [
+    { type: 'number', min: 0, message: '申请费不能为负数', trigger: 'blur' }
+  ],
+  annualFeeAmount: [
+    { type: 'number', min: 0, message: '缴费金额不能为负数', trigger: 'blur' }
+  ]
+}
+
+// 处理提交
+const handleSubmit = async () => {
+  try {
+    loading.value = true
+    // 验证所有字段
+    const valid = await formRef.value.validate()
+    if (!valid) return
+
+    // 显示加载动画
+    const loadingInstance = ElLoading.service({
+      lock: true,
+      text: '正在提交申请，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+
+    try {
+      // 这里调用商标申请的API
+      // await submitTrademarkForm(formData)
+
+      // 模拟API调用
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
+      // 提交成功
+      ElMessage.success({
+        message: '商标申请提交成功',
+        duration: 3000
+      })
+
+      // 重置表单
+      resetForm()
+
+      // 延迟跳转
+      setTimeout(() => {
+        router.push('/trademark/list')
+      }, 1000)
+
+    } finally {
+      loadingInstance.close()
+    }
+
+  } catch (error) {
+    console.error('提交错误:', error)
+    ElMessage.error('提交失败，请检查表单填写是否正确')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 上传配置
+const uploadAction = '/api/upload' // 替换为实际的上传接口
+
+// 文件大小格式化
+const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes'
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+// 认证文件上传前的校验
+const beforeCertificationUpload = (file) => {
+  const allowedTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'image/png',
+    'image/jpeg',
+    'image/jpg'
+  ]
+  const maxSize = 10 * 1024 * 1024 // 10MB
+
+  if (!allowedTypes.includes(file.type)) {
+    ElMessage.error('文件格式错误，请上传PDF、Word、Excel或图片文件')
+    return false
+  }
+
+  if (file.size > maxSize) {
+    ElMessage.error('文件大小不能超过10MB')
+    return false
+  }
+
+  return true
+}
+
+// 认证文件上传成功
+const handleCertificationSuccess = (response, file) => {
+  formData.certificationFile = file
+  ElMessage.success('认证文件上传成功')
+}
+
+// 上传失败处理
+const handleUploadError = (error) => {
+  ElMessage.error(`文件上传失败: ${error.message}`)
+}
+
+// 移除认证文件
+const removeCertificationFile = () => {
+  formData.certificationFile = null
+  ElMessage.info('已移除认证文件')
+}
+
+// 处理暂存
+const handleSaveDraft = async () => {
+  try {
+    savingDraft.value = true
+
+    // 验证必填字段
+    const fieldsToValidate = ['ipName', 'rightSubject', 'expireDate', 'applicantId', 'applyDeptId']
+    await Promise.all(fieldsToValidate.map(field =>
+        formRef.value.validateField(field)
+    ))
+
+    // 这里可以调用API保存草稿
+    // await saveTrademarkDraft(formData)
+
+    // 模拟API调用
+    await new Promise(resolve => setTimeout(resolve, 1000))
+
+    // 保存到本地存储
+    localStorage.setItem('trademarkDraft', JSON.stringify(formData))
+
+    ElMessage.success('草稿保存成功')
+
+  } catch (error) {
+    console.error('暂存失败:', error)
+  } finally {
+    savingDraft.value = false
+  }
+}
+
+// 处理取消
+const handleCancel = async () => {
+  try {
+    await ElMessageBox.confirm(
+        '确认要取消申请吗？未保存的数据将会丢失。',
+        '提示',
+        {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+          center: true
+        }
+    )
+
+    resetForm()
+    router.push('/trademark/list')
+  } catch (error) {
+    // 用户取消操作
+    console.log('用户取消操作')
+  }
+}
+
+// 重置表单
+const resetForm = () => {
+  Object.assign(formData, {
+    ipName: '',
+    trademarkNo: '',
+    rightSubject: '',
+    agencyName: '',
+    agentName: '',
+    applicationFee: '',
+    approvalRegDate: '',
+    expireDate: '',
+    legalValidityPeriod: 10,
+    agencyState: '',
+    previewStatus: 1,
+    annualFeeAmount: '',
+    applicantId: '',
+    applyDeptId: '',
+    remark: '',
+    certificationFile: null
+  })
+
+  if (formRef.value) {
+    formRef.value.resetFields()
+  }
+}
+
+// 页面加载时检查是否有草稿
+onMounted(() => {
+  // 加载本地存储的草稿
+  const draft = localStorage.getItem('trademarkDraft')
+  if (draft) {
+    try {
+      const parsedDraft = JSON.parse(draft)
+      Object.assign(formData, parsedDraft)
+      ElMessage.info('检测到未保存的草稿，已自动加载')
+    } catch (error) {
+      console.error('加载草稿失败:', error)
+    }
+  }
+
+  // 添加页面离开提示
+  window.addEventListener('beforeunload', handleBeforeUnload)
+})
+
+// 页面卸载时清理
+onUnmounted(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+})
+
+// 页面离开前的处理
+const handleBeforeUnload = (e) => {
+  // 如果有已填写的数据，提示用户
+  if (formData.ipName || formData.rightSubject || formData.certificationFile) {
+    e.preventDefault()
+    e.returnValue = '您有未保存的数据，确定要离开吗？'
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.trademark-application-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #ffffff;
+
+  .application-header {
+    background-color: #ffffff;
+    padding: 0 24px;
+    border-bottom: 1px solid #e8e8e8;
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      height: 64px;
+
+      .title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #303133;
+        margin: 0;
+      }
+    }
+  }
+
+  .application-form-area {
+    flex: 1;
+    padding: 24px;
+    background-color: #ffffff;
+
+    .form-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      border-radius: 4px;
+      border: 1px solid #e8e8e8;
+      padding: 32px;
+    }
+
+    .trademark-form {
+      .form-section {
+        margin-bottom: 32px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid #e8e8e8;
+
+        &:last-of-type {
+          border-bottom: none;
+          margin-bottom: 0;
+          padding-bottom: 0;
+        }
+
+        .section-title {
+          font-size: 18px;
+          font-weight: 600;
+          color: #303133;
+          margin-bottom: 20px;
+          padding-bottom: 12px;
+          border-bottom: 2px solid #1890ff;
+        }
+
+        .upload-section-title {
+          font-size: 16px;
+          font-weight: 600;
+          color: #303133;
+          margin-bottom: 8px;
+        }
+
+        .upload-tip {
+          font-size: 14px;
+          color: #909399;
+          margin-bottom: 16px;
+          line-height: 1.5;
+        }
+      }
+
+      .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+
+        .form-item {
+          flex: 0 0 calc(50% - 12px);
+          margin-right: 24px;
+
+          &:nth-child(2n) {
+            margin-right: 0;
+          }
+
+          &:deep(.el-form-item__label) {
+            font-weight: 600;
+            color: #303133;
+          }
+
+          &:deep(.el-form-item.is-required .el-form-item__label)::before {
+            content: '*';
+            color: #f56c6c;
+            margin-right: 4px;
+          }
+        }
+
+        .form-item-spacer {
+          flex: 0 0 calc(50% - 12px);
+          margin-right: 24px;
+        }
+      }
+
+      .file-upload-item {
+        margin-top: 8px;
+
+        &:deep(.el-form-item__label) {
+          font-weight: 600;
+          color: #303133;
+          padding-bottom: 8px;
+          display: block;
+
+          &::before {
+            content: '*';
+            color: #f56c6c;
+            margin-right: 4px;
+          }
+        }
+
+        .upload-demo {
+          &:deep(.el-upload) {
+            width: 100%;
+          }
+
+          &:deep(.el-upload-dragger) {
+            width: 100%;
+            height: 180px;
+            border: 2px dashed #d9d9d9;
+            border-radius: 4px;
+            background-color: #fafafa;
+            transition: border-color 0.3s;
+
+            &:hover {
+              border-color: #1890ff;
+            }
+          }
+
+          .el-icon--upload {
+            font-size: 48px;
+            color: #c0c4cc;
+            margin-bottom: 16px;
+          }
+
+          .el-upload__text {
+            font-size: 14px;
+            color: #606266;
+            margin-bottom: 8px;
+
+            em {
+              color: #1890ff;
+              font-style: normal;
+            }
+          }
+
+          .el-upload__tip {
+            font-size: 12px;
+            color: #909399;
+          }
+        }
+
+        .file-list {
+          margin-top: 16px;
+
+          .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background-color: #fafafa;
+            border-radius: 2px;
+            border: 1px solid #e8e8e8;
+
+            .el-icon {
+              color: #1890ff;
+              margin-right: 12px;
+              font-size: 20px;
+            }
+
+            .file-name {
+              flex: 1;
+              font-size: 14px;
+              color: #303133;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .file-size {
+              font-size: 12px;
+              color: #909399;
+              margin-right: 12px;
+            }
+
+            .delete-icon {
+              cursor: pointer;
+              color: #f56c6c;
+              font-size: 16px;
+
+              &:hover {
+                color: #f78989;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .application-footer {
+    background-color: #ffffff;
+    padding: 24px;
+    border-top: 1px solid #e8e8e8;
+    margin-top: 24px;
+
+    .footer-content {
+      display: flex;
+      justify-content: center;
+      max-width: 1200px;
+      margin: 0 auto;
+
+      .button-group {
+        display: flex;
+        gap: 12px;
+
+        .cancel-btn {
+          min-width: 100px;
+        }
+
+        .draft-btn {
+          min-width: 100px;
+        }
+
+        .submit-btn {
+          min-width: 100px;
+        }
+      }
+    }
+  }
+}
+
+// 响应式设计
+@media (max-width: 768px) {
+  .trademark-application-container {
+    .application-header {
+      padding: 0 16px;
+
+      .header-content {
+        height: 56px;
+
+        .title {
+          font-size: 18px;
+        }
+      }
+    }
+
+    .application-form-area {
+      padding: 16px;
+
+      .form-container {
+        padding: 20px;
+        border: none;
+      }
+
+      .trademark-form {
+        .form-row {
+          flex-direction: column;
+          margin-bottom: 0;
+
+          .form-item {
+            flex: 0 0 100%;
+            margin-right: 0;
+            margin-bottom: 20px;
+
+            &:last-child {
+              margin-bottom: 0;
+            }
+          }
+
+          .form-item-spacer {
+            display: none;
+          }
+        }
+
+        .file-upload-item {
+          .upload-demo {
+            &:deep(.el-upload-dragger) {
+              height: 150px;
+            }
+          }
+        }
+      }
+    }
+
+    .application-footer {
+      padding: 16px;
+
+      .footer-content {
+        .button-group {
+          width: 100%;
+
+          .cancel-btn,
+          .draft-btn,
+          .submit-btn {
+            flex: 1;
+          }
+        }
+      }
+    }
+  }
+}
+</style>

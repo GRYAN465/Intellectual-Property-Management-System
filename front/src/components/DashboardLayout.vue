@@ -17,6 +17,7 @@
         <router-link to="/manager" class="nav-item" active-class="active">
           <span class="icon">📄</span>专利处理页
         </router-link>
+
         <router-link to="/PatentApplication" class="nav-item" active-class="active">
           <span class="icon">📝</span>专利申请页
         </router-link>

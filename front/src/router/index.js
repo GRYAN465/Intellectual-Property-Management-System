@@ -8,6 +8,7 @@ import Personal from "@/views/personal.vue";
 import { useUserStore } from '@/store/userStore'
 import PatentApplication from "@/views/PatentApplication.vue";
 import CopyrightApplication from "@/views/CopyrightApplication.vue";
+import TrademarkApplication from "@/views/TrademarkApplication.vue";
 
 
 
@@ -42,6 +43,11 @@ const routes = [
     path: '/CopyrightApplication',
     name: 'CopyrightApplication',
     component: CopyrightApplication,
+  },
+  {
+    path: '/TrademarkApplication',
+    name: 'TrademarkApplication',
+    component: TrademarkApplication,
   },
   {
     path: '/userShow',

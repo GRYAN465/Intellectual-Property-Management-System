@@ -328,9 +328,9 @@
                     placeholder="请选择权限"
                     clearable
                 >
-                  <el-option label="私密" value="private" />
-                  <el-option label="组内公开" value="group" />
-                  <el-option label="公开" value="public" />
+                  <el-option label="私密" value="1" />
+                  <el-option label="组内公开" value="2" />
+                  <el-option label="公开" value="3" />
                 </el-select>
               </el-form-item>
             </div>
@@ -415,7 +415,7 @@ const formData = reactive({
   patentType:'',
   applyDeptId: '',             // 部门名称
   applicantId: '',               // 用户ID
-  previewStatus: 'public', // 预览权限
+  previewStatus: '1', // 预览权限
   annualFeeAmount: '',      // 年费金额
   expireDate: '',           // 有效期
   // 可选字段
@@ -427,8 +427,8 @@ const formData = reactive({
   countryRegion: 'CN',      // 默认中国
   legalStatus: '',          // 法律状态
   applicationFee: '',       // 申请费
-  remark: ''                // 备注
-  // patentFile: null
+  remark: '',                // 备注
+  patentFile: null
 })
 
 // 表单验证规则
