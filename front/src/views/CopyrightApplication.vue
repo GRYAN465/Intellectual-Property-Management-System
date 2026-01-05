@@ -28,6 +28,7 @@
                   label="作品名称"
                   prop="ipName"
                   class="form-item"
+                  required
               >
                 <el-input
                     v-model="formData.ipName"
@@ -457,50 +458,49 @@ const formRules = {
     { min: 1, max: 200, message: '作品名称长度在1到200个字符之间', trigger: 'blur' }
   ],
   workType: [
-    { required: true, message: '请选择作品类型', trigger: 'change' }
-  ],
-  authorCount: [
-    { required: true, message: '请输入作者数量', trigger: 'blur' },
-    { type: 'number', min: 1, message: '作者数量至少为1', trigger: 'blur' }
-  ],
-  firstAuthor: [
-    { required: true, message: '请输入第一作者', trigger: 'blur' }
-  ],
-  copyrightOwner: [
-    { required: true, message: '请输入著作权人', trigger: 'blur' }
-  ],
-  ownerType: [
-    { required: true, message: '请选择权利人类型', trigger: 'change' }
+    { required: true, message: '请选择作品类型', trigger: 'blur' }
   ],
   protectionPeriod: [
     { required: true, message: '请输入保护期限', trigger: 'blur' }
   ],
   publishDate: [
-    { required: true, message: '请选择发表日期', trigger: 'change' }
+    { required: true, message: '请选择发表日期', trigger: 'blur' }
   ],
   expireDate: [
-    { required: true, message: '请选择到期日期', trigger: 'change' }
+    { required: true, message: '请选择到期日期', trigger: 'blur' }
   ],
-  certificateFile: [
-    { required: true, message: '请上传著作权证书', trigger: 'change' }
-  ],
-  authors: [
+  applicantId: [
     {
-      validator: (rule, value, callback) => {
-        if (!value || value.trim() === '') {
-          callback(new Error('请输入作者列表'))
-        } else {
-          try {
-            JSON.parse(value)
-            callback()
-          } catch (e) {
-            callback(new Error('作者列表必须为有效的JSON格式'))
-          }
-        }
-      },
-      trigger: 'blur'
-    }
+      required: true, message: '请输入申请人ID', trigger: 'blur'}
   ],
+  applyDeptId: [
+    {
+      required: true, message: '请输入申请部门ID', trigger: 'blur'}
+  ],
+  previewStatus: [
+    {
+      required: true, message: '请选择预览状态', trigger: 'blur'}
+  ],
+  // certificateFile: [
+  //   { required: true, message: '请上传著作权证书', trigger: 'change' }
+  // ],
+  // authors: [
+  //   {
+  //     validator: (rule, value, callback) => {
+  //       if (!value || value.trim() === '') {
+  //         callback(new Error('请输入作者列表'))
+  //       } else {
+  //         try {
+  //           JSON.parse(value)
+  //           callback()
+  //         } catch (e) {
+  //           callback(new Error('作者列表必须为有效的JSON格式'))
+  //         }
+  //       }
+  //     },
+  //     trigger: 'blur'
+  //   }
+  // ],
   registrationFee: [
     { pattern: /^\d+(\.\d{1,2})?$/, message: '请输入正确的金额格式（最多两位小数）', trigger: 'blur' }
   ]
@@ -929,19 +929,12 @@ const handleBeforeUnload = (e) => {
           &:deep(.el-form-item__label) {
             font-weight: 600;
             color: #303133;
-
-            &::before {
-              content: '*';
-              color: #f56c6c;
-              margin-right: 4px;
-            }
           }
 
-          &:not([required]) {
-            &:deep(.el-form-item__label)::before {
-              content: '';
-              margin-right: 0;
-            }
+          &:deep(.el-form-item.is-required .el-form-item__label)::before {
+            content: '*';
+            color: #f56c6c;
+            margin-right: 4px;
           }
         }
 

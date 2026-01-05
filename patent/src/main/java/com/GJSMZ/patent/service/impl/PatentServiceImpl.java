@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 
 @Slf4j
 @Service
@@ -62,7 +61,7 @@ public class PatentServiceImpl implements PatentService {
         patent.setApplicationFee(dto.getApplicationFee());
         patent.setExpireDate(dto.getExpireDate());
         patent.setPatentType(dto.getPatentType() != null ? dto.getPatentType() : 0);
-
+        patent.setRemark(dto.getRemark());
 
         int insertPatent = ipPatentMapper.insert(patent);
         if (insertPatent <= 0) {
