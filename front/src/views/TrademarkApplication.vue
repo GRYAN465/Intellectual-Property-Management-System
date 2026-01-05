@@ -2,11 +2,11 @@
   <DashboardLayout pageTitle="商标申请页">
     <div class="trademark-application-container">
       <!-- 顶部标题区域 -->
-      <header class="application-header">
-        <div class="header-content">
-          <h1 class="title">商标登记申请报表</h1>
-        </div>
-      </header>
+<!--      <header class="application-header">-->
+<!--        <div class="header-content">-->
+<!--          <h1 class="title">商标登记申请报表</h1>-->
+<!--        </div>-->
+<!--      </header>-->
 
       <!-- 中间表单区域 -->
       <main class="application-form-area">
@@ -25,7 +25,7 @@
               <!-- 第一行：知识产权名称、商标注册号 -->
               <div class="form-row">
                 <el-form-item
-                    label="知识产权名称"
+                    label="商标名称"
                     prop="ipName"
                     class="form-item"
                 >
@@ -52,7 +52,7 @@
               <!-- 第二行：权利主体、代理机构名称 -->
               <div class="form-row">
                 <el-form-item
-                    label="权利主体（商标权人）"
+                    label="商标权人"
                     prop="rightSubject"
                     class="form-item"
                 >
@@ -359,6 +359,7 @@ import {
   Close
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
+import { submitForm} from '@/api/trademarkApi'
 
 const router = useRouter()
 const formRef = ref()
@@ -375,15 +376,14 @@ const formData = reactive({
   previewStatus: 1,         // 预览状态
   applicantId: '',          // 申请人ID
   applyDeptId: '',          // 申请部门ID
-
-  // 可选字段
+  annualFeeAmount: '',      // 上次缴费金额
   trademarkNo: '',          // 商标注册号
+  approvalRegDate: '',      // 核准注册日
+  // 可选字段
   agentName: '',            // 代理人姓名
   applicationFee: '',       // 申请费
-  approvalRegDate: '',      // 核准注册日
   legalValidityPeriod: 10,  // 法定有效期，默认10年
   agencyName: '',           // 代理机构名称
-  annualFeeAmount: '',      // 上次缴费金额
   remark: '',               // 备注
   certificationFile: null   // 认证文件
 })
@@ -393,6 +393,15 @@ const formRules = {
   ipName: [
     { required: true, message: '商标名称不能为空', trigger: 'blur' },
     { max: 200, message: '商标名称长度不能超过200个字符', trigger: 'blur' }
+  ],
+  approvalRegDate:[
+    { required: true, message: '核准注册日不能为空', trigger: 'blur' },
+  ],
+  trademarkNo:[
+      { required: true, message: '商标注册号不能为空', trigger: 'blur' },
+  ],
+  annualFeeAmount:[
+    { required: true, message: '年费金额不能为空', trigger: 'blur' },
   ],
   rightSubject: [
     { required: true, message: '权利主体（商标权人）不能为空', trigger: 'blur' }
@@ -418,9 +427,6 @@ const formRules = {
   ],
   applicationFee: [
     { type: 'number', min: 0, message: '申请费不能为负数', trigger: 'blur' }
-  ],
-  annualFeeAmount: [
-    { type: 'number', min: 0, message: '缴费金额不能为负数', trigger: 'blur' }
   ]
 }
 
@@ -440,11 +446,8 @@ const handleSubmit = async () => {
     })
 
     try {
-      // 这里调用商标申请的API
-      // await submitTrademarkForm(formData)
-
-      // 模拟API调用
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      // 调用商标申请的API
+      await submitForm(formData)
 
       // 提交成功
       ElMessage.success({
@@ -456,9 +459,9 @@ const handleSubmit = async () => {
       resetForm()
 
       // 延迟跳转
-      setTimeout(() => {
-        router.push('/trademark/list')
-      }, 1000)
+      // setTimeout(() => {
+      //   router.push('/trademark/list')
+      // }, 1000)
 
     } finally {
       loadingInstance.close()

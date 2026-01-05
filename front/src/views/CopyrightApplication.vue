@@ -2,11 +2,11 @@
   <DashboardLayout pageTitle="著作权申请页">
   <div class="copyright-application-container">
     <!-- 顶部标题区域 -->
-    <header class="application-header">
-      <div class="header-content">
-        <h1 class="title">著作权登记申请报表</h1>
-      </div>
-    </header>
+<!--    <header class="application-header">-->
+<!--      <div class="header-content">-->
+<!--        <h1 class="title">著作权登记申请报表</h1>-->
+<!--      </div>-->
+<!--    </header>-->
 
     <!-- 中间表单区域 -->
     <main class="application-form-area">

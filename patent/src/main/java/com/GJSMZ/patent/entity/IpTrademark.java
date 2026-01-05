@@ -102,6 +102,12 @@ public class IpTrademark implements Serializable {
     private String agencyName;
 
     /**
+     * 备注
+     */
+    @TableField("remark")
+    private String remark;
+
+    /**
      * 创建时间
      */
     @TableField(value = "create_time", fill = FieldFill.INSERT)
