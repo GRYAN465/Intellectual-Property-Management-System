@@ -17,7 +17,11 @@ public interface IpInfoMapper {
             @Param("pageNum") Integer pageNum,
             @Param("pageSize") Integer pageSize,
             @Param("ipName") String ipName,
-            @Param("ipId") Long ipId
+            @Param("ipId") Long ipId,
+            @Param("userId") Long userId,
+            @Param("deptId") Long deptId,
+            @Param("isAdmin") Boolean isAdmin,
+            @Param("isLeader") Boolean isLeader
     );
 
     /**
@@ -25,7 +29,11 @@ public interface IpInfoMapper {
      */
     Long selectPendingRenewIpCount(
             @Param("ipName") String ipName,
-            @Param("ipId") Long ipId
+            @Param("ipId") Long ipId,
+            @Param("userId") Long userId,
+            @Param("deptId") Long deptId,
+            @Param("isAdmin") Boolean isAdmin,
+            @Param("isLeader") Boolean isLeader
     );
 
     /**

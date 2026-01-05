@@ -27,7 +27,11 @@ public interface IpRenewRecordMapper extends BaseMapper<IpRenewRecord> {
             @Param("pageSize") Integer pageSize,
             @Param("ipName") String ipName,
             @Param("ipId") Long ipId,
-            @Param("renewTime") String renewTime
+            @Param("renewTime") String renewTime,
+            @Param("userId") Long userId,
+            @Param("deptId") Long deptId,
+            @Param("isAdmin") Boolean isAdmin,
+            @Param("isLeader") Boolean isLeader
     );
 
     /**
@@ -36,7 +40,11 @@ public interface IpRenewRecordMapper extends BaseMapper<IpRenewRecord> {
     Long selectRenewRecordCount(
             @Param("ipName") String ipName,
             @Param("ipId") Long ipId,
-            @Param("renewTime") String renewTime
+            @Param("renewTime") String renewTime,
+            @Param("userId") Long userId,
+            @Param("deptId") Long deptId,
+            @Param("isAdmin") Boolean isAdmin,
+            @Param("isLeader") Boolean isLeader
     );
 
     /**
@@ -45,6 +53,10 @@ public interface IpRenewRecordMapper extends BaseMapper<IpRenewRecord> {
     List<IpRenewRecord> selectRenewRecordExport(
             @Param("ipName") String ipName,
             @Param("ipId") Long ipId,
-            @Param("renewTime") String renewTime
+            @Param("renewTime") String renewTime,
+            @Param("userId") Long userId,
+            @Param("deptId") Long deptId,
+            @Param("isAdmin") Boolean isAdmin,
+            @Param("isLeader") Boolean isLeader
     );
 }

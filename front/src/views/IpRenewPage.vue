@@ -211,9 +211,8 @@ const submitRenew = async () => {
       renewUntil,
       validUntil,
       renewProofUrl: '',
-      renewStatus: '',
-      renewUserId: 1,
-      renewDeptId: 1
+      renewStatus: ''
+      // renewUserId / renewDeptId 由后端根据登录态注入
     })
 
     ElMessage.success('续费成功')

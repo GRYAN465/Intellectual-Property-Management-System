@@ -4,9 +4,12 @@ import com.GJSMZ.patent.dto.IpRenewDTO;
 import com.GJSMZ.patent.dto.PageResultDTO;
 import com.GJSMZ.patent.entity.IpRenewItem;
 import com.GJSMZ.patent.entity.IpRenewRecord;
+import com.GJSMZ.patent.entity.SysDept;
 import com.GJSMZ.patent.mapper.IpInfoMapper;
 import com.GJSMZ.patent.mapper.IpRenewRecordMapper;
+import com.GJSMZ.patent.mapper.SysDeptMapper;
 import com.GJSMZ.patent.service.IpRenewService;
+import com.GJSMZ.patent.service.SysUserService;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,9 +35,34 @@ public class IpRenewServiceImpl implements IpRenewService {
     @Autowired
     private IpRenewRecordMapper ipRenewRecordMapper;
 
+    @Autowired
+    private SysUserService sysUserService;
+
+    @Autowired
+    private SysDeptMapper sysDeptMapper;
+
+    private boolean isAdmin(Long userId) {
+        if (userId == null) return false;
+        var u = sysUserService.getById(userId);
+        return u != null && u.getRoleCode() != null && u.getRoleCode() == 1;
+    }
+
+    /**
+     * 是否为部门负责人：sys_dept.leader_id == userId
+     */
+    private Long getLeaderDeptId(Long userId) {
+        if (userId == null) return null;
+        // 这里按“一个人最多负责一个部门”的简单规则；如负责多个部门可扩展为 list
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SysDept> qw = new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+        qw.eq(SysDept::getLeaderId, userId)
+          .last("LIMIT 1");
+        SysDept dept = sysDeptMapper.selectOne(qw);
+        return dept == null ? null : dept.getDeptId();
+    }
+
     // 1. 分页查询待续费知识产权
     @Override
-    public PageResultDTO<IpRenewItem> getPendingRenewIp(Integer pageNum, Integer pageSize, String ipName, String ipIdStr) {
+    public PageResultDTO<IpRenewItem> getPendingRenewIp(Long userId, Integer pageNum, Integer pageSize, String ipName, String ipIdStr) {
         if (pageNum == null || pageNum < 1) {
             pageNum = 1;
         }
@@ -43,19 +71,24 @@ public class IpRenewServiceImpl implements IpRenewService {
         }
         // 计算分页起始位置（pageNum从1开始）
         int start = (pageNum - 1) * pageSize;
+
         Long ipId = null;
         if (ipIdStr != null && !ipIdStr.isBlank()) {
             try {
                 ipId = Long.parseLong(ipIdStr.trim());
             } catch (NumberFormatException ignore) {
-                // 非法 ID：按不传处理（也可改成抛异常）
             }
         }
 
+        boolean admin = isAdmin(userId);
+        Long leaderDeptId = getLeaderDeptId(userId);
+        boolean leader = leaderDeptId != null;
+        Long deptId = leader ? leaderDeptId : sysUserService.getPrimaryDeptId(userId);
+
         // 查询当前页数据
-        List<IpRenewItem> ipList = ipInfoMapper.selectPendingRenewIp(start, pageSize, ipName, ipId);
+        List<IpRenewItem> ipList = ipInfoMapper.selectPendingRenewIp(start, pageSize, ipName, ipId, userId, deptId, admin, leader);
         // 查询总数
-        Long total = ipInfoMapper.selectPendingRenewIpCount(ipName, ipId);
+        Long total = ipInfoMapper.selectPendingRenewIpCount(ipName, ipId, userId, deptId, admin, leader);
 
         // 封装分页结果
         PageResultDTO<IpRenewItem> result = new PageResultDTO<>();
@@ -69,34 +102,54 @@ public class IpRenewServiceImpl implements IpRenewService {
     // 2. 续费操作（事务保证：新增记录+更新状态原子性）
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean doRenew(IpRenewDTO ipRenewDTO) {
+    public Boolean doRenew(Long userId, IpRenewDTO ipRenewDTO) {
         if (ipRenewDTO == null) {
             throw new IllegalArgumentException("续费参数不能为空");
         }
         if (ipRenewDTO.getIpId() == null) {
             throw new IllegalArgumentException("知识产权ID不能为空");
         }
+        if (userId == null) {
+            throw new IllegalArgumentException("未登录");
+        }
 
-        // 1) 查询 IP 信息（新库口径）
+        // 1) 查询 IP 信息
         IpRenewItem ipInfo = ipInfoMapper.selectIpById(ipRenewDTO.getIpId());
         if (ipInfo == null) {
             throw new RuntimeException("知识产权不存在：" + ipRenewDTO.getIpId());
         }
 
-        // 2) 新增续费记录
+        // 2) 权限校验：管理员放行；部门负责人校验部门；普通用户校验申请人
+        boolean admin = isAdmin(userId);
+        Long leaderDeptId = getLeaderDeptId(userId);
+        boolean leader = leaderDeptId != null;
+        if (!admin) {
+            if (leader) {
+                if (ipInfo.getApplyDeptId() == null || !ipInfo.getApplyDeptId().equals(leaderDeptId)) {
+                    throw new RuntimeException("无权限对非本部门知识产权续费");
+                }
+            } else {
+                if (ipInfo.getApplicantId() == null || !ipInfo.getApplicantId().equals(userId)) {
+                    throw new RuntimeException("无权限对非本人申请的知识产权续费");
+                }
+            }
+        }
+
+        Long deptId = leader ? leaderDeptId : sysUserService.getPrimaryDeptId(userId);
+
+        // 3) 新增续费记录（renewUserId/renewDeptId 强制取登录人/其部门）
         IpRenewRecord renewRecord = new IpRenewRecord();
         renewRecord.setIpId(ipRenewDTO.getIpId());
         renewRecord.setIpName(ipInfo.getIpName());
         renewRecord.setRenewAmount(ipRenewDTO.getRenewAmount());
-        renewRecord.setRenewUserId(ipRenewDTO.getRenewUserId());
-        renewRecord.setRenewDeptId(ipRenewDTO.getRenewDeptId());
+        renewRecord.setRenewUserId(userId);
+        renewRecord.setRenewDeptId(deptId);
 
         // IpRenewRecord 实体里日期字段是 LocalDate，这里统一按上海时区取“当天日期”
         ZoneId zoneId = ZoneId.of("Asia/Shanghai");
         renewRecord.setRenewTime(LocalDate.now(zoneId));
         renewRecord.setRenewUntil(toLocalDate(ipRenewDTO.getRenewUntil(), zoneId));
         renewRecord.setValidUntil(toLocalDate(ipRenewDTO.getValidUntil(), zoneId));
-
         renewRecord.setRenewProofUrl(ipRenewDTO.getRenewProofUrl());
         renewRecord.setRenewStatus(ipRenewDTO.getRenewStatus());
         ipRenewRecordMapper.insertRenewRecord(renewRecord);
@@ -112,7 +165,7 @@ public class IpRenewServiceImpl implements IpRenewService {
 
     // 3. 分页查询续费记录
     @Override
-    public PageResultDTO<IpRenewRecord> getRenewRecordPage(Integer pageNum, Integer pageSize, String ipName, String ipIdStr, String renewTime) {
+    public PageResultDTO<IpRenewRecord> getRenewRecordPage(Long userId, Integer pageNum, Integer pageSize, String ipName, String ipIdStr, String renewTime) {
         if (pageNum == null || pageNum < 1) {
             pageNum = 1;
         }
@@ -120,6 +173,7 @@ public class IpRenewServiceImpl implements IpRenewService {
             pageSize = 10;
         }
         int start = (pageNum - 1) * pageSize;
+
         Long ipId = null;
         if (ipIdStr != null && !ipIdStr.isBlank()) {
             try {
@@ -128,8 +182,13 @@ public class IpRenewServiceImpl implements IpRenewService {
             }
         }
 
-        List<IpRenewRecord> recordList = ipRenewRecordMapper.selectRenewRecordPage(start, pageSize, ipName, ipId, renewTime);
-        Long total = ipRenewRecordMapper.selectRenewRecordCount(ipName, ipId, renewTime);
+        boolean admin = isAdmin(userId);
+        Long leaderDeptId = getLeaderDeptId(userId);
+        boolean leader = leaderDeptId != null;
+        Long deptId = leader ? leaderDeptId : sysUserService.getPrimaryDeptId(userId);
+
+        List<IpRenewRecord> recordList = ipRenewRecordMapper.selectRenewRecordPage(start, pageSize, ipName, ipId, renewTime, userId, deptId, admin, leader);
+        Long total = ipRenewRecordMapper.selectRenewRecordCount(ipName, ipId, renewTime, userId, deptId, admin, leader);
 
         PageResultDTO<IpRenewRecord> result = new PageResultDTO<>();
         result.setTotal(total);
@@ -141,7 +200,7 @@ public class IpRenewServiceImpl implements IpRenewService {
 
     // 4. 导出续费记录为Excel（使用POI，需在pom.xml添加依赖）
     @Override
-    public void exportRenewRecord(HttpServletResponse response, String ipName, String ipIdStr, String renewTime) throws IOException {
+    public void exportRenewRecord(Long userId, HttpServletResponse response, String ipName, String ipIdStr, String renewTime) throws IOException {
         Long ipId = null;
         if (ipIdStr != null && !ipIdStr.isBlank()) {
             try {
@@ -150,7 +209,12 @@ public class IpRenewServiceImpl implements IpRenewService {
             }
         }
 
-        List<IpRenewRecord> recordList = ipRenewRecordMapper.selectRenewRecordExport(ipName, ipId, renewTime);
+        boolean admin = isAdmin(userId);
+        Long leaderDeptId = getLeaderDeptId(userId);
+        boolean leader = leaderDeptId != null;
+        Long deptId = leader ? leaderDeptId : sysUserService.getPrimaryDeptId(userId);
+
+        List<IpRenewRecord> recordList = ipRenewRecordMapper.selectRenewRecordExport(ipName, ipId, renewTime, userId, deptId, admin, leader);
 
         // try-with-resources：避免 workbook / outputStream 泄漏
         try (Workbook workbook = new XSSFWorkbook()) {
@@ -258,5 +322,34 @@ public class IpRenewServiceImpl implements IpRenewService {
             return null;
         }
         return ipInfoMapper.selectIpById(ipId);
+    }
+
+    /**
+     * 兼容旧接口签名：历史版本未传 userId。
+     * 现在从 JWT 登录态走 controller 注入 userId，因此这里仅兜底保留，避免旧调用点编译失败。
+     */
+    public PageResultDTO<IpRenewItem> getPendingRenewIp(Integer pageNum, Integer pageSize, String ipName, String ipIdStr) {
+        return getPendingRenewIp(null, pageNum, pageSize, ipName, ipIdStr);
+    }
+
+    /**
+     * 兼容旧接口签名：历史版本未传 userId。
+     */
+    public Boolean doRenew(IpRenewDTO ipRenewDTO) {
+        return doRenew(null, ipRenewDTO);
+    }
+
+    /**
+     * 兼容旧接口签名：历史版本未传 userId。
+     */
+    public PageResultDTO<IpRenewRecord> getRenewRecordPage(Integer pageNum, Integer pageSize, String ipName, String ipIdStr, String renewTime) {
+        return getRenewRecordPage(null, pageNum, pageSize, ipName, ipIdStr, renewTime);
+    }
+
+    /**
+     * 兼容旧接口签名：历史版本未传 userId。
+     */
+    public void exportRenewRecord(HttpServletResponse response, String ipName, String ipIdStr, String renewTime) throws IOException {
+        exportRenewRecord(null, response, ipName, ipIdStr, renewTime);
     }
 }

@@ -55,6 +55,19 @@
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
+
         ORDER BY renew_id DESC
         LIMIT #{pageSize} OFFSET #{pageNum}
     </select>
@@ -71,6 +84,18 @@
         </if>
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
+        </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
         </if>
     </select>
 
@@ -98,6 +123,19 @@
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
+
         ORDER BY renew_id DESC
     </select>
 
