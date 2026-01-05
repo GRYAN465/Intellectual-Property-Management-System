@@ -1,3 +1,4 @@
+```vue
 <template>
   <div class="ip-dashboard">
     <aside class="sidebar">
@@ -14,19 +15,33 @@
         <router-link to="/" class="nav-item" active-class="active">
           <span class="icon">🏠</span>仪表盘
         </router-link>
+
         <router-link to="/manager" class="nav-item" active-class="active">
           <span class="icon">📄</span>专利处理页
         </router-link>
 
-        <router-link to="/PatentApplication" class="nav-item" active-class="active">
-          <span class="icon">📝</span>专利申请页
-        </router-link>
-        <router-link to="/TrademarkApplication" class="nav-item" active-class="active">
-          <span class="icon">📝</span>商标申请页
-        </router-link>
-        <router-link to="/CopyrightApplication" class="nav-item" active-class="active">
-          <span class="icon">📝</span>著作权申请页
-        </router-link>
+        <!-- 一级菜单：知识产权申请页 -->
+        <div class="nav-group" :class="{ open: isApplyOpen }">
+          <div class="nav-item nav-item-parent" :class="{ active: isApplyActive }" @click="toggleApply">
+            <span class="icon">📝</span>
+            <span class="nav-text">知识产权申请页</span>
+            <span class="chev">{{ isApplyOpen ? '▾' : '▸' }}</span>
+          </div>
+
+          <!-- 二级菜单 -->
+          <div class="nav-sublist">
+            <router-link to="/PatentApplication" class="nav-subitem" active-class="active">
+              <span class="dot"></span>专利申请
+            </router-link>
+            <router-link to="/TrademarkApplication" class="nav-subitem" active-class="active">
+              <span class="dot"></span>商标申请
+            </router-link>
+            <router-link to="/CopyrightApplication" class="nav-subitem" active-class="active">
+              <span class="dot"></span>著作权申请
+            </router-link>
+          </div>
+        </div>
+
         <router-link to="/ipRenew" class="nav-item" active-class="active">
           <span class="icon">🔁</span>知识产权续费
         </router-link>
@@ -81,19 +96,45 @@
 </template>
 
 <script setup>
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
 defineProps({
   pageTitle: {
     type: String,
     default: '页面'
   }
 })
+
+const route = useRoute()
+
+// 二级路由集合：用于自动高亮父级、自动展开
+const applyRoutes = ['/PatentApplication', '/TrademarkApplication', '/CopyrightApplication']
+
+const isApplyActive = computed(() => applyRoutes.includes(route.path))
+
+// 展开状态：若当前在申请相关页面，自动保持展开
+const isApplyOpen = ref(false)
+
+watch(
+    () => route.path,
+    (p) => {
+      if (applyRoutes.includes(p)) isApplyOpen.value = true
+    },
+    { immediate: true }
+)
+
+const toggleApply = () => {
+  isApplyOpen.value = !isApplyOpen.value
+}
 </script>
 
 <style lang="less" scoped>
 .ip-dashboard {
   display: grid;
   grid-template-columns: 230px 1fr;
-  min-height: 100vh;
+  height: 100vh; /* ✅ 关键：固定视口高度 */
+  overflow: hidden; /* ✅ 关键：整体不滚动，滚动交给右侧 main */
   background: #f5f7fa;
   color: #1f2937;
 }
@@ -105,6 +146,11 @@ defineProps({
   display: flex;
   flex-direction: column;
   gap: 24px;
+
+  position: sticky; /* ✅ 关键：侧边栏固定 */
+  top: 0;
+  height: 100vh; /* ✅ 关键：填满视口 */
+  overflow-y: auto; /* ✅ 侧边栏内容多时自己滚 */
 }
 
 .logo {
@@ -171,11 +217,73 @@ defineProps({
   text-align: center;
 }
 
+/* ✅ 申请页父级 + 子级样式 */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-item-parent {
+  cursor: pointer;
+  user-select: none;
+}
+
+.chev {
+  margin-left: auto;
+  opacity: 0.85;
+  font-size: 12px;
+}
+
+.nav-sublist {
+  display: none;
+  padding-left: 12px;
+  margin-top: -2px;
+  gap: 8px;
+  flex-direction: column;
+}
+
+.nav-group.open .nav-sublist {
+  display: flex;
+}
+
+.nav-subitem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nav-subitem:hover {
+  background: #232b3a;
+}
+
+.nav-subitem.active {
+  background: rgba(31, 143, 244, 0.22);
+  color: #fff;
+  border: 1px solid rgba(31, 143, 244, 0.35);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #6b7280;
+}
+
 .main {
   display: flex;
   flex-direction: column;
   padding: 20px 26px;
   gap: 18px;
+
+  height: 100vh; /* ✅ 关键：右侧固定高度 */
+  overflow-y: auto; /* ✅ 关键：右侧滚动 */
 }
 
 .topbar {
@@ -246,10 +354,21 @@ defineProps({
 @media (max-width: 1200px) {
   .ip-dashboard {
     grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
   }
 
   .sidebar {
     display: none;
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .main {
+    height: auto;
+    overflow: visible;
   }
 }
 </style>
+```
