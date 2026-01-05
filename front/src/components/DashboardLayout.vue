@@ -21,6 +21,9 @@
         <router-link to="/PatentApplication" class="nav-item" active-class="active">
           <span class="icon">📝</span>专利申请页
         </router-link>
+        <router-link to="/TrademarkApplication" class="nav-item" active-class="active">
+          <span class="icon">📝</span>商标申请页
+        </router-link>
         <router-link to="/CopyrightApplication" class="nav-item" active-class="active">
           <span class="icon">📝</span>著作权申请页
         </router-link>

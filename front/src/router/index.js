@@ -11,6 +11,7 @@ import CopyrightApplication from "@/views/CopyrightApplication.vue";
 import Message from "@/views/Message.vue";
 import IpRenewPage from "@/views/IpRenewPage.vue";
 import IpRenewRecordPage from "@/views/IpRenewRecordPage.vue";
+import TrademarkApplication from "@/views/TrademarkApplication.vue";
 
 
 const routes = [
@@ -39,6 +40,11 @@ const routes = [
     path: '/PatentApplication',
     name: 'PatentApplication',
     component: PatentApplication,
+  },
+  {
+    path: '/TrademarkApplication',
+    name: 'TrademarkApplication',
+    component: TrademarkApplication,
   },
   {
     path: '/CopyrightApplication',
