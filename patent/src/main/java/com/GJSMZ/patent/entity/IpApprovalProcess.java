@@ -21,7 +21,7 @@ public class IpApprovalProcess implements Serializable {
     private Long applicationId;
 
     /** 审批人角色编码：LEADER/ADMIN */
-    private String approverRoleCode;
+    private Integer approverRoleCode;
 
     /** 审批人用户ID */
     private Long approverId;
