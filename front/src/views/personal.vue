@@ -86,33 +86,36 @@
           </div>
         </div>
         <div class="table-card" v-loading="ipLoading">
-          <table>
-            <thead>
-            <tr>
-              <th>知识产权名称</th>
-              <th>类型</th>
-              <th>申请人</th>
-              <th>申请团队</th>
-              <th>审批状态</th>
-              <th class="align-right">操作</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr v-for="ip in ipList" :key="ip.applicationId">
-              <td>{{ ip.ipName }}</td>
-              <td>{{ getIpTypeDesc(ip.ipType) }}</td>
-              <td>{{ ip.applicantName }}</td>
-              <td>{{ ip.deptName }}</td>
-              <td>{{ getApprovalStatusDesc(ip.approvalStatus) }}</td>
-              <td class="align-right">
-                <a href="javascript:" class="link" @click="viewIpDetail(ip.applicationId, ip.ipType)">详情</a>
-              </td>
-            </tr>
-            <tr v-if="ipList.length === 0 && !ipLoading">
-              <td colspan="6" style="text-align: center; color: #999;">暂无知识产权数据</td>
-            </tr>
-            </tbody>
-          </table>
+          <!-- 新增这层容器 -->
+          <div class="table-content">
+            <table>
+              <thead>
+              <tr>
+                <th>知识产权名称</th>
+                <th>类型</th>
+                <th>申请人</th>
+                <th>申请团队</th>
+                <th>审批状态</th>
+                <th class="align-right">操作</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr v-for="ip in ipList" :key="ip.applicationId">
+                <td>{{ ip.ipName }}</td>
+                <td>{{ getIpTypeDesc(ip.ipType) }}</td>
+                <td>{{ ip.applicantName }}</td>
+                <td>{{ ip.deptName }}</td>
+                <td>{{ getApprovalStatusDesc(ip.approvalStatus) }}</td>
+                <td class="align-right">
+                  <a href="javascript:" class="link" @click="viewIpDetail(ip.applicationId, ip.ipType)">详情</a>
+                </td>
+              </tr>
+              <tr v-if="ipList.length === 0 && !ipLoading">
+                <td colspan="6" style="text-align: center; color: #999;">暂无知识产权数据</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
           <!-- 分页 -->
           <div class="table-footer" v-if="ipList.length > 0">
             <div class="info">共 {{ ipTotal }} 项数据</div>
@@ -142,7 +145,7 @@
           </div>
         </div>
 
-        <!-- 团队成员列表（对接真实接口） -->
+        <!-- 团队成员列表 -->
         <div class="team-members-list">
           <div class="list-header">
             <h3>团队成员</h3>
@@ -175,7 +178,7 @@
           </div>
         </div>
 
-        <!-- 底部按钮（对接真实接口） -->
+        <!-- 底部按钮 -->
         <div class="bottom-actions">
           <button class="action-btn" @click="joinDept">加入团队</button>
           <button class="action-btn" @click="quitDept">退出团队</button>
@@ -246,7 +249,7 @@ const userStore = useUserStore()
 const router = useRouter()
 
 // ========== 基础变量 ==========
-const deptList = ref([]) // 当前用户所属团队/部门列表（原：所有团队）
+const deptList = ref([]) // 当前用户所属团队/部门列表
 const userDeptNames = ref([]) // 当前用户所属团队名称
 const editModalVisible = ref(false) // 编辑信息弹窗
 const pwdModalVisible = ref(false) // 修改密码弹窗
@@ -409,7 +412,7 @@ const handleOutside = (event) => {
 }
 
 // ========== 接口请求 ==========
-// 核心修改：获取当前用户所属团队列表（替代原“获取所有团队”）
+// 获取当前用户所属团队列表
 const fetchDeptList = async () => {
   try {
     // 调用修改后的后端接口，传入userId参数
@@ -432,7 +435,6 @@ const fetchDeptList = async () => {
   }
 }
 
-// 简化：复用fetchDeptList获取用户所属团队，无需单独请求
 const fetchUserDept = async () => {
   try {
     // 直接从deptList中提取团队名称
@@ -578,7 +580,7 @@ const joinDept = () => {
   })
 }
 
-// 退出团队（修复：接口路径+参数）
+// 退出团队
 const quitDept = () => {
   if (deptList.value.length === 0) { // 改为判断deptList
     ElMessage.warning('你暂无所属团队')
@@ -611,9 +613,42 @@ const quitDept = () => {
 
 // 邀请成员
 const inviteMember = () => {
-  ElMessage.info('邀请成员功能待实现')
-}
+  // 1. 校验：必须先选中要邀请到的目标团队
+  if (!currentMemberTeam.value.deptId) {
+    ElMessage.warning('请先选择要邀请成员加入的团队')
+    return
+  }
 
+  // 2. 弹窗输入被邀请人的用户ID
+  ElMessageBox.prompt('请输入被邀请人的用户ID', '邀请成员', {
+    confirmButtonText: '确认邀请',
+    cancelButtonText: '取消',
+    placeholder: '请输入用户ID（数字）'
+  }).then(async ({ value }) => {
+    // 校验输入的用户ID是否为有效数字
+    if (!/^\d+$/.test(value)) {
+      ElMessage.error('请输入有效的用户ID（数字）')
+      return
+    }
+
+    try {
+      // 3. 复用加入团队的接口，仅调整参数方向：
+      // - userId：被邀请人的ID（输入的value）
+      // - deptId：当前选中的团队ID
+      await request.post('/api/dept/join', {}, {
+        params: {
+          userId: Number(value), // 转为数字类型，避免字符串传递
+          deptId: currentMemberTeam.value.deptId
+        }
+      })
+      ElMessage.success('邀请成员成功，请等待对方确认')
+      // 4. 重新加载成员列表，实时展示邀请结果
+      await fetchMemberList()
+    } catch (err) {
+      ElMessage.error('邀请失败：' + (err.message || '服务器异常'))
+    }
+  })
+}
 // ========== 生命周期 ==========
 onMounted(async () => {
   document.addEventListener('click', handleOutside)
@@ -726,45 +761,84 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 20px;
+  /* 限定ip-card的最大高度，防止整体溢出 */
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
 }
+
 .ip-filter-group {
   display: flex;
   gap: 12px;
 }
+
 .table-card {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   overflow: hidden;
   margin-top: 12px;
+  /* 限定表格容器高度 + 垂直滚动 */
+  max-height: 500px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
+
+/* 表格内容区域滚动 */
+.table-content {
+  flex: 1;
+  overflow-y: auto; /* 内容超出时显示垂直滚动条 */
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
 }
+
 thead {
   background: #f9fafb;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
+
 th, td {
   padding: 12px 16px;
   font-size: 14px;
   border-bottom: 1px solid #f1f5f9;
 }
+
 .align-right {
   text-align: right;
 }
+
 .link {
   color: #2563eb;
   text-decoration: none;
 }
+
 .table-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
 }
-.table-footer .info {
-  font-size: 13px;
-  color: #6b7280;
+
+.table-content::-webkit-scrollbar {
+  width: 6px;
+}
+.table-content::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+.table-content::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.table-content::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* 右侧区域样式 */
