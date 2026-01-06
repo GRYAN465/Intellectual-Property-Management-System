@@ -437,7 +437,7 @@ const userStore = useUserStore()
 const applicantId = computed({
   get: () => {
     // 优先使用userStore中的用户ID
-    return formData.applicantId || userStore.userInfo.userId || ''
+    return formData.applicantId || userStore.userInfo.userId|| ''
   },
   set: (value) => {
     // 禁止外部修改，只有在初始设置时允许

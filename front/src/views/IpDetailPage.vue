@@ -94,6 +94,30 @@
           <p>{{ detail.remark || '暂无备注，可用于记录代理反馈或评审要点。' }}</p>
         </div>
       </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>相关文件</h2>
+            <p class="panel-desc">查看并下载与该申请关联的各类证明、证书等文件</p>
+          </div>
+          <span class="pill pill-ghost">{{ (detail.documents && detail.documents.length) || 0 }} 个文件</span>
+        </header>
+        <div v-if="detail.documents && detail.documents.length" class="document-list">
+          <div v-for="doc in detail.documents" :key="doc.docId" class="doc-card">
+            <div class="doc-icon">{{ getFileIcon(doc.docType) }}</div>
+            <div class="doc-info">
+              <p class="doc-name">{{ doc.docName }}</p>
+              <p class="doc-meta">{{ doc.docType }} · {{ formatSize(doc.docSize) }}</p>
+            </div>
+            <button class="download-link" @click="downloadFile(doc)">下载</button>
+          </div>
+        </div>
+        <div v-else class="empty-docs">
+          <span class="empty-icon">📂</span>
+          <p>暂无相关附件</p>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -102,7 +126,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import request from '@/utils/request'
+import request, { BASE_URL } from '@/utils/request'
+import { downloadDocument } from '@/api/ipDocumentApi'
 
 const props = defineProps({
   applicationId: { type: [String, Number], default: '' },
@@ -351,6 +376,34 @@ const approvalDesc = (status) => {
   return map[status] || '未设置'
 }
 
+const getFileIcon = (type) => {
+  const t = (type || '').toLowerCase()
+  if (t.includes('pdf')) return '📕'
+  if (t.includes('doc')) return '📘'
+  if (t.includes('xls')) return '📗'
+  if (t.includes('ppt')) return '📙'
+  if (t.includes('png') || t.includes('jpg')) return '🖼️'
+  if (t.includes('zip') || t.includes('rar')) return '📦'
+  return '📄'
+}
+
+const formatSize = (bytes) => {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+const downloadFile = async (doc) => {
+  try {
+    await downloadDocument(doc.docId, doc.docName)
+  } catch (err) {
+    console.error(err)
+    ElMessage.error('文件下载失败')
+  }
+}
+
 const formatDate = (date) => {
   if (!date) return ''
   const d = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date
@@ -550,6 +603,96 @@ onMounted(() => {
   background: #f8fbff;
   color: #334155;
   line-height: 1.6;
+}
+
+.document-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.doc-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  transition: all 0.2s;
+}
+
+.doc-card:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
+}
+
+.doc-icon {
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.doc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.download-link {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #3b82f6;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.download-link:hover {
+  background: #3b82f6;
+  color: #fff;
+  border-color: #3b82f6;
+}
+
+.empty-docs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 0;
+  color: #94a3b8;
+}
+
+.empty-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.empty-docs p {
+  margin: 0;
+  font-size: 14px;
 }
 
 @media (max-width: 960px) {

@@ -21,6 +21,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import com.GJSMZ.patent.dto.Resp;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.web.bind.annotation.PathVariable;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.net.MalformedURLException;
 
 @RestController
 @RequestMapping("/api/ip-documents")
@@ -48,6 +60,12 @@ public class IpDocumentController {
     @Autowired
     private SysUserMapper sysUserMapper;
 
+    /**
+     * 搜索功能
+     * @param keyword 专利关键词
+     * @param code 专利码
+     * @return Resp.success(result)
+     */
     @GetMapping("/search")
     public Resp<Map<String,Object>> search(@RequestParam(value = "keyword", required = false) String keyword,
                                    @RequestParam(value = "code", required = false) String code) {
@@ -172,5 +190,38 @@ public class IpDocumentController {
         }
 
         return Resp.success(result);
+    }
+
+    /**
+     * 下载功能
+     * @param docId 文档id
+     * @return 下载链接
+     */
+    @GetMapping("/download/{docId}")
+    public ResponseEntity<Resource> download(@PathVariable Integer docId) {
+        IpDocument doc = ipDocumentMapper.selectById(docId);
+        if (doc == null || doc.getDocUrl() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        try {
+            Path path = Paths.get(doc.getDocUrl());
+            Resource resource = new UrlResource(path.toUri());
+
+            if (resource.exists() || resource.isReadable()) {
+                MediaType mediaType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM);
+                ContentDisposition contentDisposition = ContentDisposition.attachment()
+                        .filename(doc.getDocName(), StandardCharsets.UTF_8)
+                        .build();
+                return ResponseEntity.ok()
+                        .contentType(mediaType)
+                        .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
+                        .body(resource);
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (MalformedURLException e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 }
