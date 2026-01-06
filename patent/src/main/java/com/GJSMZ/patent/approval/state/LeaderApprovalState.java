@@ -52,14 +52,15 @@ public class LeaderApprovalState implements ApprovalState {
 
         if (action == 1 || action == 2) { // 通过或驳回
             // 必须是组长
-            if (context.getCurrentUser().getRoleCode() == 1) {
+            if (context.getCurrentUser().getRoleCode() != 1) {
                 return false;
             }
 
             // 必须同部门
-            Long userDeptId = sysUserService.getPrimaryDeptId(context.getCurrentUser().getUserId());
-            Long appDeptId = context.getApplication().getApplyDeptId();
-            return userDeptId != null && userDeptId.equals(appDeptId);
+//            Long userDeptId = sysUserService.getPrimaryDeptId(context.getCurrentUser().getUserId());
+//            Long appDeptId = context.getApplication().getApplyDeptId();
+//            return userDeptId != null && userDeptId.equals(appDeptId);
+            return true;
         }
         return false;
     }

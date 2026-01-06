@@ -32,8 +32,7 @@ public class PatentServiceImpl implements PatentService {
         application.setApplicationId(simple.nextId());
         application.setApplicantId(dto.getApplicantId());
         application.setApplyDeptId(dto.getApplyDeptId());
-        application.setCurrentStep(1);
-        application.setApprovalStatus(0);
+        application.setCurrentStep(2);
 
         // 使用MyBatis Plus插入
         int insertResult = ipApplicationSubmitMapper.insert(application);

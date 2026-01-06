@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Date;
 
 @Data
-@TableName("_approval_process")
+@TableName("ip_approval_process")
 public class IpApprovalProcess implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
@@ -29,7 +29,7 @@ public class IpApprovalProcess implements Serializable {
     /*审批人姓名*/
     private String ApproverName;
 
-    /** 审批动作：0-待审核，1-通过 2-驳回 */
+    /** 审批动作：1-通过 2-驳回 */
     private Integer approvalAction;
 
     /** 审批意见 */

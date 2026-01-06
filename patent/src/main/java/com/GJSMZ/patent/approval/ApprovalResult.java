@@ -2,6 +2,7 @@ package com.GJSMZ.patent.approval;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 

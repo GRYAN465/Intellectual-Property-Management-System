@@ -34,7 +34,7 @@ public class ApprovalContext {
     private Object applicationDetail;
 
     /** 审批结果 */
-    private ApprovalResult result;
+    private ApprovalResult result = new ApprovalResult();
 
     // ========== 状态和策略 ==========
     /** 当前审批状态（状态模式） */
@@ -92,8 +92,6 @@ public class ApprovalContext {
     /** 自定义属性 */
     private Map<String, Object> attributes = new HashMap<>();
 
-    /** 审批结果 */
-    //private ApprovalResult result = new ApprovalResult();
 
     /** 错误信息 */
     private List<String> errors = new ArrayList<>();
@@ -272,14 +270,6 @@ public class ApprovalContext {
     private void updateApplication() {
         if (currentState != null) {
             application.setCurrentStep(currentState.getStateCode());
-
-            // 根据状态更新审批状态
-            if (currentState.getStateCode() >= 4) { // 已通过
-                application.setApprovalStatus(1);
-            } else if (currentState.getStateCode() == 6) { // 已驳回
-                application.setApprovalStatus(2);
-            }
-
             application.setUpdateTime(LocalDateTime.now());
         }
     }

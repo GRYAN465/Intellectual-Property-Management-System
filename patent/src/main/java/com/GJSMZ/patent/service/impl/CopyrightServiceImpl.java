@@ -88,8 +88,7 @@ public class CopyrightServiceImpl implements CopyrightService {
         application.setApplicationId(simple.nextId());
         application.setApplicantId(dto.getApplicantId());
         application.setApplyDeptId(dto.getApplyDeptId());
-        application.setCurrentStep(1); // 当前步骤：初始提交
-        application.setApprovalStatus(0); // 审批状态：待审批
+        application.setCurrentStep(2); // 组长审批
         return application;
     }
 //

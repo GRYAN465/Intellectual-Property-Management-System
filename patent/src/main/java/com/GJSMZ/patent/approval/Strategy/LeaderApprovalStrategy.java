@@ -29,27 +29,27 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     private SysUserService sysUserService;
     @Override
     public boolean checkPermission(SysUser approver, IpApplicationSubmit application) {
-        if (approver.getRoleCode()==1) {
+        if (approver.getRoleCode()!=1) {
             log.warn("用户 {} 不是组长，无权审批", approver.getRealName());
             return false;
         }
 
-        Long approverDeptId = sysUserService.getPrimaryDeptId(approver.getUserId());
-        Long applicationDeptId = application.getApplyDeptId();
+//        Long approverDeptId = sysUserService.getPrimaryDeptId(approver.getUserId());
+//        Long applicationDeptId = application.getApplyDeptId();
+//
+//        if (approverDeptId == null || applicationDeptId == null) {
+//            log.warn("部门信息不完整，审批人部门: {}, 申请部门: {}",
+//                    approverDeptId, applicationDeptId);
+//            return false;
+//        }
+//
+//        boolean sameDept = approverDeptId.equals(applicationDeptId);
+//        if (!sameDept) {
+//            log.warn("用户 {} 与申请 {} 部门不匹配",
+//                    approver.getRealName(), application.getApplicationId());
+//        }
 
-        if (approverDeptId == null || applicationDeptId == null) {
-            log.warn("部门信息不完整，审批人部门: {}, 申请部门: {}",
-                    approverDeptId, applicationDeptId);
-            return false;
-        }
-
-        boolean sameDept = approverDeptId.equals(applicationDeptId);
-        if (!sameDept) {
-            log.warn("用户 {} 与申请 {} 部门不匹配",
-                    approver.getRealName(), application.getApplicationId());
-        }
-
-        return sameDept;
+        return true;
     }
 
     @Override
