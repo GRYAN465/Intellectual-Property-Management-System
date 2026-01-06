@@ -86,7 +86,6 @@
             <td>{{ row.date }}</td>
             <td class="actions align-right">
               <a href="javascript:;" class="link" @click="viewDetail(row)">详情</a>
-              <a href="javascript:;" class="link danger">删除</a>
             </td>
           </tr>
         </tbody>
@@ -195,14 +194,18 @@ const fetchData = async () => {
 
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       // Handle new map structure
-      const { documents, patents, trademarks, copyrights } = data
+      const { documents, patents, trademarks, copyrights, applicantName, applicantNamesMap } = data
       
+      const getApplicant = (appId, fallback) => {
+        return (applicantNamesMap && applicantNamesMap[appId]) || applicantName || fallback
+      }
+
       if (Array.isArray(documents)) {
         allItems = allItems.concat(documents.map(item => ({
           id: 'doc_' + item.docId,
           name: item.docName,
           code: item.ipId,
-          applicant: item.userId,
+          applicant: getApplicant(item.ipId, item.userId),
           team: '文档',
           date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
         })))
@@ -213,7 +216,7 @@ const fetchData = async () => {
           id: 'pat_' + item.applicationId,
           name: item.ipName,
           code: item.applicationId,
-          applicant: item.rightSubject,
+          applicant: getApplicant(item.applicationId, item.rightSubject),
           team: '专利',
           date: item.authorizationDate
         })))
@@ -224,7 +227,7 @@ const fetchData = async () => {
           id: 'tm_' + item.applicationId,
           name: item.ipName,
           code: item.applicationId,
-          applicant: item.rightSubject,
+          applicant: getApplicant(item.applicationId, item.rightSubject),
           team: '商标',
           date: item.approvalRegDate
         })))
@@ -235,7 +238,7 @@ const fetchData = async () => {
           id: 'cpy_' + item.applicationId,
           name: item.ipName,
           code: String(item.applicationId),
-          applicant: item.copyrightOwner,
+          applicant: getApplicant(item.applicationId, item.copyrightOwner),
           team: '著作权',
           date: item.publishDate
         })))
@@ -685,10 +688,6 @@ tbody tr:hover {
 .link {
   color: #2563eb;
   text-decoration: none;
-}
-
-.link.danger {
-  color: #ef4444;
 }
 
 .align-right {
