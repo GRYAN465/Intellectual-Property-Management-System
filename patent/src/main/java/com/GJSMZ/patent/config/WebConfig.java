@@ -14,11 +14,23 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 拦截所有请求，排除登录/注册/发送验证码接口
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/auth/login", "/auth/register", "/auth/send-code", "/auth/reset-pwd", "/api/ip-documents/search"
-                ,"/api/ManagerShow/coreStats","/api/ManagerShow/yearList","/api/ManagerShow/annualReport","/api/UserShow/userStats", "/api/UserShow/userApplyList"
-                ,"/api/UserShow/userRenewList","/api/UserShow/pendingPatents", "/api/ip/detail/**"); // 临时放行详情接口
+                .excludePathPatterns(
+                        "/auth/login",
+                        "/auth/register",
+                        "/auth/send-code",
+                        "/auth/reset-pwd",
+                        "/api/messages/**",
+                        "/api/ip-documents/search",
+                        "/api/ManagerShow/coreStats",
+                        "/api/ManagerShow/yearList",
+                        "/api/ManagerShow/annualReport",
+                        "/api/UserShow/userStats",
+                        "/api/UserShow/userApplyList",
+                        "/api/UserShow/userRenewList",
+                        "/api/UserShow/pendingPatents",
+                        "/api/ip/detail/**"
+                );
     }
 }

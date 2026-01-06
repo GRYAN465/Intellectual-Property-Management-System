@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.GJSMZ.patent.mapper.MessageQueryMapper">
+
+    <!-- MessageVO 映射：payload JSON -> Map -->
+    <resultMap id="MessageVOMap" type="com.GJSMZ.patent.dto.MessageVO">
+        <id     column="message_id"  property="messageId"/>
+        <result column="biz_type"    property="bizType"/>
+        <result column="biz_id"      property="bizId"/>
+        <result column="event_type"  property="eventType"/>
+        <result column="title"       property="title"/>
+        <result column="content"     property="content"/>
+        <result column="deep_link"   property="deepLink"/>
+        <result column="create_time" property="createTime"/>
+        <result column="read_status" property="readStatus"/>
+        <result column="handle_status" property="handleStatus"/>
+
+        <!-- JSON 字段 -->
+        <result column="payload"
+                property="payload"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+    </resultMap>
+
+    <!-- 分页列表（MyBatis-Plus 分页插件会自动加 limit，并自动生成 count） -->
+    <select id="pageInbox" resultMap="MessageVOMap">
+        SELECT
+        m.message_id,
+        m.biz_type,
+        m.biz_id,
+        m.event_type,
+        m.title,
+        m.content,
+        m.deep_link,
+        m.payload,
+        m.create_time,
+        u.read_status,
+        u.handle_status
+        FROM sys_message_user u
+        JOIN sys_message m ON m.message_id = u.message_id
+        <where>
+            u.receiver_id = #{q.receiverId}
+            AND u.is_deleted = 0
+
+            <if test="q.eventType != null and q.eventType != ''">
+                AND m.event_type = #{q.eventType}
+            </if>
+
+            <if test="q.tab != null and q.tab == 'unread'">
+                AND u.read_status = 0
+            </if>
+
+            <if test="q.tab != null and q.tab == 'todo'">
+                AND u.handle_status = 0
+                AND m.event_type IN ('LEADER_TODO','ADMIN_TODO','FEE_CONFIRM')
+            </if>
+
+            <if test="q.keyword != null and q.keyword != ''">
+                AND CONCAT(m.title, ' ', IFNULL(m.content,'')) LIKE CONCAT('%', #{q.keyword}, '%')
+            </if>
+        </where>
+        ORDER BY m.message_id DESC
+    </select>
+
+    <!-- 统计汇总 -->
+    <select id="summary" resultType="com.GJSMZ.patent.dto.MessageSummaryDTO">
+        SELECT
+            SUM(CASE WHEN u.read_status = 0 THEN 1 ELSE 0 END) AS unreadTotal,
+            SUM(CASE WHEN m.event_type = 'LEADER_TODO' AND u.handle_status = 0 THEN 1 ELSE 0 END) AS leaderTodo,
+            SUM(CASE WHEN m.event_type = 'ADMIN_TODO'  AND u.handle_status = 0 THEN 1 ELSE 0 END) AS adminTodo,
+            SUM(CASE WHEN m.event_type LIKE '%REJECTED%' THEN 1 ELSE 0 END) AS rejected,
+            SUM(CASE WHEN m.event_type = 'FEE_CONFIRM' AND u.handle_status = 0 THEN 1 ELSE 0 END) AS feeConfirm,
+            SUM(CASE WHEN m.event_type = 'FEE_PAID' THEN 1 ELSE 0 END) AS feePaid,
+            SUM(CASE WHEN m.event_type = 'APP_SUBMIT_SUCCESS' THEN 1 ELSE 0 END) AS submitted
+        FROM sys_message_user u
+                 JOIN sys_message m ON m.message_id = u.message_id
+        WHERE u.receiver_id = #{receiverId}
+          AND u.is_deleted = 0
+    </select>
+
+</mapper>

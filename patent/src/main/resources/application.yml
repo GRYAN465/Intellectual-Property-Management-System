@@ -59,3 +59,4 @@ ip-renew:
   zone-id: Asia/Shanghai
   # 默认每天凌晨 1 点执行（可按需调整）
   cron: "0 0 1 * * *"
+
