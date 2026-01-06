@@ -60,6 +60,12 @@ public class IpDocumentController {
     @Autowired
     private SysUserMapper sysUserMapper;
 
+    /**
+     * 搜索功能
+     * @param keyword 专利关键词
+     * @param code 专利码
+     * @return Resp.success(result)
+     */
     @GetMapping("/search")
     public Resp<Map<String,Object>> search(@RequestParam(value = "keyword", required = false) String keyword,
                                    @RequestParam(value = "code", required = false) String code) {
@@ -186,6 +192,11 @@ public class IpDocumentController {
         return Resp.success(result);
     }
 
+    /**
+     * 下载功能
+     * @param docId 文档id
+     * @return 下载链接
+     */
     @GetMapping("/download/{docId}")
     public ResponseEntity<Resource> download(@PathVariable Integer docId) {
         IpDocument doc = ipDocumentMapper.selectById(docId);
