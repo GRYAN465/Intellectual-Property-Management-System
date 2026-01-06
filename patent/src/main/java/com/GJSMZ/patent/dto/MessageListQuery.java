@@ -16,7 +16,7 @@ public class MessageListQuery {
     /** 每页条数 */
     private Long pageSize = 10L;
 
-    /** Tab: all / unread / todo */
+    /** Tab: all / unread */
     private String tab = "all";
 
     /** 事件类型筛选（可选） */
