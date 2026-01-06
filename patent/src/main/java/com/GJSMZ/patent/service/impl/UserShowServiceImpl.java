@@ -1,9 +1,6 @@
 package com.GJSMZ.patent.service.impl;
 
-import com.GJSMZ.patent.dto.GeRenShDTO;
-import com.GJSMZ.patent.dto.GeRenXuDTO;
-import com.GJSMZ.patent.dto.UserStatsDTO;
-import com.GJSMZ.patent.dto.Resp;
+import com.GJSMZ.patent.dto.*;
 import com.GJSMZ.patent.entity.DeptUserRelation;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.IpRenewRecord;
@@ -14,6 +11,8 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import com.GJSMZ.patent.entity.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -59,6 +58,9 @@ public class UserShowServiceImpl implements UserShowService {
         int teamApplyCount = calculateTeamApplyCount(userId);
         dto.setTeamApplyCount(teamApplyCount);
 
+        // 4. 判断是否为管理员（查询sys_dept的leader_id是否匹配userId）
+        Integer isAdmin = calculateIsAdmin(userId);
+        dto.setIsAdmin(isAdmin);
         return Resp.success(dto);
     }
     /**
@@ -121,6 +123,30 @@ public class UserShowServiceImpl implements UserShowService {
         QueryWrapper<IpApplicationSubmit> applyWrapper = new QueryWrapper<>();
         applyWrapper.in("apply_dept_id", deptIdList);
         return Math.toIntExact(ipApplicationSubmitMapper.selectCount(applyWrapper));
+    }
+    /**
+     * 新增工具方法：判断用户是否为管理员
+     * 逻辑：查询sys_dept表所有leader_id字段，是否存在与userId一致的记录
+     * @param userId 目标用户ID
+     * @return 1=是管理员（存在匹配的leader_id），0=不是管理员（无匹配记录）
+     */
+    private Integer calculateIsAdmin(Integer userId) {
+        // 空值安全处理，userId为null直接返回0（非管理员）
+        if (userId == null) {
+            return 0;
+        }
+
+        // 构建查询条件：查询sys_dept表中leader_id = userId的记录
+        QueryWrapper<SysDept> wrapper = new QueryWrapper<>();
+        wrapper.eq("leader_id", userId)
+                .select("dept_id");
+        // 仅查询id字段，减少数据查询量，提升性能
+
+        // 统计匹配记录数（存在任意一条即视为管理员）
+        long matchCount = sysDeptMapper.selectCount(wrapper);
+
+        // 存在匹配记录返回1（管理员），无匹配返回0（非管理员）
+        return matchCount > 0 ? 1 : 0;
     }
 
 
@@ -265,7 +291,6 @@ public class UserShowServiceImpl implements UserShowService {
 
         return Resp.success(dto);
     }
-
     /**
      * 查询个人所有续费相关记录，封装为RenewItem列表
      * @param userId 目标用户ID
@@ -342,7 +367,6 @@ public class UserShowServiceImpl implements UserShowService {
 
         return renewItemList;
     }
-
     /**
      * 计算续费截止日期
      * @param applicationId 申请ID（关联ip_renew_record的ip_id）
@@ -377,7 +401,6 @@ public class UserShowServiceImpl implements UserShowService {
         // 其他未知状态，返回“无”
         return "错误";
     }
-
     /**
      * 统计待续费数量（renewStatus=2）
      * @param renewItemList 个人续费项列表
@@ -398,7 +421,6 @@ public class UserShowServiceImpl implements UserShowService {
 
         return pendingCount;
     }
-
     /**
      * 统计撤销数量（renewStatus=3）
      * @param renewItemList 个人续费项列表
@@ -418,5 +440,83 @@ public class UserShowServiceImpl implements UserShowService {
         }
 
         return cancelledCount;
+    }
+
+    @Override
+    public Resp<List<CoreStatsDTO.PendingPatentDTO>>getPendingPatents(Integer userId) {
+        // 1. 构建返回结果
+        List<CoreStatsDTO.PendingPatentDTO> pendingList = new ArrayList<>();
+
+        // 2. 空值安全处理：userId为null直接返回空结果
+        if (userId == null) {
+            return Resp.success(pendingList);
+        }
+
+        // 3. 查询该管理员（userId）管理的所有部门ID（复用calculateIsAdmin的查询逻辑）
+        List<Object> manageDeptIdList = getManageDeptIdList(userId);
+        // 无管理部门，返回空列表
+        if (manageDeptIdList == null || manageDeptIdList.isEmpty()) {
+            return Resp.success(pendingList);
+        }
+
+        // 4. 筛选ip_application_submit表中：apply_dept_id在管理部门列表中 且 current_step=2的记录
+        QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
+        submitWrapper.in("apply_dept_id", manageDeptIdList)
+                .eq("current_step", 2);
+        List<IpApplicationSubmit> submitList = ipApplicationSubmitMapper.selectList(submitWrapper);
+
+        // 5. 遍历封装PendingPatentDTO
+        for (IpApplicationSubmit submit : submitList) {
+            CoreStatsDTO.PendingPatentDTO pendingDTO = new CoreStatsDTO.PendingPatentDTO();
+
+            // 5.1 产权ID（application_id 转为Integer）
+            if (submit.getApplicationId() != null) {
+                pendingDTO.setId(submit.getApplicationId().intValue());
+            } else {
+                pendingDTO.setId(0);
+            }
+
+            // 5.2 专利名称（取自ip_application_submit的ip_name）
+            pendingDTO.setPatentName(submit.getIpName() == null ? "未知名称" : submit.getIpName());
+
+            // 5.3 申请人姓名（关联sys_user表，根据applicant_id查询realName）
+            Long applicantId = submit.getApplicantId();
+            String applicantName = "未知员工";
+            if (applicantId != null) {
+                SysUser user = sysUserMapper.selectById(applicantId);
+                if (user != null && user.getRealName() != null) {
+                    applicantName = user.getRealName();
+                }
+            }
+            pendingDTO.setApplicant(applicantName);
+
+            // 5.4 申请时间（格式化为yyyy-MM-dd，处理空值）
+            LocalDateTime applyTime = submit.getApplyTime();
+            String applyTimeStr = applyTime != null
+                    ? applyTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                    : "未知时间";
+            pendingDTO.setApplyTime(applyTimeStr);
+
+            // 5.5 状态固定为“待审核”
+            pendingDTO.setStatus("待审核");
+
+            // 5.6 添加到列表
+            pendingList.add(pendingDTO);
+        }
+
+        // 7. 返回成功响应
+        return Resp.success(pendingList);
+    }
+    /**
+     * 工具方法：查询用户（管理员）管理的所有部门ID
+     * 逻辑：查询sys_dept表中leader_id = userId的所有dept_id
+     * @param userId 管理员用户ID
+     * @return 管理部门ID列表
+     */
+    private List<Object> getManageDeptIdList(Integer userId) {
+        QueryWrapper<SysDept> wrapper = new QueryWrapper<>();
+        wrapper.eq("leader_id", userId)
+                .select("dept_id"); // 仅查询dept_id，提升查询性能
+        return sysDeptMapper.selectObjs(wrapper);
     }
 }

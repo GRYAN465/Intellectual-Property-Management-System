@@ -2,6 +2,8 @@ package com.GJSMZ.patent.service;
 
 import com.GJSMZ.patent.dto.*;
 
+import java.util.List;
+
 
 /**
  * @author wzt
@@ -15,4 +17,6 @@ public interface UserShowService {
 
     // 获取续费信息
     Resp<GeRenXuDTO> getGeRenXu(Integer userId);
+
+    Resp<List<CoreStatsDTO.PendingPatentDTO>>getPendingPatents(Integer userId);
 }

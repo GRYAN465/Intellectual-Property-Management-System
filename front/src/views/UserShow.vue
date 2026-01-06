@@ -169,6 +169,33 @@
           </div>
         </el-card>
       </div>
+
+      <!-- 新增：待审批产权表格（仅管理员可见） -->
+      <div v-if=" personalStats.isAdmin===1" class="dashboard-section dashboard-section-pending">
+        <el-card shadow="hover" class="dashboard-card dashboard-card-wide">
+          <div class="dashboard-card-title-wrapper">
+            <span class="dashboard-card-title">待审批产权</span>
+          </div>
+          <div class="pending-table-container">
+            <el-table
+                :data="pendingPatentsList"
+                border
+                size="small"
+                style="width: 100%;"
+                :cell-style="{ padding: '8px 10px' }"
+                :header-cell-style="{ position: 'sticky', top: 0, background: '#fff' }"
+            >
+              <el-table-column prop="patentName" label="专利名称" width="200" />
+              <el-table-column prop="applicant" label="申请人"  />
+              <el-table-column prop="applyTime" label="申请时间"  />
+              <el-table-column prop="status" label="状态" />
+            </el-table>
+          </div>
+          <div style="text-align: right; margin-top: 10px;">
+            <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
+          </div>
+        </el-card>
+      </div>
     </div>
   </DashboardLayout>
 </template>
@@ -188,7 +215,8 @@ const userId = userStore.userInfo.userId;
 const personalStats = ref({
   personalApplyCount: 100,
   teamApplyCount: 100,
-  personalRenewAmount: 1250
+  personalRenewAmount: 1250,
+  isAdmin:0
 });
 
 // 2. 个人申请产权列表 + 消息统计
@@ -247,6 +275,14 @@ const pendingRenewList = ref({
   cancelledCount: 1
 });
 
+const pendingPatentsList = ref([
+  {
+    patentName: "一种智能终端数据加密方法",
+    applicant: "张三",
+    applyTime: "2025-11-20",
+    status: "待审核"
+  }
+]);
 // ========== 工具方法 ==========
 
 /**
@@ -290,7 +326,6 @@ const getRenewStatusText = (status) => {
     default: return "未知状态";
   }
 };
-
 /**
  * 续费状态标签样式（适配数字1）
  */
@@ -324,6 +359,10 @@ const goToRenew = () => {
   console.log("前往续费页面");
 };
 
+
+const goToPend = () => {
+  console.log("qqqq");
+};
 // ========== 数据请求方法 ==========
 /**
  * 加载顶部核心统计数据
@@ -332,6 +371,9 @@ const loadPersonalStats = async () => {
   try {
     const { data } = await request.get('api/UserShow/userStats',{params:{userId}});
     personalStats.value = data;
+    if (data.isAdmin.value===1) {
+      await loadPendingPatents();
+    }
   } catch (error) {
     console.error('加载核心统计数据失败：', error);
   }
@@ -360,6 +402,19 @@ const loadPendingRenewList = async () => {
     console.error('加载待续费产权列表失败：', error);
   }
 };
+/**
+ * 加载待审批产权列表
+ */
+const loadPendingPatents = async () => {
+  try {
+    const { data } = await request.get('api/UserShow/pendingPatents', {
+      params: { userId }
+    });
+    pendingPatentsList.value = data;
+  } catch (error) {
+    console.error('加载待审批产权列表失败：', error);
+  }
+};
 
 // ========== 生命周期钩子 ==========
 onMounted(async () => {
@@ -367,7 +422,8 @@ onMounted(async () => {
     await Promise.all([
       loadPersonalStats(),
       loadPersonalApplyList(),
-      loadPendingRenewList()
+      loadPendingRenewList(),
+      loadPendingPatents()
     ]);
   } catch (error) {
     console.error('页面初始化数据加载失败：', error);
@@ -501,10 +557,6 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.notification-badge {
-  transform: scale(0.8);
-}
-
 .notification-title span {
   font-weight: 700;
   color: inherit;
@@ -562,41 +614,6 @@ onMounted(async () => {
   background: #a8a8a8;
 }
 
-.ip-dashboard {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  min-height: 100vh;
-  background: #f5f7fa;
-  color: #1f2937;
-}
-
-/* 左侧侧边导航栏样式 */
-.sidebar {
-  background: #171c26;
-  color: #e5e7eb;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-mark {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: 1px;
-}
 
 .logo-text p {
   font-size: 15px;
@@ -609,123 +626,6 @@ onMounted(async () => {
   display: block;
 }
 
-.nav-section {
-  font-size: 12px;
-  color: #6b7280;
-  letter-spacing: 1px;
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #d1d5db;
-  text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
-  cursor: pointer;
-}
-
-.nav-item:hover {
-  background: #232b3a;
-}
-
-.nav-item.active {
-  background: #1f8ff4;
-  color: #fff;
-}
-
-.icon {
-  width: 20px;
-  text-align: center;
-}
-
-/* 主内容区容器样式 */
-.main {
-  display: flex;
-  flex-direction: column;
-  padding: 20px 26px;
-  gap: 18px;
-}
-
-/* 顶部栏样式 */
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.topbar-left {
-  flex: 1;
-}
-
-.crumb {
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 4px;
-}
-
-.page-title {
-  font-size: 22px;
-  font-weight: 700;
-  margin: 0;
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.icon-btn {
-  width: 38px;
-  height: 38px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-
-.user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #fff;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-}
-
-.user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #1f8ff4, #56d2ff);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-}
-
-/* 响应式适配：小屏幕隐藏侧边栏 */
-@media (max-width: 1200px) {
-  .ip-dashboard {
-    grid-template-columns: 1fr;
-  }
-
-  .sidebar {
-    display: none;
-  }
-}
 
 /* 响应式适配表格滚动容器 */
 @media (max-width: 768px) {

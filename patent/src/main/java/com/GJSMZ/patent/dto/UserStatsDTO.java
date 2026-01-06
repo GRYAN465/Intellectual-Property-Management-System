@@ -16,4 +16,6 @@ public class UserStatsDTO {
     private Integer teamApplyCount;
     // 个人续费金额
     private BigDecimal personalRenewAmount;
+
+    private Integer isAdmin;
 }

@@ -19,6 +19,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns("/auth/login", "/auth/register", "/auth/send-code", "/auth/reset-pwd", "/api/ip-documents/search"
                 ,"/api/ManagerShow/coreStats","/api/ManagerShow/yearList","/api/ManagerShow/annualReport","/api/UserShow/userStats", "/api/UserShow/userApplyList"
-                ,"/api/UserShow/userRenewList");
+                ,"/api/UserShow/userRenewList","/api/UserShow/pendingPatents");
     }
 }
