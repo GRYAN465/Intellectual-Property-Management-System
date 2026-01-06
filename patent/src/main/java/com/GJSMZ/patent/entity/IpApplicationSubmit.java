@@ -34,10 +34,10 @@ public class IpApplicationSubmit implements Serializable {
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime applyTime;
 
-    /** 审批状态：0-待审核，1-已提交 */
+    /** 审批状态：0-待审核，1-通过 2-驳回 */
     private Integer approvalStatus;
 
-    /** 当前步骤：1-申请，2-组长审批，3-管理员审批 */
+    /* 当前步骤：0-草稿 1-申请，2-组长审批，3-管理员审批，4-已入库 5-驳回*/
     private Integer currentStep;
 
     /** 创建时间 */
