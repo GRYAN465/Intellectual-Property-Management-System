@@ -96,7 +96,7 @@ const handleLogin = async () => {
     // 保存登录状态
     userStore.loginSuccess(token, userInfo)
     ElMessage.success('登录成功！')
-    router.push('/Personal')
+    router.push('/auth')
   } catch (err) {
     // 完善异常处理
     console.error('登录异常：', err)

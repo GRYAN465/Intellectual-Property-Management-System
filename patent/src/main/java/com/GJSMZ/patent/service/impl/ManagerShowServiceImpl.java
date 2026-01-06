@@ -42,16 +42,19 @@ public class ManagerShowServiceImpl implements ManagerShowService {
     @Override
     public Resp<CoreStatsDTO> getCoreStats() {
         CoreStatsDTO dto = new CoreStatsDTO();
-
+        int totalIpCount;
         // 1. 计算TotalIpCount：三张知识产权表数据总和
         long patentCount = ipPatentMapper.selectCount(null);
         long trademarkCount = ipTrademarkMapper.selectCount(null);
         long copyrightCount = ipCopyrightMapper.selectCount(null);
-        dto.setTotalIpCount((int) (patentCount + trademarkCount + copyrightCount));
+        totalIpCount=(int) (patentCount + trademarkCount + copyrightCount);
+        dto.setTotalIpCount(totalIpCount);
 
         // 2. 计算ActiveUserCount：系统用户总数
-        long activeUserCount = sysUserMapper.selectCount(null);
-        dto.setActiveUserCount((int) activeUserCount);
+        int activeUserCount;
+        long active = sysUserMapper.selectCount(null);
+        activeUserCount=(int) active;
+        dto.setActiveUserCount( activeUserCount);
 
         // 3. 计算TotalMaintainCost：续费总金额 + 申请费/登记费总和
         BigDecimal totalMaintainCost = calculateTotalMaintainCost();
@@ -834,9 +837,22 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * @return 字段总和（默认返回BigDecimal.ZERO）
      */
     private <T> BigDecimal sumField(BaseMapper<T> mapper, Class<T> entityClass, String fieldName) {
+        // 1. 构建求和查询条件
         QueryWrapper<T> wrapper = new QueryWrapper<>();
         wrapper.select("SUM(" + fieldName + ") as total");
-        Object sumObj = mapper.selectObjs(wrapper).stream().findFirst().orElse(BigDecimal.ZERO);
+        // 2. 执行查询并获取结果列表（关键：先判断列表是否为null/空）
+        List<Object> resultList = mapper.selectObjs(wrapper);
+        // 3. 无数据时直接返回 BigDecimal.ZERO（对应数字0）
+        if (resultList == null || resultList.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        // 4. 取第一个结果（SUM函数只会返回一条结果）
+        Object sumObj = resultList.get(0);
+        // 5. 结果为null 或 非BigDecimal类型，都返回0
+        if (sumObj == null) {
+            return BigDecimal.ZERO;
+        }
+        // 6. 安全转换为BigDecimal，非BigDecimal类型也返回0
         return sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO;
     }
 }

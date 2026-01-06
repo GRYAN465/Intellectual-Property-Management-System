@@ -1,4 +1,3 @@
-```vue
 <template>
   <div class="ip-dashboard">
     <aside class="sidebar">
@@ -12,60 +11,72 @@
 
       <div class="nav-section">主导航</div>
       <nav class="nav-list">
-        <router-link to="/" class="nav-item" active-class="active">
-          <span class="icon">🏠</span>仪表盘
+        <!-- 动态仪表盘 -->
+        <router-link
+            :to="userStore.userInfo.role === 'admin' ? '/manager' : '/userShow'"
+            class="nav-item"
+            active-class="active"
+        >
+          <span class="icon">🏠</span>{{ userStore.userInfo.role === 'admin' ? '管理员仪表盘' : '个人仪表盘' }}
         </router-link>
 
-        <router-link to="/manager" class="nav-item" active-class="active">
+        <!-- 管理员可见：专利处理页 -->
+        <router-link v-if="isAdmin" to="/manager" class="nav-item" active-class="active">
           <span class="icon">📄</span>专利处理页
         </router-link>
 
-        <!-- 一级菜单：知识产权申请页 -->
-        <div class="nav-group" :class="{ open: isApplyOpen }">
-          <div class="nav-item nav-item-parent" :class="{ active: isApplyActive }" @click="toggleApply">
-            <span class="icon">📝</span>
-            <span class="nav-text">知识产权申请页</span>
-            <span class="chev">{{ isApplyOpen ? '▾' : '▸' }}</span>
+        <!-- 普通用户可见区域：申请页+续费+续费记录 -->
+        <template v-if="!isAdmin">
+          <!-- 一级菜单：知识产权申请页 -->
+          <div class="nav-group" :class="{ open: isApplyOpen }">
+            <div class="nav-item nav-item-parent" :class="{ active: isApplyActive }" @click="toggleApply">
+              <span class="icon">📝</span>
+              <span class="nav-text">知识产权申请页</span>
+              <span class="chev">{{ isApplyOpen ? '▾' : '▸' }}</span>
+            </div>
+            <!-- 二级菜单 -->
+            <div class="nav-sublist">
+              <router-link to="/PatentApplication" class="nav-subitem" active-class="active">
+                <span class="dot"></span>专利申请
+              </router-link>
+              <router-link to="/TrademarkApplication" class="nav-subitem" active-class="active">
+                <span class="dot"></span>商标申请
+              </router-link>
+              <router-link to="/CopyrightApplication" class="nav-subitem" active-class="active">
+                <span class="dot"></span>著作权申请
+              </router-link>
+            </div>
           </div>
+          <!-- 知识产权续费 -->
+          <router-link to="/ipRenew" class="nav-item" active-class="active">
+            <span class="icon">🔁</span>知识产权续费
+          </router-link>
+        </template>
 
-          <!-- 二级菜单 -->
-          <div class="nav-sublist">
-            <router-link to="/PatentApplication" class="nav-subitem" active-class="active">
-              <span class="dot"></span>专利申请
-            </router-link>
-            <router-link to="/TrademarkApplication" class="nav-subitem" active-class="active">
-              <span class="dot"></span>商标申请
-            </router-link>
-            <router-link to="/CopyrightApplication" class="nav-subitem" active-class="active">
-              <span class="dot"></span>著作权申请
-            </router-link>
-          </div>
-        </div>
-
-        <router-link to="/ipRenew" class="nav-item" active-class="active">
-          <span class="icon">🔁</span>知识产权续费
-        </router-link>
+        <!-- 续费记录 -->
         <router-link to="/ipRenewRecord" class="nav-item" active-class="active">
           <span class="icon">📜</span>续费记录
         </router-link>
+        <!-- 所有角色可见：搜索页 -->
         <router-link to="/search" class="nav-item" active-class="active">
           <span class="icon">🔍</span>搜索页
         </router-link>
-        <router-link to="/userShow" class="nav-item" active-class="active">
-          <span class="icon">📒</span>撤销记录页
-        </router-link>
+
+        <!-- 所有角色可见：消息中心 -->
         <router-link to="/message" class="nav-item" active-class="active">
           <span class="icon">🔔</span>消息中心
         </router-link>
-        <a class="nav-item" href="javascript:"><span class="icon">➕</span>更多</a>
       </nav>
 
-      <div class="nav-section">个人中心</div>
-      <nav class="nav-list">
-        <router-link to="/personal" class="nav-item" active-class="active">
-          <span class="icon">👤</span>个人中心
-        </router-link>
-      </nav>
+      <!-- 普通用户可见：个人中心导航组 -->
+      <template v-if="!isAdmin">
+        <div class="nav-section">个人中心</div>
+        <nav class="nav-list">
+          <router-link to="/personal" class="nav-item" active-class="active">
+            <span class="icon">👤</span>个人中心
+          </router-link>
+        </nav>
+      </template>
     </aside>
 
     <main class="main">
@@ -81,9 +92,14 @@
           <button class="icon-btn" aria-label="notification">
             <span>🔔</span>
           </button>
-          <div class="user">
+          <!-- 改造用户区域：新增退出登录下拉菜单 -->
+          <div class="user" @click="toggleLogoutMenu">
             <div class="user-avatar">U</div>
-            <div class="user-name">User</div>
+            <div class="user-name">{{ userStore.userInfo.name || 'User' }}</div>
+            <!-- 退出登录菜单（默认隐藏） -->
+            <div class="logout-menu" v-show="showLogoutMenu">
+              <button class="logout-btn" @click.stop="handleLogout">退出登录</button>
+            </div>
           </div>
         </div>
       </header>
@@ -96,8 +112,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import {computed, ref, watch} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useUserStore} from '@/store/userStore' // 引入用户仓库
 
 defineProps({
   pageTitle: {
@@ -107,6 +124,11 @@ defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore() // 实例化用户仓库
+
+// 核心：管理员判断计算属性
+const isAdmin = computed(() => userStore.userInfo.role === 'admin')
 
 // 二级路由集合：用于自动高亮父级、自动展开
 const applyRoutes = ['/PatentApplication', '/TrademarkApplication', '/CopyrightApplication']
@@ -116,17 +138,46 @@ const isApplyActive = computed(() => applyRoutes.includes(route.path))
 // 展开状态：若当前在申请相关页面，自动保持展开
 const isApplyOpen = ref(false)
 
+// 控制退出登录菜单显隐
+const showLogoutMenu = ref(false)
+
+// 仅普通用户时监听申请页路由展开
 watch(
     () => route.path,
     (p) => {
-      if (applyRoutes.includes(p)) isApplyOpen.value = true
+      if (!isAdmin.value && applyRoutes.includes(p)) isApplyOpen.value = true
     },
-    { immediate: true }
+    {immediate: true}
 )
 
 const toggleApply = () => {
   isApplyOpen.value = !isApplyOpen.value
 }
+
+// 切换退出登录菜单显示/隐藏
+const toggleLogoutMenu = () => {
+  showLogoutMenu.value = !showLogoutMenu.value
+}
+
+// 退出登录逻辑
+const handleLogout = () => {
+  try {
+    userStore.logout() // 调用仓库的退出方法
+    router.push('/auth?type=login') // 跳转到登录页
+    alert('退出登录成功！') // 提示用户
+    showLogoutMenu.value = false // 关闭下拉菜单
+  } catch (error) {
+    console.error('退出登录失败：', error)
+    alert('退出登录失败，请重试！')
+  }
+}
+
+// 监听角色变化，防止管理员进入普通用户页面
+watch(isAdmin, () => {
+  if (isAdmin.value && applyRoutes.includes(route.path)) {
+    router.push('/manager')
+  }
+})
 </script>
 
 <style lang="less" scoped>
@@ -326,6 +377,8 @@ const toggleApply = () => {
   padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid #e5e7eb;
+  cursor: pointer;
+  position: relative; /* 为下拉菜单定位 */
 }
 
 .user-avatar {
@@ -337,6 +390,38 @@ const toggleApply = () => {
   display: grid;
   place-items: center;
   font-weight: 700;
+}
+
+/* 新增：退出登录菜单样式 */
+.logout-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  width: 120px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+  border: 1px solid #e5e7eb;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  color: #1f2937;
+  border-radius: 8px;
+  margin: 2px;
+  box-sizing: border-box;
+}
+
+.logout-btn:hover {
+  background: #f5f7fa;
 }
 
 .content {
@@ -371,4 +456,3 @@ const toggleApply = () => {
   }
 }
 </style>
-```
