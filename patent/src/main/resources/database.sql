@@ -85,7 +85,6 @@ CREATE TABLE `ip_application_submit` (
                                          `applicant_id`   BIGINT       NOT NULL COMMENT '申请人ID（sys_user.user_id）',
                                          `apply_dept_id`  BIGINT       NOT NULL COMMENT '申请部门ID（sys_dept.dept_id）',
                                          `apply_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
-                                         `approval_status` TINYINT     NOT NULL DEFAULT 0 COMMENT '审批状态：0-待审核，1-通过 2-驳回',
                                          `current_step`   TINYINT      NOT NULL DEFAULT 1 COMMENT '当前步骤：0-草稿 1-申请，2-组长审批，3-管理员审批，4-已入库 5-驳回 ',
                                          `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                          `update_time`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

@@ -151,7 +151,8 @@
         </div>
 
         <!-- 审批操作卡片 -->
-        <div v-if="showApprovalActions" class="action-card">
+<!--        v-if="showApprovalActions"-->
+        <div  class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
             <span class="card-subtitle">请填写审批意见</span>
@@ -186,8 +187,9 @@
                 >
                   驳回申请
                 </el-button>
+<!--                v-if="showApproveButton"-->
                 <el-button
-                    v-if="showApproveButton"
+
                     type="success"
                     class="approve-btn"
                     @click="handleApprove"
@@ -289,7 +291,7 @@ import {
   ChatLineRound
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
-
+import { approveApplication} from '@/api/approveApi'
 const route = useRoute()
 const router = useRouter()
 
@@ -575,35 +577,37 @@ const handleApprove = async () => {
 
     try {
       // 调用后端API提交审批
-      // await approveApplication(applicationId.value, {
-      //   comment: approvalForm.comment,
-      //   step: currentStep.value
-      // })
-
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
-      // 更新本地状态
-      const current = approvalSteps.value.find(step => step.step === currentStep.value)
-      if (current) {
-        current.status = 'completed'
-        current.time = new Date().toLocaleString('zh-CN')
-        current.approver = '当前用户' // 从登录信息获取
-        current.comment = approvalForm.comment
-
-        // 如果当前是组长审批，自动进入下一步
-        if (current.step === 2) {
-          const nextStep = approvalSteps.value.find(step => step.step === 3)
-          if (nextStep) {
-            nextStep.status = 'pending'
-            nextStep.description = '待管理员审批'
-          }
-        }
+      const params = {
+        applicationId: 1,
+        comment: approvalForm.comment,
+        approvalAction: 1
+      }
+      await approveApplication(params)
+      //
+      // await new Promise(resolve => setTimeout(resolve, 1000))
+      //
+      // // 更新本地状态
+      // const current = approvalSteps.value.find(step => step.step === currentStep.value)
+      // if (current) {
+      //   current.status = 'completed'
+      //   current.time = new Date().toLocaleString('zh-CN')
+      //   current.approver = '当前用户' // 从登录信息获取
+      //   current.comment = approvalForm.comment
+      //
+      //   // 如果当前是组长审批，自动进入下一步
+      //   if (current.step === 2) {
+      //     const nextStep = approvalSteps.value.find(step => step.step === 3)
+      //     if (nextStep) {
+      //       nextStep.status = 'pending'
+      //       nextStep.description = '待管理员审批'
+      //     }
+      //   }
 
         // 清空表单
         approvalForm.comment = ''
 
         ElMessage.success('审批通过成功')
-      }
+
 
     } finally {
       loadingInstance.close()

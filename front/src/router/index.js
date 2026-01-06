@@ -12,6 +12,7 @@ import IpRenewRecordPage from "@/views/IpRenewRecordPage.vue";
 import TrademarkApplication from "@/views/TrademarkApplication.vue";
 import Message from '@/views/Message.vue';
 import IpDetailPage from '../views/IpDetailPage.vue'
+import ApprovalProcess from "@/views/ApprovalProcess.vue";
 
 const routes = [
   {
@@ -54,6 +55,12 @@ const routes = [
     path: '/CopyrightApplication',
     name: 'CopyrightApplication',
     component: CopyrightApplication,
+    meta: { requiresAuth: true } // 需要登录才能访问
+  },
+  {
+    path: '/ApprovalProcess',
+    name: 'ApprovalProcess',
+    component: ApprovalProcess,
     meta: { requiresAuth: true } // 需要登录才能访问
   },
   {
