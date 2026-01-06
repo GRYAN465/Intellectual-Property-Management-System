@@ -69,6 +69,9 @@ public class PatentApplicationDTO {
     /** 申请费 */
     private BigDecimal applicationFee;
 
+    /*备注*/
+    private String remark;
+
     /** 年费金额 */
     @NotNull(message = "年费金额不能为空")
     private BigDecimal annualFeeAmount;

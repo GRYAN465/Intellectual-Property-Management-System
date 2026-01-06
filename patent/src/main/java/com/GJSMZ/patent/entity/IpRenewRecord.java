@@ -48,4 +48,7 @@ public class IpRenewRecord implements Serializable {
 
     /** 续费后下次到期日期 */
     private LocalDate validUntil;
+
+    /** 知识产权类型：1-专利 2-商标 */
+    private Integer ipType;
 }

@@ -2,11 +2,16 @@ package com.GJSMZ.patent.controller;
 
 import com.GJSMZ.patent.dto.IpRenewDTO;
 import com.GJSMZ.patent.dto.PageResultDTO;
+import com.GJSMZ.patent.dto.RenewAmountImportResultDTO;
 import com.GJSMZ.patent.entity.IpRenewItem;
 import com.GJSMZ.patent.entity.IpRenewRecord;
-import com.GJSMZ.patent.service.IpRenewService;
+import com.GJSMZ.patent.service.RenewAmountImportService;
+import com.GJSMZ.patent.service.SysUserService;
+import com.GJSMZ.patent.service.impl.IpRenewServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
@@ -19,7 +24,13 @@ import java.util.Map;
 public class IpRenewController {
 
     @Autowired
-    private IpRenewService ipRenewService;
+    private IpRenewServiceImpl ipRenewService;
+
+    @Autowired
+    private RenewAmountImportService renewAmountImportService;
+
+    @Autowired
+    private SysUserService sysUserService;
 
     /**
      * 1. 分页查询待续费知识产权（专利/商标）
@@ -27,11 +38,13 @@ public class IpRenewController {
      */
     @GetMapping("/pending")
     public Map<String, Object> getPendingRenewIp(
+            HttpServletRequest request,
             @RequestParam Integer pageNum,
             @RequestParam Integer pageSize,
             @RequestParam(required = false) String ipName,
             @RequestParam(required = false) String ipId
     ) {
+        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
         PageResultDTO<IpRenewItem> result = ipRenewService.getPendingRenewIp(pageNum, pageSize, ipName, ipId);
         Map<String, Object> res = new HashMap<>();
         res.put("code", 200);
@@ -44,7 +57,8 @@ public class IpRenewController {
      * 2. 执行续费操作
      */
     @PostMapping("/doRenew")
-    public Map<String, Object> doRenew(@Valid @RequestBody IpRenewDTO ipRenewDTO) {
+    public Map<String, Object> doRenew(HttpServletRequest request, @Valid @RequestBody IpRenewDTO ipRenewDTO) {
+        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
         Boolean success = ipRenewService.doRenew(ipRenewDTO);
         Map<String, Object> res = new HashMap<>();
         if (success) {
@@ -63,12 +77,14 @@ public class IpRenewController {
      */
     @GetMapping("/record")
     public Map<String, Object> getRenewRecordPage(
+            HttpServletRequest request,
             @RequestParam Integer pageNum,
             @RequestParam Integer pageSize,
             @RequestParam(required = false) String ipName,
             @RequestParam(required = false) String ipId,
             @RequestParam(required = false) String renewTime
     ) {
+        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
         PageResultDTO<IpRenewRecord> result = ipRenewService.getRenewRecordPage(pageNum, pageSize, ipName, ipId, renewTime);
         Map<String, Object> res = new HashMap<>();
         res.put("code", 200);
@@ -82,11 +98,13 @@ public class IpRenewController {
      */
     @GetMapping("/export")
     public void exportRenewRecord(
+            HttpServletRequest request,
             HttpServletResponse response,
             @RequestParam(required = false) String ipName,
             @RequestParam(required = false) String ipId,
             @RequestParam(required = false) String renewTime
     ) throws IOException {
+        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
         ipRenewService.exportRenewRecord(response, ipName, ipId, renewTime);
     }
 
@@ -100,6 +118,29 @@ public class IpRenewController {
         res.put("code", 200);
         res.put("msg", "查询成功");
         res.put("data", ipInfo);
+        return res;
+    }
+
+    /**
+     * 6. 管理员上传 Excel（格式同导出），导入“金额”列并回写到专利/商标表 annual_fee_amount。
+     */
+    @PostMapping("/import-amount")
+    public Map<String, Object> importRenewAmountExcel(HttpServletRequest request, @RequestParam("file") MultipartFile file) {
+        Long userId = (Long) request.getAttribute("userId");
+        var user = sysUserService.getById(userId);
+        boolean isAdmin = user != null && user.getRoleCode() != null && user.getRoleCode() == 1;
+        if (!isAdmin) {
+            Map<String, Object> res = new HashMap<>();
+            res.put("code", 403);
+            res.put("msg", "仅管理员可上传导入");
+            return res;
+        }
+
+        RenewAmountImportResultDTO result = renewAmountImportService.importRenewAmounts(file);
+        Map<String, Object> res = new HashMap<>();
+        res.put("code", 200);
+        res.put("msg", "导入完成");
+        res.put("data", result);
         return res;
     }
 }

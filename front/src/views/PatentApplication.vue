@@ -1,11 +1,12 @@
 <template>
+  <DashboardLayout pageTitle="专利申请页">
   <div class="patent-application-container">
-    <!-- 顶部标题区域 -->
-    <header class="application-header">
-      <div class="header-content">
-        <h1 class="title">专利登记申请报表</h1>
-      </div>
-    </header>
+<!--    &lt;!&ndash; 顶部标题区域 &ndash;&gt;-->
+<!--    <header class="application-header">-->
+<!--      <div class="header-content">-->
+<!--        <h1 class="title">专利登记申请报表</h1>-->
+<!--      </div>-->
+<!--    </header>-->
 
     <!-- 中间表单区域 -->
     <main class="application-form-area">
@@ -319,17 +320,17 @@
             <div class="form-row">
               <el-form-item
                   label="预览权限"
-                  prop="previewPermission"
+                  prop="previewStatus"
                   class="form-item"
               >
                 <el-select
-                    v-model="formData.previewPermission"
+                    v-model="formData.previewStatus"
                     placeholder="请选择权限"
                     clearable
                 >
-                  <el-option label="私密" value="private" />
-                  <el-option label="组内公开" value="group" />
-                  <el-option label="公开" value="public" />
+                  <el-option label="私密" value="1" />
+                  <el-option label="组内公开" value="2" />
+                  <el-option label="公开" value="3" />
                 </el-select>
               </el-form-item>
             </div>
@@ -382,6 +383,7 @@
       </div>
     </footer>
   </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
@@ -398,6 +400,7 @@ import {
   Close
 } from '@element-plus/icons-vue'
 import { submitForm} from '@/api/patentApi'
+import DashboardLayout from "@/components/DashboardLayout.vue";
 
 const router = useRouter()
 const formRef = ref()
@@ -408,24 +411,24 @@ const savingDraft = ref(false)
 const formData = reactive({
   // 必填字段
   ipName: '',               // 知识产权名称
-  applicationNumber: '',    // 申请号
   agencyState: '',          // 代理状态
-
+  patentType:'',
+  applyDeptId: '',             // 部门名称
+  applicantId: '',               // 用户ID
+  previewStatus: '1', // 预览权限
+  annualFeeAmount: '',      // 年费金额
+  expireDate: '',           // 有效期
   // 可选字段
+  applicationNumber: '',    // 申请号
   publicationNumber: '',    // 公开号
   publicationDate: '',      // 公开日期
   classificationCode: '',   // 分类号
   certificateNumber: '',    // 证书号
   countryRegion: 'CN',      // 默认中国
   legalStatus: '',          // 法律状态
-  annualFeeAmount: '',      // 年费金额
   applicationFee: '',       // 申请费
-  applyDeptId: '',             // 部门名称
-  applicantId: '',               // 用户ID
-  expireDate: '',           // 有效期
-  previewPermission: 'public', // 预览权限
-  remark: ''                // 备注
-  // patentFile: null
+  remark: '',                // 备注
+  patentFile: null
 })
 
 // 表单验证规则
@@ -433,6 +436,33 @@ const formRules = {
   ipName: [
     { required: true, message: '知识产权名称不能为空', trigger: 'blur' },
     { required: true, message: '知识产权名称不能为空', trigger: 'submit' }
+  ],
+  expireDate: [
+    { required: true, message: '请选择到期日期', trigger: 'blur' }
+  ],
+  applicantId: [
+    {
+      required: true, message: '请输入申请人ID', trigger: 'blur'}
+  ],
+  applyDeptId: [
+    {
+      required: true, message: '请输入申请部门ID', trigger: 'blur'}
+  ],
+  patentType: [
+    {
+      required: true, message: '请选择专利类型', trigger: 'blur'}
+  ],
+  agencyState: [
+    {
+      required: true, message: '请选择代理状态', trigger: 'blur'}
+  ],
+  previewStatus: [
+    {
+      required: true, message: '请选择预览状态', trigger: 'blur'}
+  ],
+  annualFeeAmount: [
+    {
+      required: true, message: '请输入年费金额', trigger: 'blur'}
   ],
 }
 
@@ -727,19 +757,12 @@ const handleBeforeUnload = (e) => {
           &:deep(.el-form-item__label) {
             font-weight: 600;
             color: #303133;
-
-            &::before {
-              content: '*';
-              color: #f56c6c;
-              margin-right: 4px;
-            }
           }
 
-          &:not([required]) {
-            &:deep(.el-form-item__label)::before {
-              content: '';
-              margin-right: 0;
-            }
+          &:deep(.el-form-item.is-required .el-form-item__label)::before {
+            content: '*';
+            color: #f56c6c;
+            margin-right: 4px;
           }
         }
 
@@ -927,7 +950,6 @@ const handleBeforeUnload = (e) => {
         .form-row {
           flex-direction: column;
           margin-bottom: 0;
-
           .form-item {
             flex: 0 0 100%;
             margin-right: 0;

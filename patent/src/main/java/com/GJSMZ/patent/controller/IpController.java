@@ -10,12 +10,10 @@ import com.GJSMZ.patent.service.SysUserService;
 import com.GJSMZ.patent.util.PageInfo;
 import com.GJSMZ.patent.util.Result;
 import com.GJSMZ.patent.dto.IpApplicationSubmitVO;
+import com.GJSMZ.patent.dto.IpDetailVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -35,6 +33,15 @@ public class IpController {
 
     @Autowired
     private SysDeptService sysDeptService;
+
+    /**
+     * 获取知识产权详情
+     */
+    @GetMapping("/detail/{id}")
+    public Result<IpDetailVO> getIpDetail(@PathVariable Long id) {
+        IpDetailVO vo = ipApplicationSubmitService.getIpDetail(id);
+        return Result.success(vo);
+    }
 
     /**
      * 分页查询知识产权列表

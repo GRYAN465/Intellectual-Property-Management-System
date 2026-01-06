@@ -1,77 +1,119 @@
 <template>
-  <div class="container">
-    <!-- 页面标题 -->
-    <el-page-header content="续费记录查询" />
+  <DashboardLayout pageTitle="续费记录查询">
+    <div class="page">
+      <!-- 页面标题（去掉 el-page-header 的 back 区域） -->
+      <div class="page-head">
+        <div class="page-head__title">续费记录查询</div>
+        <div class="page-head__sub">按名称 / ID / 续费日期筛选，并支持导出 Excel</div>
+      </div>
 
-    <!-- 搜索栏 -->
-    <el-form :inline="true" :model="searchForm" class="search-form" label-width="100px">
-      <el-form-item label="知识产权名称" class="search-item">
-        <el-input v-model="searchForm.ipName" placeholder="请输入名称模糊查询" clearable class="search-input" />
-      </el-form-item>
-      <el-form-item label="知识产权ID" class="search-item">
-        <el-input v-model="searchForm.ipId" placeholder="请输入ID精确查询" clearable class="search-input" />
-      </el-form-item>
-      <el-form-item label="续费日期" class="search-item">
-        <el-date-picker
-            v-model="searchForm.renewTime"
-            type="date"
-            value-format="YYYY-MM-DD"
-            format="YYYY-MM-DD"
-            placeholder="选择续费日期"
-            clearable
-            class="search-input"
+      <!-- 搜索栏 -->
+      <div class="card search-card">
+        <el-form :model="searchForm" class="search-form" label-width="100px">
+          <!-- 第一行：搜索条件 -->
+          <el-row :gutter="14" class="search-row">
+            <el-col :xs="24" :sm="24" :md="8" :lg="8" :xl="8">
+              <el-form-item label="知识产权名称" class="search-item">
+                <el-input v-model="searchForm.ipName" placeholder="请输入名称模糊查询" clearable class="search-input" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="24" :md="8" :lg="8" :xl="8">
+              <el-form-item label="知识产权ID" class="search-item">
+                <el-input v-model="searchForm.ipId" placeholder="请输入ID精确查询" clearable class="search-input" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="24" :md="8" :lg="8" :xl="8">
+              <el-form-item label="续费日期" class="search-item">
+                <el-date-picker
+                  v-model="searchForm.renewTime"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  format="YYYY-MM-DD"
+                  placeholder="选择续费日期"
+                  clearable
+                  class="search-input"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <!-- 第二行：按钮（左对齐到 label 文本起点） -->
+          <el-row :gutter="14" class="search-row">
+            <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
+              <el-form-item label-width="0" class="search-actions search-actions--label-left">
+                <el-button type="primary" icon="Search" @click="onSearch">查询</el-button>
+                <el-button icon="Refresh" @click="resetSearch">重置</el-button>
+                <el-button type="success" icon="Download" :loading="exportLoading" @click="exportRenewRecord">导出Excel</el-button>
+
+                <!-- 仅管理员：上传金额 Excel -->
+                <el-upload
+                  v-if="isAdmin"
+                  :show-file-list="false"
+                  :before-upload="beforeUpload"
+                  :http-request="onUpload"
+                  accept=".xlsx,.xls"
+                >
+                  <el-button type="warning" icon="Upload" :loading="importLoading">上传Excel</el-button>
+                </el-upload>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+      </div>
+
+      <!-- 续费记录列表 -->
+      <div class="card table-card">
+        <el-table :data="tableData" border stripe style="width: 100%" v-loading="listLoading">
+          <el-table-column prop="renewId" label="续费ID" align="center" width="100" />
+          <el-table-column prop="ipId" label="知识产权ID" align="center" width="140" />
+          <el-table-column prop="ipType" label="类型" align="center" width="100">
+            <template #default="scope">
+              {{ scope.row.ipType === 1 ? '专利' : (scope.row.ipType === 2 ? '商标' : '') }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="ipName" label="知识产权名称" align="center" />
+
+          <el-table-column label="续费年限（年）" align="center" width="140">
+            <template #default="scope">
+              {{ calcRenewYears(scope.row) }}
+            </template>
+          </el-table-column>
+
+          <el-table-column prop="renewTime" label="续费日期" align="center" width="180">
+            <template #default="scope">
+              {{ formatYmd(scope.row.renewTime) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="validUntil" label="续费后到期时间" align="center" width="180">
+            <template #default="scope">
+              {{ formatYmd(scope.row.validUntil) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="renewStatus" label="续费备注" align="center" />
+        </el-table>
+
+        <!-- 分页组件 -->
+        <el-pagination
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+          :current-page="pageNum"
+          :page-sizes="[10, 20, 50, 100]"
+          :page-size="pageSize"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          class="pager"
         />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="onSearch">查询</el-button>
-        <el-button icon="Refresh" @click="resetSearch">重置</el-button>
-        <el-button type="success" icon="Download" @click="exportRenewRecord">导出Excel</el-button>
-      </el-form-item>
-    </el-form>
-
-    <!-- 续费记录列表 -->
-    <el-table :data="tableData" border stripe style="width: 100%; margin-top: 10px" v-loading="listLoading">
-      <el-table-column prop="renewId" label="续费ID" align="center" width="100" />
-      <el-table-column prop="ipId" label="知识产权ID" align="center" width="140" />
-      <el-table-column prop="ipName" label="知识产权名称" align="center" />
-
-      <el-table-column label="续费年限（年）" align="center" width="140">
-        <template #default="scope">
-          {{ calcRenewYears(scope.row) }}
-        </template>
-      </el-table-column>
-
-      <el-table-column prop="renewTime" label="续费日期" align="center" width="180">
-        <template #default="scope">
-          {{ formatYmd(scope.row.renewTime) }}
-        </template>
-      </el-table-column>
-      <el-table-column prop="validUntil" label="续费后到期时间" align="center" width="180">
-        <template #default="scope">
-          {{ formatYmd(scope.row.validUntil) }}
-        </template>
-      </el-table-column>
-      <el-table-column prop="renewStatus" label="续费备注" align="center" />
-    </el-table>
-
-    <!-- 分页组件 -->
-    <el-pagination
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-        :current-page="pageNum"
-        :page-sizes="[10, 20, 50, 100]"
-        :page-size="pageSize"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        style="margin-top: 15px; text-align: right"
-    />
-  </div>
+      </div>
+    </div>
+  </DashboardLayout>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { exportRenewRecordUrl, getRenewRecordPage } from '../api/ipRenew'
+import DashboardLayout from '../components/DashboardLayout.vue'
+import { exportRenewRecordUrl, getRenewRecordPage, importRenewAmountExcel } from '../api/ipRenew'
+import { useUserStore } from '../store/userStore'
 
 // 1. 分页参数
 const pageNum = ref(1)
@@ -156,51 +198,228 @@ const exportRenewRecord = async () => {
   }
 }
 
-const toYmd = (d) => {
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
+const userStore = useUserStore()
 
-// 用于表格展示：兼容 Date/ISO 字符串/时间戳，输出 YYYY-MM-DD
-const formatYmd = (val) => {
-  if (!val) return ''
-  if (typeof val === 'string' && val.length >= 10) {
-    // 优先截取，避免时区导致“日期偏一天”
-    const head = val.slice(0, 10)
-    if (/^\d{4}-\d{2}-\d{2}$/.test(head)) return head
+const parseJwtPayload = (token) => {
+  try {
+    if (!token) return null
+    const parts = String(token).split('.')
+    if (parts.length < 2) return null
+    let payload = parts[1]
+    payload = payload.replace(/-/g, '+').replace(/_/g, '/')
+    // base64 padding
+    while (payload.length % 4) payload += '='
+    const json = decodeURIComponent(
+      atob(payload)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    )
+    return JSON.parse(json)
+  } catch (e) {
+    return null
   }
-  const d = new Date(val)
-  return Number.isNaN(d.getTime()) ? '' : toYmd(d)
 }
 
-// 续费年限计算：按 (validUntil - renewTime) 的年数“四舍五入”到最近整数，只展示整数年
-const calcRenewYears = (row) => {
-  const rt = row?.renewTime ? new Date(row.renewTime) : null
-  const vu = row?.validUntil ? new Date(row.validUntil) : null
-  if (!rt || !vu || Number.isNaN(rt.getTime()) || Number.isNaN(vu.getTime())) return ''
+const isAdmin = computed(() => {
+  const payload = parseJwtPayload(userStore?.token)
+  // 后端 SysUser.roleCode: 0/1
+  const roleCode = payload?.roleCode ?? payload?.role_code
+  if (roleCode !== undefined && roleCode !== null) {
+    return Number(roleCode) === 1
+  }
+  // 兜底：兼容旧前端 userInfo.role
+  return userStore?.userInfo?.role === 'admin'
+})
 
-  const days = (vu.getTime() - rt.getTime()) / (1000 * 60 * 60 * 24)
-  const years = days / 365.25
-  const rounded = Math.round(years)
+const importLoading = ref(false)
 
-  // 兜底：如果数据异常导致为负，则显示空
-  if (!Number.isFinite(rounded) || rounded < 0) return ''
-  return String(rounded)
+const beforeUpload = (file) => {
+  const name = file?.name || ''
+  const ok = name.endsWith('.xlsx') || name.endsWith('.xls')
+  if (!ok) {
+    ElMessage.error('请上传 .xlsx 或 .xls 文件')
+  }
+  return ok
+}
+
+const onUpload = async (uploadRequest) => {
+  // element-plus el-upload 的自定义上传
+  try {
+    importLoading.value = true
+    const res = await importRenewAmountExcel(uploadRequest.file)
+    const data = res?.data
+    const okMsg = `导入完成：成功 ${data?.successRows || 0} 条，失败 ${data?.failedRows || 0} 条`
+    ElMessage.success(okMsg)
+
+    // 如果有错误明细，给一个简短提示（详细可后续弹窗增强）
+    const errs = data?.errors || []
+    if (errs.length) {
+      ElMessage.warning(`存在 ${errs.length} 条错误（例如：${errs[0]}）`)
+    }
+
+    // 刷新页面（金额更新在专利/商标页面展示，这里不强制刷新表格也行）
+    getRenewRecordPageList()
+
+    uploadRequest.onSuccess && uploadRequest.onSuccess(res)
+  } catch (e) {
+    uploadRequest.onError && uploadRequest.onError(e)
+  } finally {
+    importLoading.value = false
+  }
 }
 </script>
 
 <style scoped>
-.container {
-  padding: 20px;
-}
-.search-form {
-  margin-bottom: 15px;
-}
-.search-item {
+.page {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 14px;
 }
+
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 2px 0;
+}
+
+.page-head__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.page-head__sub {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #eef2f7;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.search-form {
+  margin: 0;
+}
+
+.search-row {
+  align-items: stretch;
+}
+
 .search-input {
-  width: 200px;
+  width: 100%;
+}
+
+.search-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+/* 第二行按钮：对齐到 label 文本起点，并微向右移动一点（与续费页一致） */
+.search-actions--label-left {
+  padding-left: 16px;
+}
+
+/* 空 label 不占空间 */
+.search-card :deep(.el-form-item__label) {
+  padding-right: 0;
+}
+
+/* 统一 Element Plus 表单项的视觉对齐 */
+.search-card :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.search-card :deep(.el-form-item__label) {
+  line-height: 32px;
+  color: #374151;
+  font-weight: 500;
+}
+
+.search-card :deep(.el-form-item__content) {
+  line-height: 32px;
+}
+
+.search-card :deep(.el-input__wrapper),
+.search-card :deep(.el-date-editor.el-input__wrapper) {
+  height: 32px;
+}
+
+.table-card :deep(.el-table) {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.pager {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ========== SearchPage 风格：按钮更“pill”、更紧凑 ========== */
+.search-actions :deep(.el-button) {
+  border-radius: 12px;
+  height: 36px;
+  padding: 0 18px;
+  font-weight: 600;
+}
+
+.search-actions :deep(.el-button--primary) {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.search-actions :deep(.el-button--success) {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.search-actions :deep(.el-button--default) {
+  background: #ffffff;
+  border-color: #e5e7eb;
+  color: #111827;
+}
+
+.search-actions :deep(.el-button--default:hover) {
+  border-color: #cbd5e1;
+  color: #111827;
+}
+
+/* 搜索框/日期选择器：圆角、轻边框 */
+.search-card :deep(.el-input__wrapper),
+.search-card :deep(.el-date-editor.el-input__wrapper) {
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid #e5e7eb;
+}
+
+.search-card :deep(.el-input__wrapper.is-focus),
+.search-card :deep(.el-date-editor.el-input__wrapper.is-focus) {
+  border-color: #93c5fd;
+}
+
+/* 分页更紧凑一点 */
+.pager :deep(.btn-next),
+.pager :deep(.btn-prev) {
+  border-radius: 10px;
+}
+
+.search-actions--label-left :deep(.el-form-item__content) {
+  margin-left: 0 !important;
+}
+
+@media (max-width: 860px) {
+  .search-actions {
+    flex-wrap: wrap;
+  }
+
+  .search-actions--left {
+    padding-left: 0;
+  }
 }
 </style>

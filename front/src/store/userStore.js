@@ -7,9 +7,12 @@ export const useUserStore = defineStore('user', {
         userInfo: JSON.parse(localStorage.getItem('userInfo')) || {
             userId: 0,
             name: '',
-            role: '',
+            role: 'normal',
             phone: '',
-            email: ''
+            email: '',
+            gender: '未知',
+            position:'',
+            createTime:''
         }
     }),
     actions: {
@@ -23,7 +26,16 @@ export const useUserStore = defineStore('user', {
         // 退出登录：清除本地存储
         logout() {
             this.token = ''
-            this.userInfo = { id: 0, name: '', role: 'normal', phone: '', email: '' }
+            this.userInfo = {
+                userId: 0,
+                name: '',
+                role: 'normal',
+                phone: '',
+                email: '',
+                gender: '未知',
+                position:'',
+                createTime:''
+            }
             localStorage.removeItem('token')
             localStorage.removeItem('userInfo')
         }

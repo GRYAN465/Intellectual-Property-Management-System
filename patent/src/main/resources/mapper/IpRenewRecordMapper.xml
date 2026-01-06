@@ -8,6 +8,7 @@
     <insert id="insertRenewRecord" parameterType="com.GJSMZ.patent.entity.IpRenewRecord" useGeneratedKeys="true" keyProperty="renewId" keyColumn="renew_id">
         INSERT INTO ip_renew_record (
             ip_id,
+            ip_type,
             ip_name,
             renew_amount,
             renew_user_id,
@@ -19,6 +20,7 @@
             valid_until
         ) VALUES (
                      #{ipId},
+                     #{ipType},
                      #{ipName},
                      #{renewAmount},
                      #{renewUserId},
@@ -35,6 +37,7 @@
         SELECT
         renew_id,
         ip_id,
+        ip_type,
         ip_name,
         renew_amount,
         renew_user_id,
@@ -55,6 +58,19 @@
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
+
         ORDER BY renew_id DESC
         LIMIT #{pageSize} OFFSET #{pageNum}
     </select>
@@ -72,12 +88,25 @@
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
     </select>
 
     <select id="selectRenewRecordExport" resultType="com.GJSMZ.patent.entity.IpRenewRecord">
         SELECT
         renew_id,
         ip_id,
+        ip_type,
         ip_name,
         renew_amount,
         renew_user_id,
@@ -98,6 +127,19 @@
         <if test="renewTime != null and renewTime != ''">
             AND renew_time = #{renewTime}
         </if>
+
+        <!-- 数据权限：管理员看全部；部门负责人看本部门；普通用户只看本人续费记录 -->
+        <if test="isAdmin == null or isAdmin == false">
+            <choose>
+                <when test="isLeader != null and isLeader == true">
+                    AND renew_dept_id = #{deptId}
+                </when>
+                <otherwise>
+                    AND renew_user_id = #{userId}
+                </otherwise>
+            </choose>
+        </if>
+
         ORDER BY renew_id DESC
     </select>
 

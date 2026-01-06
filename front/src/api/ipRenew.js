@@ -5,13 +5,11 @@ import service from '../utils/request'
  * @returns {Promise} - 接口响应数据
  */
 export function getPendingRenewIp(params) {
-
     return service({
-        url: '/ip/renew/pending',
+        url: '/api/ip/renew/pending',
         method: 'GET',
         params
     })
-
 }
 
 /**
@@ -21,7 +19,7 @@ export function getPendingRenewIp(params) {
  */
 export function getIpInfo(ipId) {
     return service({
-        url: `/ip/renew/ipInfo/${encodeURIComponent(ipId)}`,
+        url: `/api/ip/renew/ipInfo/${encodeURIComponent(ipId)}`,
         method: 'GET'
     })
 }
@@ -33,7 +31,7 @@ export function getIpInfo(ipId) {
  */
 export function doRenew(data) {
     return service({
-        url: '/ip/renew/doRenew',
+        url: '/api/ip/renew/doRenew',
         method: 'POST',
         data
     })
@@ -48,7 +46,7 @@ export function doRenew(data) {
  */
 export function getRenewRecordPage(params) {
     return service({
-        url: '/ip/renew/record',
+        url: '/api/ip/renew/record',
         method: 'GET',
         params
     })
@@ -62,8 +60,7 @@ export function getRenewRecordPage(params) {
  * @returns {string} - 完整导出URL
  */
 export function exportRenewRecordUrl(params) {
-
-    const url = new URL('http://localhost:8081/ip/renew/export', window.location.origin)
+    const url = new URL('http://localhost:8081/api/ip/renew/export')
     // 保留原有参数拼接逻辑，过滤无效参数
     Object.entries(params || {}).forEach(([k, v]) => {
         if (v !== undefined && v !== null && String(v).length > 0) {
@@ -71,4 +68,20 @@ export function exportRenewRecordUrl(params) {
         }
     })
     return url.toString()
+}
+
+/**
+ * 上传金额 Excel
+ * @param {File} file - Excel 文件
+ * @returns {Promise} - 接口响应数据
+ */
+export function importRenewAmountExcel(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return service({
+        url: '/api/ip/renew/import-amount',
+        method: 'POST',
+        data: formData,
+        headers: { 'Content-Type': 'multipart/form-data' }
+    })
 }

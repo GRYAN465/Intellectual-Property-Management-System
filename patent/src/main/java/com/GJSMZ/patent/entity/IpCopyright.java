@@ -25,7 +25,7 @@ public class IpCopyright implements Serializable {
     /** 作品类型：1-文字，2-口述，…14-软件 */
     private Integer workType;
 
-    /** 作者列表，JSON格式存储 */
+    /** 作者列表 */
     private String authors;
 
     /** 作者数量 */
@@ -58,11 +58,13 @@ public class IpCopyright implements Serializable {
     /** 到期日（保护期截止日） */
     private LocalDate expireDate;
 
-    /** 是否过期 */
+    /** 是否过期 1-过期 0-未过期*/
     private Integer copyrightState;
 
     /** 知识产权状态：1-私密，2-组员可查看，3-公开 */
     private Integer previewStatus;
+    /* 备注 */
+    private String remark;
 
     /**
      * 创建时间

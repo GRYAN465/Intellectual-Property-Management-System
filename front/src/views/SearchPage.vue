@@ -10,21 +10,7 @@
           <input v-model="searchCode" placeholder="输入专利编号" @keyup.enter="fetchData" />
           <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
         </div>
-        <div ref="teamSelect" class="select" @click.stop="toggleTeamDropdown">
-          <span>{{ currentTeamLabel }}</span>
-          <span class="caret">▾</span>
-          <div v-if="teamDropdownVisible" class="select-menu">
-            <div
-              v-for="option in teamOptions"
-              :key="option.value"
-              class="select-item"
-              :class="{ selected: option.value === teamFilter }"
-              @click.stop="setTeam(option.value)"
-            >
-              {{ option.label }}
-            </div>
-          </div>
-        </div>
+        <!-- 所属团队筛选已移除 -->
         <div class="search-box wide">
           <input v-model="globalSearch" placeholder="输入你需要搜索的专利" @keyup.enter="fetchData" />
           <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
@@ -99,7 +85,7 @@
             <td>{{ row.team }}</td>
             <td>{{ row.date }}</td>
             <td class="actions align-right">
-              <a href="javascript:;" class="link">详情</a>
+              <a href="javascript:;" class="link" @click="viewDetail(row)">详情</a>
               <a href="javascript:;" class="link danger">删除</a>
             </td>
           </tr>
@@ -123,24 +109,17 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import request from '../utils/request'
 import axios from 'axios'
 import DashboardLayout from '../components/DashboardLayout.vue'
 
-const teamOptions = [
-  { label: '所属团队', value: 'all' },
-  { label: '一级选项', value: '一级选项' },
-  { label: '二级选项', value: '二级选项' },
-  { label: '三级选项', value: '三级选项' }
-]
+const router = useRouter()
 
 const rows = ref([])
 
 const searchCode = ref('')
 const globalSearch = ref('')
-const teamFilter = ref('all')
-const teamDropdownVisible = ref(false)
-const teamSelect = ref(null)
 const selected = ref(new Set())
 
 // AI Dialog State
@@ -154,7 +133,8 @@ const pageSize = 17
 const totalItems = ref(0)
 const currentPage = ref(1)
 
-const currentTeamLabel = computed(() => teamOptions.find(item => item.value === teamFilter.value)?.label || '所属团队')
+// 所属团队筛选已删除，保留占位计算（不再使用）
+const currentTeamLabel = computed(() => '所属团队')
 
 const openAiDialog = () => {
   aiDialogVisible.value = true
@@ -232,7 +212,7 @@ const fetchData = async () => {
         allItems = allItems.concat(patents.map(item => ({
           id: 'pat_' + item.applicationId,
           name: item.ipName,
-          code: item.patentCode,
+          code: item.applicationId,
           applicant: item.rightSubject,
           team: '专利',
           date: item.authorizationDate
@@ -243,7 +223,7 @@ const fetchData = async () => {
         allItems = allItems.concat(trademarks.map(item => ({
           id: 'tm_' + item.applicationId,
           name: item.ipName,
-          code: item.trademarkNo,
+          code: item.applicationId,
           applicant: item.rightSubject,
           team: '商标',
           date: item.approvalRegDate
@@ -298,14 +278,7 @@ const visiblePages = computed(() => {
   return pages
 })
 
-const toggleTeamDropdown = () => {
-  teamDropdownVisible.value = !teamDropdownVisible.value
-}
-
-const setTeam = value => {
-  teamFilter.value = value
-  teamDropdownVisible.value = false
-}
+// 已移除所属团队下拉，相关方法不再需要
 
 const toggleRow = id => {
   const next = new Set(selected.value)
@@ -330,9 +303,25 @@ const jumpTo = page => {
 }
 
 const handleOutside = event => {
-  if (!teamSelect.value) return
-  const isInside = teamSelect.value.contains(event.target)
-  if (!isInside) teamDropdownVisible.value = false
+  // 所属团队下拉已删除，暂不处理全局点击
+}
+
+const viewDetail = (row) => {
+  let path = ''
+  switch (row.team) {
+    case '专利':
+      path = `/patent/detail/${row.code}`
+      break
+    case '商标':
+      path = `/trademark/detail/${row.code}`
+      break
+    case '著作权':
+      path = `/copyright/detail/${row.code}`
+      break
+    default:
+      return
+  }
+  router.push(path)
 }
 
 onMounted(() => {

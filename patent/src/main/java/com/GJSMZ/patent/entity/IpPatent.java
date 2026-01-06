@@ -124,4 +124,10 @@ public class IpPatent implements Serializable {
      */
     @TableField("patent_type")
     private Integer patentType;
+
+    /**
+     * 备注
+     */
+    @TableField("remark")
+    private String remark;
 }
