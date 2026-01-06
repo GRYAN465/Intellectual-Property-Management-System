@@ -43,18 +43,27 @@
               <el-form-item label-width="0" class="search-actions search-actions--label-left">
                 <el-button type="primary" icon="Search" @click="onSearch">查询</el-button>
                 <el-button icon="Refresh" @click="resetSearch">重置</el-button>
-                <el-button type="success" icon="Download" :loading="exportLoading" @click="exportRenewRecord">导出Excel</el-button>
 
-                <!-- 仅管理员：上传金额 Excel -->
-                <el-upload
-                  v-if="isAdmin"
-                  :show-file-list="false"
-                  :before-upload="beforeUpload"
-                  :http-request="onUpload"
-                  accept=".xlsx,.xls"
-                >
-                  <el-button type="warning" icon="Upload" :loading="importLoading">上传Excel</el-button>
-                </el-upload>
+                <div class="excel-actions">
+                  <el-button type="success" :loading="exportLoading" @click="exportRenewRecord">
+                    <el-icon><Download /></el-icon>
+                    导出Excel
+                  </el-button>
+
+                  <!-- 仅管理员：上传金额 Excel -->
+                  <el-upload
+                    v-if="isAdmin"
+                    :show-file-list="false"
+                    :before-upload="beforeUpload"
+                    :http-request="onUpload"
+                    accept=".xlsx,.xls"
+                  >
+                    <el-button type="warning" :loading="importLoading">
+                      <el-icon><Upload /></el-icon>
+                      上传Excel
+                    </el-button>
+                  </el-upload>
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -111,6 +120,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Upload, Download } from '@element-plus/icons-vue'
 import DashboardLayout from '../components/DashboardLayout.vue'
 import { exportRenewRecordUrl, getRenewRecordPage, importRenewAmountExcel } from '../api/ipRenew'
 import { useUserStore } from '../store/userStore'
@@ -320,6 +330,14 @@ const onUpload = async (uploadRequest) => {
   gap: 10px;
 }
 
+/* 让“重置”与“导出/上传”之间拉开一点距离 */
+.excel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+}
+
 /* 第二行按钮：对齐到 label 文本起点，并微向右移动一点（与续费页一致） */
 .search-actions--label-left {
   padding-left: 16px;
@@ -411,6 +429,14 @@ const onUpload = async (uploadRequest) => {
 
 .search-actions--label-left :deep(.el-form-item__content) {
   margin-left: 0 !important;
+}
+
+/* 导出/上传 这两个按钮稍微分开一点点 */
+.excel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
 }
 
 @media (max-width: 860px) {
