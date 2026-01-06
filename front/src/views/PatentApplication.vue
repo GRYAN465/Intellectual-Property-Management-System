@@ -437,7 +437,7 @@ const userStore = useUserStore()
 const applicantId = computed({
   get: () => {
     // 优先使用userStore中的用户ID
-    return formData.applicantId || userStore.userId || ''
+    return formData.applicantId || userStore.userInfo.userId|| ''
   },
   set: (value) => {
     // 禁止外部修改，只有在初始设置时允许
@@ -448,8 +448,8 @@ const applicantId = computed({
 })
 onMounted(() => {
   // 组件挂载时自动设置当前用户ID
-  if (userStore.userId) {
-    formData.applicantId = userStore.userId
+  if (userStore.userInfo.userId) {
+    formData.applicantId = userStore.userInfo.userId
   }
 })
 // 表单验证规则

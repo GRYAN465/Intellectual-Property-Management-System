@@ -100,7 +100,7 @@ CREATE TABLE `ip_application_submit` (
 CREATE TABLE `ip_approval_process` (
                                        `process_id`         BIGINT      NOT NULL AUTO_INCREMENT COMMENT '流程ID',
                                        `application_id`     BIGINT      NOT NULL COMMENT '关联申请ID（ip_application_submit.application_id）',
-                                       `approver_role_code` VARCHAR(20) NOT NULL COMMENT '审批人角色编码：LEADER/ADMIN',
+                                       `approver_role_code` TINYINT NOT NULL COMMENT '审批人角色编码：012，根据角色表',
                                        `approver_id`        BIGINT      NOT NULL COMMENT '审批人用户ID（sys_user.user_id）',
                                        `approval_action`    TINYINT     NOT NULL COMMENT '审批动作：1-通过，2-驳回',
                                        `approval_opinion`   VARCHAR(200) NULL COMMENT '审批意见',
