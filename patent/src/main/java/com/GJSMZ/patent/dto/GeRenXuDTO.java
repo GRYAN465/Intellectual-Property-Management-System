@@ -22,6 +22,10 @@ public class GeRenXuDTO {
      */
     @Data
     public static class RenewItem {
+        // 产权ID
+        private Long applicationId;
+        // 产权原始类型 (1=专利，2=商标，3=著作权)
+        private Integer ipType;
         // 产权名称
         private String propertyName;
         // 续费状态（1=待续费）

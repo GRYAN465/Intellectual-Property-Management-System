@@ -22,6 +22,10 @@ public class GeRenShDTO {
      */
     @Data
     public static class ApplyItem {
+        // 产权ID
+        private Long applicationId;
+        // 产权原始类型 (1=专利，2=商标，3=著作权)
+        private Integer ipType;
         // 产权名称
         private String propertyName;
         // 产权分类（发明专利/实用新型/外观设计）

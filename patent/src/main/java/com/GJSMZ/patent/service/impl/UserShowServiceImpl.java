@@ -192,6 +192,10 @@ public class UserShowServiceImpl implements UserShowService {
         for (IpApplicationSubmit submit : submitList) {
             GeRenShDTO.ApplyItem applyItem = new GeRenShDTO.ApplyItem();
 
+            // 封装产权ID和原始类型
+            applyItem.setApplicationId(submit.getApplicationId());
+            applyItem.setIpType(submit.getIpType());
+
             // 封装产权名称（对应ip_name）
             applyItem.setPropertyName(submit.getIpName());
 
@@ -355,6 +359,8 @@ public class UserShowServiceImpl implements UserShowService {
 
             // 3. 封装RenewItem对象
             GeRenXuDTO.RenewItem renewItem = new GeRenXuDTO.RenewItem();
+            renewItem.setApplicationId(applicationId);
+            renewItem.setIpType(ipType);
             renewItem.setPropertyName(propertyName);
             renewItem.setRenewStatus(agencyState); // renewStatus直接对应agency_state/copyright_state
 
