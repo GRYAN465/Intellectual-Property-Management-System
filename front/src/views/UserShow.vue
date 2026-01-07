@@ -64,8 +64,8 @@
               </template>
             </el-table-column>
             <el-table-column label="操作" align="center">
-              <template #default>
-                <el-button type="text" size="small" @click="handleDetail">详情</el-button>
+              <template #default="scope">
+                <el-button type="text" size="small" @click="handleDetail(scope.row)">详情</el-button>
               </template>
             </el-table-column>
             </el-table>
@@ -202,6 +202,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import {useUserStore} from '@/store/userStore'
 import { ElCard, ElTable, ElTableColumn, ElButton, ElIcon ,ElTag } from 'element-plus';
 import { InfoFilled, WarningFilled } from '@element-plus/icons-vue';
@@ -209,80 +210,32 @@ import request from '../utils/request';
 import DashboardLayout from '../components/DashboardLayout.vue'
 
 const userStore = useUserStore();
+const router = useRouter();
 const userId = userStore.userInfo.userId;
 // ========== 响应式数据定义 ==========
 // 1. 顶部核心统计数据
 const personalStats = ref({
-  personalApplyCount: 100,
-  teamApplyCount: 100,
-  personalRenewAmount: 1250,
-  isAdmin:0
+  personalApplyCount: 0,
+  teamApplyCount: 0,
+  personalRenewAmount: 0,
+  isAdmin: 0
 });
 
 // 2. 个人申请产权列表 + 消息统计
 const personalApplyList = ref({
-  data: [
-    {
-      propertyName: "专利二",
-      propertyType: "发明专利",
-      approvalStatus: 1 // 1-申请 2-组长审批 3-管理员审批 4-已通过
-    },
-    {
-      propertyName: "专利三",
-      propertyType: "实用新型",
-      approvalStatus: 2
-    },
-    {
-      propertyName: "专利四",
-      propertyType: "外观设计",
-      approvalStatus: 3
-    },
-    {
-      propertyName: "专利四",
-      propertyType: "外观设计",
-      approvalStatus: 3
-    },
-    {
-      propertyName: "专利四",
-      propertyType: "外观设计",
-      approvalStatus: 3
-    }
-  ],
-  pendingCount: 2,
-  rejectedCount: 1
+  data: [],
+  pendingCount: 0,
+  rejectedCount: 0
 });
 
 // 3. 待续费产权列表 + 消息统计
 const pendingRenewList = ref({
-  data: [
-    {
-      propertyName: "专利二",
-      renewStatus: 1, // 1-待续费 2-未到期 3-已过期
-      renewDeadline: "2025-12-12"
-    },
-    {
-      propertyName: "专利三",
-      renewStatus: 2,
-      renewDeadline: "2025-12-12"
-    },
-    {
-      propertyName: "专利四",
-      renewStatus: 3,
-      renewDeadline: "2025-12-12"
-    }
-  ],
-  pendingCount: 1,
-  cancelledCount: 1
+  data: [],
+  pendingCount: 0,
+  cancelledCount: 0
 });
 
-const pendingPatentsList = ref([
-  {
-    patentName: "一种智能终端数据加密方法",
-    applicant: "张三",
-    applyTime: "2025-11-20",
-    status: "待审核"
-  }
-]);
+const pendingPatentsList = ref([]);
 // ========== 工具方法 ==========
 
 /**
@@ -350,20 +303,32 @@ const getRenewTagStyle = (status) => {
 /**
  * 详情按钮点击事件
  */
-const handleDetail = () => {
-  console.log("查看详情");
+const handleDetail = (row) => {
+  if (!row.applicationId || !row.ipType) {
+    console.error('无法跳转：缺少ID或类型', row);
+    return;
+  }
+  let path = '';
+  switch (row.ipType) {
+    case 1: path = `/patent/detail/${row.applicationId}`; break;
+    case 2: path = `/trademark/detail/${row.applicationId}`; break;
+    case 3: path = `/copyright/detail/${row.applicationId}`; break;
+  }
+  if (path) {
+    router.push(path);
+  }
 };
 
 /**
  * 前往续费按钮点击事件
  */
 const goToRenew = () => {
-  console.log("前往续费页面");
+  router.push('/ipRenew');
 };
 
 
 const goToPend = () => {
-  console.log("qqqq");
+  router.push('/manager');
 };
 // ========== 数据请求方法 ==========
 /**
@@ -373,7 +338,7 @@ const loadPersonalStats = async () => {
   try {
     const { data } = await request.get('api/UserShow/userStats',{params:{userId}});
     personalStats.value = data;
-    if (data.isAdmin.value===1) {
+    if (data.isAdmin === 1) {
       await loadPendingPatents();
     }
   } catch (error) {
@@ -424,8 +389,7 @@ onMounted(async () => {
     await Promise.all([
       loadPersonalStats(),
       loadPersonalApplyList(),
-      loadPendingRenewList(),
-      loadPendingPatents()
+      loadPendingRenewList()
     ]);
   } catch (error) {
     console.error('页面初始化数据加载失败：', error);
