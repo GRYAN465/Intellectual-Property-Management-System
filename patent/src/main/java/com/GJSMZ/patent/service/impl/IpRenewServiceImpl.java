@@ -136,6 +136,13 @@ public class IpRenewServiceImpl implements IpRenewService {
         }
 
         Long deptId = leader ? leaderDeptId : sysUserService.getPrimaryDeptId(userId);
+        // 兜底：若用户未加入任何部门，则允许前端/DTO 传入 renewDeptId（例如管理员代操作或特殊场景）
+        if (deptId == null) {
+            deptId = ipRenewDTO.getRenewDeptId();
+        }
+        if (deptId == null) {
+            throw new RuntimeException("续费失败：当前用户未绑定部门，请先在 dept_user_relation 中为用户加入部门");
+        }
 
         // 3) 新增续费记录（renewUserId/renewDeptId 强制取登录人/其部门）
         IpRenewRecord renewRecord = new IpRenewRecord();
@@ -316,13 +323,27 @@ public class IpRenewServiceImpl implements IpRenewService {
     }
 
     /**
-     * 计算续费年限（年）：LocalDate 差值换算成年（四舍五入为整数）。
+     * 计算续费年限（年）：按“用户选择的续费年限”口径。
+     * 优先使用 原到期日(renewUntil) -> 新到期日(validUntil)。
+     * 兼容旧数据：若 renewUntil 为空，则回退为 renewTime -> validUntil。
      */
     private static String calcRenewYears(IpRenewRecord record) {
-        if (record == null || record.getRenewTime() == null || record.getValidUntil() == null) {
+        if (record == null || record.getValidUntil() == null) {
             return "";
         }
-        long days = java.time.temporal.ChronoUnit.DAYS.between(record.getRenewTime(), record.getValidUntil());
+        LocalDate base = record.getRenewUntil() != null ? record.getRenewUntil() : record.getRenewTime();
+        if (base == null) {
+            return "";
+        }
+
+        LocalDate validUntil = record.getValidUntil();
+        // 优先“整年差”：同月同日则直接取年份差（更符合业务“续费N年”）
+        int yearDiff = validUntil.getYear() - base.getYear();
+        if (yearDiff >= 0 && validUntil.getMonthValue() == base.getMonthValue() && validUntil.getDayOfMonth() == base.getDayOfMonth()) {
+            return String.valueOf(yearDiff);
+        }
+
+        long days = java.time.temporal.ChronoUnit.DAYS.between(base, validUntil);
         double years = days / 365.25d;
         long rounded = Math.round(years);
         return String.valueOf(Math.max(rounded, 0));

@@ -72,7 +72,7 @@
         </if>
 
         ORDER BY renew_id DESC
-        LIMIT #{pageSize} OFFSET #{pageNum}
+        LIMIT #{pageSize} OFFSET #{start}
     </select>
 
     <select id="selectRenewRecordCount" resultType="long">

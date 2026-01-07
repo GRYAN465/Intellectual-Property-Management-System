@@ -16,14 +16,14 @@ public interface IpRenewRecordMapper extends BaseMapper<IpRenewRecord> {
 
     /**
      * 分页查询续费记录
-     * @param pageNum 页码
+     * @param start 页码
      * @param pageSize 每页条数
      * @param ipName 模糊查询：知识产权名称（可选）
      * @param ipId 精确查询：知识产权编号（可选）
      * @param renewTime 时间筛选：续费日期（可选）
      */
     List<IpRenewRecord> selectRenewRecordPage(
-            @Param("pageNum") Integer pageNum,
+            @Param("start") Integer start,
             @Param("pageSize") Integer pageSize,
             @Param("ipName") String ipName,
             @Param("ipId") Long ipId,
