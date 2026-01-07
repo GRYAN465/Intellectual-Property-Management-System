@@ -294,6 +294,7 @@ const getApprovalStatusText = (status) => {
     case 2: return "组长审批";
     case 3: return "管理员审批";
     case 4: return "已通过";
+    case 5: return "已驳回"
     default: return "未知状态";
   }
 };
@@ -307,6 +308,7 @@ const getApprovalTagStyle = (status) => {
     case 2: bgColor = "#F59E0B"; break;
     case 3: bgColor = "#F59E0B"; break;
     case 4: bgColor = "#10B981"; break;
+    case 5: bgColor = "#F56C6C"; break;
   }
   return {
     backgroundColor: bgColor,

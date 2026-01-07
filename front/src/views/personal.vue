@@ -763,7 +763,7 @@ onUnmounted(() => {
   border-radius: 12px;
   padding: 20px;
   /* 限定ip-card的最大高度，防止整体溢出 */
-  max-height: 700px;
+  max-height: 430px;
   display: flex;
   flex-direction: column;
 }
