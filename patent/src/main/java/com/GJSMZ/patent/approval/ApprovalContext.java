@@ -263,8 +263,12 @@ public class ApprovalContext {
      * 更新申请状态
      */
     private void updateApplication() {
-        if (currentState != null && !isFinalState()) {
-            application.setCurrentStep(currentState.getStateCode());
+        if (currentState != null ) {
+            if(!isFinalState()) {
+                application.setCurrentStep(currentState.getStateCode());
+            }else {
+                application.setCurrentStep(4);//入库
+            }
             application.setUpdateTime(LocalDateTime.now());
         }
     }
@@ -301,8 +305,7 @@ public class ApprovalContext {
      */
     public boolean isFinalState() {
         if (currentState == null) return false;
-        ;
-        return currentState.getStateCode() == 4;
+        return currentState.getStateCode() == 4 ;
     }
 
     /**

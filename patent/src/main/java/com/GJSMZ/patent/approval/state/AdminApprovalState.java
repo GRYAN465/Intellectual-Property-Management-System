@@ -81,7 +81,7 @@ public class AdminApprovalState implements ApprovalState {
 
     @Override
     public boolean isFinalState() {
-        return true;
+        return false;
     }
 
     @Override

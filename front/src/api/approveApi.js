@@ -19,7 +19,7 @@ export async function approveApplication(params){
  */
 export async function getApprovalProcess(params){
     console.log(params)
-    const response = await server.post('/api/approval/get', params);
+    const response = await server.get('/api/approval/get/1');
     console.log(response.data)
     return response.data
 }

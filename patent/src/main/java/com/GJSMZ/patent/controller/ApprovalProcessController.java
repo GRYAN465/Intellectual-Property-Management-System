@@ -57,7 +57,7 @@ public class ApprovalProcessController {
         log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
                 dto.getApplicationId(),  dto.getApprovalAction());
         SysUser user = new SysUser();
-        user.setRoleCode(2);
+        user.setRoleCode(1);
         user.setRealName("wddwqwcfe");
         user.setUserId(1L);
         try {
@@ -75,8 +75,8 @@ public class ApprovalProcessController {
     }
 
     //得到审批流程信息
-    @PostMapping("/get")
-    public Result<ApprovalProcessOverviewDTO> getApproval(@RequestParam(value = "applicationId", required = true)Long applicationId)  {
+    @GetMapping("/get/{applicationId}")
+    public Result<ApprovalProcessOverviewDTO> getApproval(@PathVariable Long applicationId)  {
         try {
             ApprovalProcessOverviewDTO dto = approvalService.getApprovalProcess(applicationId);
             return Result.success(dto);
