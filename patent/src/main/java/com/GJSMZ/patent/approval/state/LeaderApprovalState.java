@@ -52,7 +52,7 @@ public class LeaderApprovalState implements ApprovalState {
 
         if (action == 1 || action == 2) { // 通过或驳回
             // 必须是组长
-            if (context.getCurrentUser().getRoleCode() != 1) {
+            if (context.getCurrentUser().getRoleCode() != 2) {
                 return false;
             }
 

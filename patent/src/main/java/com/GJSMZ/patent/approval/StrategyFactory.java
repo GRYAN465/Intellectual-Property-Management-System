@@ -55,8 +55,8 @@ public class StrategyFactory implements ApplicationContextAware {
 
         // 角色到策略的映射
         Map<Integer, String> roleToStrategyMap = Map.of(
-                1, "LEADER_APPROVAL_STRATEGY",
-                2, "ADMIN_APPROVAL_STRATEGY",
+                2, "LEADER_APPROVAL_STRATEGY",
+                1, "ADMIN_APPROVAL_STRATEGY",
                 0, "APPLICANT_STRATEGY"
         );
 
