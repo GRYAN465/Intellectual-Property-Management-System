@@ -127,7 +127,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request, { BASE_URL } from '@/utils/request'
-// import { downloadDocument } from '@/api/ipDocumentApi'
+import { downloadDocument } from '@/api/ipDocumentApi'
 
 const props = defineProps({
   applicationId: { type: [String, Number], default: '' },
