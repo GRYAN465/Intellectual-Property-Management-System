@@ -6,6 +6,7 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import './assets/index.less'
 import { Edit, Download, Search, Refresh } from '@element-plus/icons-vue'
+import '@fortawesome/fontawesome-free/css/all.css'
 
 
 const app = createApp(App)
