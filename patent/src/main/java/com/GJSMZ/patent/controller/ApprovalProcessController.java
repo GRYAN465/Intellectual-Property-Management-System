@@ -55,7 +55,7 @@ public class ApprovalProcessController {
         log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
                 dto.getApplicationId(),  dto.getApprovalAction());
         SysUser user = new SysUser();
-        user.setRoleCode(1);
+        user.setRoleCode(2);
         user.setRealName("wddwqwcfe");
         user.setUserId(1L);
         try {

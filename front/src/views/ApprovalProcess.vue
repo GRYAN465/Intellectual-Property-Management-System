@@ -151,7 +151,6 @@
         </div>
 
         <!-- 审批操作卡片 -->
-<!--        v-if="showApprovalActions"-->
         <div  class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
@@ -187,9 +186,8 @@
                 >
                   驳回申请
                 </el-button>
-<!--                v-if="showApproveButton"-->
                 <el-button
-
+                    v-if="showApproveButton"
                     type="success"
                     class="approve-btn"
                     @click="handleApprove"
@@ -251,27 +249,6 @@
       </template>
     </el-dialog>
 
-    <!-- 驳回原因对话框 -->
-    <el-dialog
-        v-model="rejectDialogVisible"
-        title="请输入驳回原因"
-        width="500px"
-    >
-      <el-input
-          v-model="rejectReason"
-          type="textarea"
-          :rows="4"
-          placeholder="请详细说明驳回原因，以便申请人修改后重新提交"
-          maxlength="500"
-          show-word-limit
-      />
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="rejectDialogVisible = false">取消</el-button>
-          <el-button type="danger" @click="confirmReject">确认驳回</el-button>
-        </span>
-      </template>
-    </el-dialog>
   </div>
   </DashboardLayout>
 </template>
@@ -291,12 +268,12 @@ import {
   ChatLineRound
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
-import { approveApplication} from '@/api/approveApi'
+import {approveApplication, getApprovalProcess} from '@/api/approveApi'
 const route = useRoute()
 const router = useRouter()
 
 // 申请ID
-const applicationId = ref(route.params.id || '')
+const applicationId = ref(route.params.id || '1')
 
 // 从后端获取的申请数据
 const applicationData = ref({})
@@ -309,17 +286,15 @@ const approvalSteps = ref([
   {
     step: 0,
     title: '草稿',
-    description: '申请创建',
-    status: 'completed', // completed, pending, rejected
+    status: 'pending',
     time: null,
     approver: null,
     comment: null
   },
   {
     step: 1,
-    title: '申请中',
-    description: '已提交申请',
-    status: 'completed',
+    title: '申请',
+    status: 'pending',
     time: null,
     approver: null,
     comment: null
@@ -327,8 +302,7 @@ const approvalSteps = ref([
   {
     step: 2,
     title: '组长审批',
-    description: '组长审核中',
-    status: 'pending', // 从后端获取实际状态
+    status: 'pending',
     time: null,
     approver: null,
     comment: null
@@ -336,7 +310,6 @@ const approvalSteps = ref([
   {
     step: 3,
     title: '管理员审批',
-    description: '待管理员审批',
     status: 'pending',
     time: null,
     approver: null,
@@ -344,8 +317,7 @@ const approvalSteps = ref([
   },
   {
     step: 4,
-    title: '已归档',
-    description: '审批完成',
+    title: '归档',
     status: 'pending',
     time: null,
     approver: null,
@@ -358,6 +330,58 @@ const approvalForm = reactive({
   comment: ''
 })
 
+// 当前步骤（从后端获取）
+const currentStep = ref(2) // 示例：当前在组长审批步骤
+const isRejected = ref(false) // 是否被驳回
+
+
+// 从后端获取数据并更新步骤状态
+function updateStepsFromBackend(backendData) {
+  const { currentStep: step, isRejected: rejected, stepDetails } = backendData
+
+  currentStep.value = step
+  isRejected.value = rejected
+
+  // 更新每个步骤的状态
+  approvalSteps.value.forEach((item, index) => {
+    if (index < step) {
+      // 当前步骤之前的步骤都已完成
+      item.status = 'completed'
+    } else if (index === step) {
+      // 当前步骤
+      item.status = rejected ? 'rejected' : 'pending'
+    } else {
+      // 当前步骤之后的步骤等待中
+      item.status = 'pending'
+    }
+
+    // 如果有步骤详情数据，更新对应步骤的信息
+    if (stepDetails && stepDetails[index]) {
+      item.time = stepDetails[index].time || null
+      item.approver = stepDetails[index].approver || null
+      item.comment = stepDetails[index].comment || null
+    }
+  })
+}
+
+// 获取步骤描述
+const getStepDescription = (step) => {
+  if (step.status === 'rejected') {
+    return '审批驳回'
+  } else if (step.status === 'completed') {
+    return `${step.title}完成`
+  } else if (step.status === 'pending') {
+    if (step.step === currentStep.value) {
+      return isRejected.value ? '等待重新提交' : `${step.title}中`
+    } else if (step.step < currentStep.value) {
+      return `${step.title}完成`
+    } else {
+      return `待${step.title}`
+    }
+  }
+  return step.description
+}
+
 // 驳回原因
 const rejectReason = ref('')
 
@@ -365,56 +389,6 @@ const rejectReason = ref('')
 const previewDialogVisible = ref(false)
 const previewFileType = ref('certificate')
 const rejectDialogVisible = ref(false)
-
-// 当前审批步骤（根据后端数据计算）
-const currentStep = computed(() => {
-  // 找到第一个状态为 pending 的步骤
-  const pendingStep = approvalSteps.value.find(step => step.status === 'pending')
-  return pendingStep ? pendingStep.step : approvalSteps.value.length - 1
-})
-
-// 是否被驳回
-const isRejected = computed(() => {
-  return approvalSteps.value.some(step => step.status === 'rejected')
-})
-
-// 驳回的步骤
-const rejectedStep = computed(() => {
-  return approvalSteps.value.find(step => step.status === 'rejected')
-})
-
-// 计算属性
-const statusText = computed(() => {
-  if (isRejected.value) {
-    return '已驳回'
-  }
-
-  const current = approvalSteps.value.find(step => step.step === currentStep.value)
-  if (current) {
-    const statusMap = {
-      'completed': '已完成',
-      'pending': '进行中',
-      'rejected': '已驳回'
-    }
-    return `${current.title} ${statusMap[current.status] || ''}`
-  }
-  return '未知状态'
-})
-
-const statusTagType = computed(() => {
-  if (isRejected.value) return 'danger'
-
-  const current = approvalSteps.value.find(step => step.step === currentStep.value)
-  if (current) {
-    const typeMap = {
-      'completed': 'success',
-      'pending': 'warning',
-      'rejected': 'danger'
-    }
-    return typeMap[current.status] || 'info'
-  }
-  return 'info'
-})
 
 // 步骤状态判断
 const isCurrentStep = (step) => {
@@ -434,25 +408,6 @@ const isStepPending = (step) => {
 const isStepRejected = (step) => {
   const stepData = approvalSteps.value.find(s => s.step === step)
   return stepData?.status === 'rejected'
-}
-
-// 获取步骤描述
-const getStepDescription = (step) => {
-  // 如果是被驳回的步骤，显示驳回原因
-  if (step.status === 'rejected' && step.comment) {
-    return `已驳回: ${step.comment}`
-  }
-
-  // 如果是当前步骤，根据状态显示不同描述
-  if (step.step === currentStep.value) {
-    if (step.status === 'pending') {
-      return '待审批'
-    } else if (step.status === 'completed') {
-      return '已完成'
-    }
-  }
-
-  return step.description
 }
 
 // 当前步骤文本
@@ -488,76 +443,17 @@ const loadApplicationData = async () => {
     // applicationData.value = appResponse.data
 
     // 2. 获取审批流程数据
-    // const processResponse = await getApprovalProcess(applicationId.value)
-    // approvalProcessData.value = processResponse.data
-
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    // 模拟从后端获取的数据
-    const mockProcessData = {
-      applicationId: applicationId.value,
-      steps: [
-        {
-          step: 0,
-          status: 'completed',
-          time: '2023-10-10 10:00:00',
-          approver: '张三',
-          comment: null
-        },
-        {
-          step: 1,
-          status: 'completed',
-          time: '2023-10-10 14:30:00',
-          approver: '张三',
-          comment: null
-        },
-        {
-          step: 2,
-          status: 'pending', // 这里可以从后端获取实际状态：pending, completed, rejected
-          time: null,
-          approver: null,
-          comment: null
-        },
-        {
-          step: 3,
-          status: 'pending',
-          time: null,
-          approver: null,
-          comment: null
-        },
-        {
-          step: 4,
-          status: 'pending',
-          time: null,
-          approver: null,
-          comment: null
-        }
-      ]
-    }
+    const processResponse = await getApprovalProcess(applicationId.value)
+    approvalProcessData.value = processResponse
 
     // 更新审批步骤数据
-    updateApprovalSteps(mockProcessData.steps)
+    updateStepsFromBackend(processResponse)
 
   } catch (error) {
     ElMessage.error('加载申请数据失败: ' + error.message)
   } finally {
     loadingInstance.close()
   }
-}
-
-// 更新审批步骤数据
-const updateApprovalSteps = (stepsData) => {
-  // 将后端数据合并到审批步骤中
-  stepsData.forEach(stepData => {
-    const step = approvalSteps.value.find(s => s.step === stepData.step)
-    if (step) {
-      step.status = stepData.status
-      step.time = stepData.time
-      step.approver = stepData.approver
-      step.comment = stepData.comment
-    }
-  })
 }
 
 // 时间格式化

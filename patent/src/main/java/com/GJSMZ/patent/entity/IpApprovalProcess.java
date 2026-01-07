@@ -20,7 +20,7 @@ public class IpApprovalProcess implements Serializable {
     /** 关联申请ID */
     private Long applicationId;
 
-    /** 审批人角色编码：0 -组员 1-组长 2-管理员 */
+    /** 审批人角色编码：0 -组员 1-管理员 2-组长 */
     private Integer approverRoleCode;
 
     /** 审批人用户ID */

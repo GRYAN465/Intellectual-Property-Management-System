@@ -11,3 +11,15 @@ export async function approveApplication(params){
     console.log(response.data)
     return response.data
 }
+
+/**
+ * 获取审批流程数据
+ * @param params
+ * @returns {Promise<any>}
+ */
+export async function getApprovalProcess(params){
+    console.log(params)
+    const response = await server.post('/api/approval/get', params);
+    console.log(response.data)
+    return response.data
+}

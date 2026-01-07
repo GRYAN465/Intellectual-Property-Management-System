@@ -29,7 +29,7 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     private SysUserService sysUserService;
     @Override
     public boolean checkPermission(SysUser approver, IpApplicationSubmit application) {
-        if (approver.getRoleCode()!=1) {
+        if (approver.getRoleCode() != 2) {
             log.warn("用户 {} 不是组长，无权审批", approver.getRealName());
             return false;
         }
