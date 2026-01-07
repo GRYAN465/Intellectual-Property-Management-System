@@ -41,9 +41,6 @@ public class LeaderApprovalState implements ApprovalState {
         } else if (action == 2) { // 驳回
             log.info("组长驳回申请: {}, 原因: {}", context.getApplicationId(), opinion);
 
-            // 可以添加额外的驳回处理逻辑
-            context.addAttribute("rejectReason", opinion);
-            context.addAttribute("rejectByLeader", true);
         }
     }
 

@@ -34,16 +34,6 @@ public interface ApprovalStrategy {
     void afterApproval(ApprovalContext context);
 
     /**
-     * 是否需要特殊处理
-     */
-    boolean needSpecialProcess(ApprovalContext context);
-
-    /**
-     * 特殊处理
-     */
-    void specialProcess(ApprovalContext context);
-
-    /**
      * 获取支持的知识产权类型
      */
     default Integer[] getSupportedIpTypes() {

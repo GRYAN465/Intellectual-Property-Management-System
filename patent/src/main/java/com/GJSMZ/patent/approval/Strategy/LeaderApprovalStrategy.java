@@ -57,8 +57,6 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
         log.info("组长审批开始，申请: {}, 组长: {}",
                 context.getApplicationId(), context.getCurrentUser().getRealName());
 
-        // 可以添加组长审批前的特殊逻辑
-        context.addAttribute("leaderApprovalStartTime", System.currentTimeMillis());
         // 检查申请是否完整
         checkApplicationCompleteness(context);
     }
@@ -67,27 +65,8 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     public void afterApproval(ApprovalContext context) {
         log.info("组长审批完成，申请: {}, 结果: {}",
                 context.getApplicationId(), context.getApprovalAction() == 1 ? "通过" : "驳回");
-
-        // 记录审批时间
-        context.addAttribute("leaderApprovalEndTime", System.currentTimeMillis());
-
         // 发送通知
         sendNotification(context);
-    }
-
-    @Override
-    public boolean needSpecialProcess(ApprovalContext context) {
-        // 专利类型可能需要特殊处理
-        Integer ipType = context.getApplication().getIpType();
-        return ipType != null && ipType == 1; // 专利
-    }
-
-    @Override
-    public void specialProcess(ApprovalContext context) {
-        if (needSpecialProcess(context)) {
-            log.info("执行组长对专利的特殊处理，申请: {}", context.getApplicationId());
-            // 专利的特殊处理逻辑
-        }
     }
 
     /**

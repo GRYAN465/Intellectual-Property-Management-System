@@ -4,6 +4,7 @@ package com.GJSMZ.patent.approval;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.IpApprovalProcess;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -69,15 +70,7 @@ public class ApprovalContext {
     /** 所有审批记录（包含本次） */
     private List<IpApprovalProcess> allProcesses = new ArrayList<>();
 
-    // ========== 系统信息 ==========
-    /** IP地址 */
-    private String ipAddress;
 
-    /** 用户代理 */
-    private String userAgent;
-
-    /** 请求ID（用于日志追踪） */
-    private String requestId = UUID.randomUUID().toString().replace("-", "");
 
     /** 开始时间（用于性能监控） */
     private LocalDateTime startTime = LocalDateTime.now();
@@ -228,7 +221,7 @@ public class ApprovalContext {
      * 状态转换处理
      */
     private void processStateTransition() {
-        if (currentState != null) {
+        if (currentState != null && !isFinalState()) {
             currentState.handleApproval(this, approvalAction, approvalOpinion);
 
             // 获取下一个状态
@@ -243,7 +236,9 @@ public class ApprovalContext {
      * 创建审批记录
      */
     private void createApprovalProcess() {
+        SimpleSnowflake simple = new SimpleSnowflake(1);
         currentProcess = new IpApprovalProcess();
+        currentProcess.setProcessId(simple.nextId());
         currentProcess.setApplicationId(applicationId);
         currentProcess.setApproverRoleCode(currentUser.getRoleCode());
         currentProcess.setApproverId(currentUser.getUserId());
@@ -268,7 +263,7 @@ public class ApprovalContext {
      * 更新申请状态
      */
     private void updateApplication() {
-        if (currentState != null) {
+        if (currentState != null && !isFinalState()) {
             application.setCurrentStep(currentState.getStateCode());
             application.setUpdateTime(LocalDateTime.now());
         }
@@ -302,51 +297,12 @@ public class ApprovalContext {
     }
 
     /**
-     * 添加属性
-     */
-    public void addAttribute(String key, Object value) {
-        attributes.put(key, value);
-    }
-
-    /**
-     * 获取属性
-     */
-    public Object getAttribute(String key) {
-        return attributes.get(key);
-    }
-
-    /**
-     * 获取属性，带默认值
-     */
-    public Object getAttribute(String key, Object defaultValue) {
-        return attributes.getOrDefault(key, defaultValue);
-    }
-
-    /**
-     * 获取可用的审批动作
-     */
-    public List<Integer> getAvailableActions() {
-        List<Integer> actions = new ArrayList<>();
-
-        if (currentState != null) {
-            if (currentState.canExecuteAction(this, 1)) {
-                actions.add(1); // 通过
-            }
-            if (currentState.canExecuteAction(this, 2)) {
-                actions.add(2); // 驳回
-            }
-        }
-
-        return actions;
-    }
-
-    /**
      * 是否处于最终状态
      */
     public boolean isFinalState() {
         if (currentState == null) return false;
-        int stateCode = currentState.getStateCode();
-        return stateCode == 4 || stateCode == 5 || stateCode == 6; // 已通过/已归档/已驳回
+        ;
+        return currentState.getStateCode() == 4;
     }
 
     /**
@@ -430,15 +386,6 @@ public class ApprovalContext {
             return this;
         }
 
-        public Builder ipAddress(String ipAddress) {
-            context.setIpAddress(ipAddress);
-            return this;
-        }
-
-        public Builder userAgent(String userAgent) {
-            context.setUserAgent(userAgent);
-            return this;
-        }
 
         public Builder batchMode(boolean batchMode) {
             context.setBatchMode(batchMode);

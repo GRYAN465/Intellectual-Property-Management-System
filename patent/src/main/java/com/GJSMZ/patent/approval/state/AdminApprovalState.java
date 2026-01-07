@@ -37,17 +37,9 @@ public class AdminApprovalState implements ApprovalState {
         if (action == 1) { // 通过
             log.info("管理员通过申请: {}", context.getApplicationId());
 
-            // 管理员通过后，可能需要记录特殊信息
-            context.addAttribute("finalApprovedByAdmin", true);
-            context.addAttribute("adminApprovalTime", System.currentTimeMillis());
-
         } else if (action == 2) { // 驳回
             log.info("管理员驳回申请: {}, 原因: {}", context.getApplicationId(), opinion);
 
-            // 管理员驳回的特殊处理
-            context.addAttribute("rejectReason", opinion);
-            context.addAttribute("rejectByAdmin", true);
-            context.addAttribute("adminRejectTime", System.currentTimeMillis());
         }
     }
 
@@ -55,15 +47,13 @@ public class AdminApprovalState implements ApprovalState {
     public boolean canExecuteAction(ApprovalContext context, Integer action) {
         if (action == 1 || action == 2) { // 通过或驳回
             // 必须是管理员角色
-            // 假设管理员角色码为2，您可以根据实际数据库中的角色编码调整
-            if (context.getCurrentUser().getRoleCode() != 2) {
+            if (context.getCurrentUser().getRoleCode() != 1) {
                 log.warn("用户 {} 不是管理员，无权审批", context.getCurrentUser().getRealName());
                 return false;
             }
 
             // 管理员可以审批所有部门的申请，无需检查部门
             // 但可以检查其他权限，如是否在管理员组等
-
             return true;
         }
         return false;
@@ -91,7 +81,7 @@ public class AdminApprovalState implements ApprovalState {
 
     @Override
     public boolean isFinalState() {
-        return false;
+        return true;
     }
 
     @Override
