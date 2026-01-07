@@ -459,7 +459,7 @@ onMounted(async () => {
 .dashboard-card-primary {
   flex: 1;
   min-width: 200px;
-  background: #1890ff;
+  background: #2563eb;
   color: #fff;
 }
 
