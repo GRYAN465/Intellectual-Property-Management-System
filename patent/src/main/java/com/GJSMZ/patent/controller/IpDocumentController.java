@@ -69,7 +69,7 @@ public class IpDocumentController {
     @GetMapping("/search")
     public Resp<Map<String,Object>> search(@RequestParam(value = "keyword", required = false) String keyword,
                                    @RequestParam(value = "code", required = false) String code) {
-        // 1. 根据关键字找匹配的应用ID (通过申请人姓名搜索)
+        // 根据关键字找匹配的应用ID (通过申请人姓名搜索)
         List<Long> matchedAppIds = new ArrayList<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
             QueryWrapper<SysUser> userQw = new QueryWrapper<>();
@@ -84,7 +84,6 @@ public class IpDocumentController {
             }
         }
 
-        // 2. 执行搜索
         // 搜索文档
         QueryWrapper<IpDocument> qw = new QueryWrapper<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -151,7 +150,7 @@ public class IpDocumentController {
         }
         List<IpCopyright> copyrights = ipCopyrightMapper.selectList(cw);
 
-        // 3. 收集所有结果的 Application ID 并获取其申请人姓名
+        // 收集所有结果的 Application ID 并获取其申请人姓名
         Set<Long> allAppIds = new HashSet<>();
         docs.forEach(d -> allAppIds.add((long)d.getIpId()));
         patents.forEach(p -> allAppIds.add(p.getApplicationId()));
