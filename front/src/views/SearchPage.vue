@@ -14,7 +14,6 @@
       </div>
       <div class="toolbar-actions">
         <button class="ai-button" @click="openAiDialog">
-          <span class="ai-icon-small">🤖</span>
           AI 智能助手
         </button>
       </div>
@@ -25,7 +24,6 @@
       <div class="ai-dialog" @click.stop>
         <div class="ai-dialog-header">
           <div class="ai-title-group">
-            <span class="ai-icon">🤖</span>
             <span class="ai-title">AI 智能助手</span>
           </div>
           <button class="close-btn" @click="closeAiDialog">×</button>
@@ -190,23 +188,12 @@ const fetchData = async () => {
 
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       // Handle new map structure
-      const { documents, patents, trademarks, copyrights, applicantName, applicantNamesMap } = data
+      const { patents, trademarks, copyrights, applicantName, applicantNamesMap } = data
       
       const getApplicant = (appId, fallback) => {
         return (applicantNamesMap && applicantNamesMap[appId]) || applicantName || fallback
       }
 
-      if (Array.isArray(documents)) {
-        allItems = allItems.concat(documents.map(item => ({
-          id: 'doc_' + item.docId,
-          name: item.docName,
-          code: item.ipId,
-          applicant: getApplicant(item.ipId, item.userId),
-          team: '文档',
-          date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
-        })))
-      }
-      
       if (Array.isArray(patents)) {
         allItems = allItems.concat(patents.map(item => ({
           id: 'pat_' + item.applicationId,
@@ -239,16 +226,6 @@ const fetchData = async () => {
           date: item.publishDate
         })))
       }
-    } else if (Array.isArray(data)) {
-      // Fallback for array format
-      allItems = data.map(item => ({
-        id: item.docId,
-        name: item.docName,
-        code: item.ipId,
-        applicant: item.userId,
-        team: '文档',
-        date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
-      }))
     }
 
     rows.value = allItems

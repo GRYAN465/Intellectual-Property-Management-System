@@ -1,12 +1,15 @@
 package com.GJSMZ.patent.controller;
 
-import com.GJSMZ.patent.entity.IpDocument;
-import com.GJSMZ.patent.mapper.*;
 import com.GJSMZ.patent.entity.IpPatent;
 import com.GJSMZ.patent.entity.IpTrademark;
 import com.GJSMZ.patent.entity.IpCopyright;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.mapper.IpPatentMapper;
+import com.GJSMZ.patent.mapper.IpTrademarkMapper;
+import com.GJSMZ.patent.mapper.IpCopyrightMapper;
+import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
+import com.GJSMZ.patent.mapper.SysUserMapper;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import com.GJSMZ.patent.dto.Resp;
+import com.GJSMZ.patent.entity.IpDocument;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.ContentDisposition;
@@ -33,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.net.MalformedURLException;
+import com.GJSMZ.patent.mapper.IpDocumentMapper;
 
 @RestController
 @RequestMapping("/api/ip-documents")
@@ -84,24 +89,6 @@ public class IpDocumentController {
             }
         }
 
-        // 搜索文档
-        QueryWrapper<IpDocument> qw = new QueryWrapper<>();
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            final List<Long> ids = matchedAppIds;
-            qw.and(wrapper -> {
-                wrapper.like("doc_name", keyword.trim())
-                       .or().like("doc_type", keyword.trim())
-                       .or().like("doc_url", keyword.trim());
-                if (!ids.isEmpty()) {
-                    wrapper.or().in("ip_id", ids);
-                }
-            });
-        }
-        if (code != null && !code.trim().isEmpty()) {
-            qw.eq("ip_id", code.trim());
-        }
-        List<IpDocument> docs = ipDocumentMapper.selectList(qw);
-
         // 搜索专利
         QueryWrapper<IpPatent> pw = new QueryWrapper<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -152,7 +139,6 @@ public class IpDocumentController {
 
         // 收集所有结果的 Application ID 并获取其申请人姓名
         Set<Long> allAppIds = new HashSet<>();
-        docs.forEach(d -> allAppIds.add((long)d.getIpId()));
         patents.forEach(p -> allAppIds.add(p.getApplicationId()));
         trademarks.forEach(t -> allAppIds.add(t.getApplicationId()));
         copyrights.forEach(c -> allAppIds.add(c.getApplicationId()));
@@ -175,7 +161,6 @@ public class IpDocumentController {
         }
 
         Map<String,Object> result = new HashMap<>();
-        result.put("documents", docs);
         result.put("patents", patents);
         result.put("trademarks", trademarks);
         result.put("copyrights", copyrights);
