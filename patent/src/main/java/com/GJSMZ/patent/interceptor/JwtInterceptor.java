@@ -18,7 +18,7 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        // 关键1：设置响应为JSON格式，避免前端解析失败
+        // 设置响应为JSON格式，避免前端解析失败
         response.setContentType("application/json;charset=UTF-8");
 
         // 1. 获取Token
@@ -41,7 +41,7 @@ public class JwtInterceptor implements HandlerInterceptor {
                 response.getWriter().write(JSONUtil.toJsonStr(result));
                 return false;
             }
-            // 3. 将用户ID存入请求属性（你的原有逻辑，核心正确）
+            // 3. 将用户ID存入请求属性
             Long userId = jwtUtil.getUserIdFromToken(token);
             request.setAttribute("userId", userId);
             return true;

@@ -34,7 +34,8 @@
           </div>
           <div class="info-item">
             <label>账号权限</label>
-            <span>{{ userStore.userInfo.roleCode === 'admin' ? '管理员' : '普通用户' }}</span>
+            <span>{{userStore.userInfo.role === "admin" ? '管理员' : userStore.userInfo.role === "leader" ? '领导' : '普通用户' }}
+</span>
           </div>
           <div class="info-item">
             <label>性别</label>
