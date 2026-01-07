@@ -1,0 +1,13 @@
+import server from '@/utils/request.js';
+
+/**
+ * 通过审批
+ * @param params
+ * @returns {Promise<any>}
+ */
+export async function approveApplication(params){
+    console.log(params)
+    const response = await server.post('/api/approval/action', params);
+    console.log(response.data)
+    return response.data
+}
