@@ -91,7 +91,7 @@ CREATE TABLE `ip_application_submit` (
                                          PRIMARY KEY (`application_id`),
                                          KEY `idx_ip_applicant` (`applicant_id`),
                                          KEY `idx_ip_apply_dept` (`apply_dept_id`),
-                                         KEY `idx_ip_type_status_step` (`ip_type`, `approval_status`, `current_step`),
+                                         KEY `idx_ip_type_status_step` (`ip_type`, `current_step`),
                                          KEY `idx_ip_apply_time` (`apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识产权申请提交表';
 
