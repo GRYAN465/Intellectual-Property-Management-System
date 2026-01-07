@@ -1,5 +1,6 @@
 package com.GJSMZ.patent.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -27,6 +28,8 @@ public class IpApplicationSubmitServiceImpl extends ServiceImpl<IpApplicationSub
     private SysUserMapper sysUserMapper;
     @Autowired
     private SysDeptMapper sysDeptMapper;
+    @Autowired
+    private IpDocumentMapper ipDocumentMapper;
 
     @Override
     public Page<IpApplicationSubmit> getIpList(Long deptId, Integer ipType, Integer page, Integer size) {
@@ -95,6 +98,11 @@ public class IpApplicationSubmitServiceImpl extends ServiceImpl<IpApplicationSub
                 }
             }
         }
+
+        // 4. 查相关文档
+        QueryWrapper<IpDocument> docQw = new QueryWrapper<>();
+        docQw.eq("ip_id", applicationId);
+        vo.setDocuments(ipDocumentMapper.selectList(docQw));
 
         return vo;
     }

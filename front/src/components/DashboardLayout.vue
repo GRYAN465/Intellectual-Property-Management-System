@@ -20,12 +20,11 @@
           <span class="icon">🏠</span>{{ userStore.userInfo.role === 'admin' ? '管理员仪表盘' : '个人仪表盘' }}
         </router-link>
 
-        <!-- 管理员可见：专利处理页 -->
-        <router-link v-if="isAdmin" to="/manager" class="nav-item" active-class="active">
+        <!-- 非普通用户可见：专利处理页 -->
+        <router-link v-if="!isNormal" to="/manager" class="nav-item" active-class="active">
           <span class="icon">📄</span>专利处理页
         </router-link>
-
-        <!-- 普通用户可见区域：申请页+续费+续费记录 -->
+        <!-- 非管理员可见：申请部分 -->
         <template v-if="!isAdmin">
           <!-- 一级菜单：知识产权申请页 -->
           <div class="nav-group" :class="{ open: isApplyOpen }">
@@ -52,23 +51,20 @@
             <span class="icon">🔁</span>知识产权续费
           </router-link>
         </template>
-
-        <!-- 续费记录 -->
+        <!-- 全可见：续费记录 -->
         <router-link to="/ipRenewRecord" class="nav-item" active-class="active">
           <span class="icon">📜</span>续费记录
         </router-link>
-        <!-- 所有角色可见：搜索页 -->
+        <!-- 全可见：搜索页 -->
         <router-link to="/search" class="nav-item" active-class="active">
           <span class="icon">🔍</span>搜索页
         </router-link>
-
-        <!-- 所有角色可见：消息中心 -->
+        <!-- 全可见：消息中心 -->
         <router-link to="/message" class="nav-item" active-class="active">
           <span class="icon">🔔</span>消息中心
         </router-link>
       </nav>
-
-      <!-- 普通用户可见：个人中心导航组 -->
+      <!-- 非管理员可见：个人中心导航组 -->
       <template v-if="!isAdmin">
         <div class="nav-section">个人中心</div>
         <nav class="nav-list">
@@ -127,8 +123,9 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore() // 实例化用户仓库
 
-// 核心：管理员判断计算属性
+// 角色权限判断计算属性
 const isAdmin = computed(() => userStore.userInfo.role === 'admin')
+const isNormal = computed(() => userStore.userInfo.role === 'normal')
 
 // 二级路由集合：用于自动高亮父级、自动展开
 const applyRoutes = ['/PatentApplication', '/TrademarkApplication', '/CopyrightApplication']
@@ -141,7 +138,6 @@ const isApplyOpen = ref(false)
 // 控制退出登录菜单显隐
 const showLogoutMenu = ref(false)
 
-// 仅普通用户时监听申请页路由展开
 watch(
     () => route.path,
     (p) => {
@@ -184,8 +180,8 @@ watch(isAdmin, () => {
 .ip-dashboard {
   display: grid;
   grid-template-columns: 230px 1fr;
-  height: 100vh; /* ✅ 关键：固定视口高度 */
-  overflow: hidden; /* ✅ 关键：整体不滚动，滚动交给右侧 main */
+  height: 100vh;
+  overflow: hidden;
   background: #f5f7fa;
   color: #1f2937;
 }
@@ -198,10 +194,10 @@ watch(isAdmin, () => {
   flex-direction: column;
   gap: 24px;
 
-  position: sticky; /* ✅ 关键：侧边栏固定 */
+  position: sticky;
   top: 0;
-  height: 100vh; /* ✅ 关键：填满视口 */
-  overflow-y: auto; /* ✅ 侧边栏内容多时自己滚 */
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .logo {
@@ -268,7 +264,7 @@ watch(isAdmin, () => {
   text-align: center;
 }
 
-/* ✅ 申请页父级 + 子级样式 */
+
 .nav-group {
   display: flex;
   flex-direction: column;
@@ -333,8 +329,8 @@ watch(isAdmin, () => {
   padding: 20px 26px;
   gap: 18px;
 
-  height: 100vh; /* ✅ 关键：右侧固定高度 */
-  overflow-y: auto; /* ✅ 关键：右侧滚动 */
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .topbar {
@@ -378,7 +374,7 @@ watch(isAdmin, () => {
   border-radius: 10px;
   border: 1px solid #e5e7eb;
   cursor: pointer;
-  position: relative; /* 为下拉菜单定位 */
+  position: relative;
 }
 
 .user-avatar {
@@ -392,7 +388,7 @@ watch(isAdmin, () => {
   font-weight: 700;
 }
 
-/* 新增：退出登录菜单样式 */
+/* 退出登录菜单样式 */
 .logout-menu {
   position: absolute;
   top: 100%;
@@ -432,7 +428,7 @@ watch(isAdmin, () => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-height: 0; /* 防止内容溢出 */
+  min-height: 0;
   flex: 1;
 }
 

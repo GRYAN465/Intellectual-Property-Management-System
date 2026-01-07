@@ -1,22 +1,20 @@
 <template>
   <DashboardLayout pageTitle="搜索页">
     <div class="toolbar">
-      <div class="toolbar-left">
-        <button class="pill active">导出专利</button>
-        <button class="pill ghost">已选 {{ selectedCount }} 项</button>
-      </div>
-      <div class="toolbar-right">
+      <div class="search-group">
         <div class="search-box">
-          <input v-model="searchCode" placeholder="输入专利编号" @keyup.enter="fetchData" />
-          <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
+          <span class="search-icon">🆔</span>
+          <input v-model="searchCode" placeholder="通过申请编号搜索" @keyup.enter="fetchData" />
         </div>
-        <!-- 所属团队筛选已移除 -->
         <div class="search-box wide">
-          <input v-model="globalSearch" placeholder="输入你需要搜索的专利" @keyup.enter="fetchData" />
-          <span class="search-icon" @click="fetchData" style="cursor: pointer;">🔍</span>
+          <span class="search-icon">🔍</span>
+          <input v-model="globalSearch" placeholder="搜索专利名称、申请人或关键词" @keyup.enter="fetchData" />
         </div>
-        <button class="icon-btn ai-btn" @click="openAiDialog" title="AI 助手">
-          🤖
+        <button class="primary-search-btn" @click="fetchData">立即搜索</button>
+      </div>
+      <div class="toolbar-actions">
+        <button class="ai-button" @click="openAiDialog">
+          AI 智能助手
         </button>
       </div>
     </div>
@@ -26,7 +24,6 @@
       <div class="ai-dialog" @click.stop>
         <div class="ai-dialog-header">
           <div class="ai-title-group">
-            <span class="ai-icon">🤖</span>
             <span class="ai-title">AI 智能助手</span>
           </div>
           <button class="close-btn" @click="closeAiDialog">×</button>
@@ -67,7 +64,6 @@
       <table>
         <thead>
           <tr>
-            <th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
             <th>专利名称</th>
             <th>专利编号</th>
             <th>专利申请人</th>
@@ -78,7 +74,6 @@
         </thead>
         <tbody>
           <tr v-for="row in pagedRows" :key="row.id">
-            <td><input type="checkbox" :checked="isSelected(row.id)" @change="toggleRow(row.id)" /></td>
             <td>{{ row.name }}</td>
             <td>{{ row.code }}</td>
             <td>{{ row.applicant }}</td>
@@ -86,7 +81,6 @@
             <td>{{ row.date }}</td>
             <td class="actions align-right">
               <a href="javascript:;" class="link" @click="viewDetail(row)">详情</a>
-              <a href="javascript:;" class="link danger">删除</a>
             </td>
           </tr>
         </tbody>
@@ -120,7 +114,6 @@ const rows = ref([])
 
 const searchCode = ref('')
 const globalSearch = ref('')
-const selected = ref(new Set())
 
 // AI Dialog State
 const aiDialogVisible = ref(false)
@@ -195,27 +188,20 @@ const fetchData = async () => {
 
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       // Handle new map structure
-      const { documents, patents, trademarks, copyrights } = data
+      const { patents, trademarks, copyrights, applicantName, applicantNamesMap } = data
       
-      if (Array.isArray(documents)) {
-        allItems = allItems.concat(documents.map(item => ({
-          id: 'doc_' + item.docId,
-          name: item.docName,
-          code: item.ipId,
-          applicant: item.userId,
-          team: '文档',
-          date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
-        })))
+      const getApplicant = (appId, fallback) => {
+        return (applicantNamesMap && applicantNamesMap[appId]) || applicantName || fallback
       }
-      
+
       if (Array.isArray(patents)) {
         allItems = allItems.concat(patents.map(item => ({
           id: 'pat_' + item.applicationId,
           name: item.ipName,
           code: item.applicationId,
-          applicant: item.rightSubject,
+          applicant: getApplicant(item.applicationId, item.rightSubject),
           team: '专利',
-          date: item.authorizationDate
+          date: item.publicationDate
         })))
       }
       
@@ -224,7 +210,7 @@ const fetchData = async () => {
           id: 'tm_' + item.applicationId,
           name: item.ipName,
           code: item.applicationId,
-          applicant: item.rightSubject,
+          applicant: getApplicant(item.applicationId, item.rightSubject),
           team: '商标',
           date: item.approvalRegDate
         })))
@@ -235,21 +221,11 @@ const fetchData = async () => {
           id: 'cpy_' + item.applicationId,
           name: item.ipName,
           code: String(item.applicationId),
-          applicant: item.copyrightOwner,
+          applicant: getApplicant(item.applicationId, item.copyrightOwner),
           team: '著作权',
           date: item.publishDate
         })))
       }
-    } else if (Array.isArray(data)) {
-      // Fallback for array format
-      allItems = data.map(item => ({
-        id: item.docId,
-        name: item.docName,
-        code: item.ipId,
-        applicant: item.userId,
-        team: '文档',
-        date: item.uploadTime ? new Date(item.uploadTime).toLocaleString() : ''
-      }))
     }
 
     rows.value = allItems
@@ -266,9 +242,6 @@ const pagedRows = computed(() => {
   return rows.value.slice(start, end)
 })
 
-const selectedCount = computed(() => selected.value.size)
-const allSelected = computed(() => pagedRows.value.length > 0 && pagedRows.value.every(row => selected.value.has(row.id)))
-
 const totalPages = computed(() => Math.ceil(totalItems.value / pageSize))
 const visiblePages = computed(() => {
   const start = Math.max(1, currentPage.value - 2)
@@ -279,23 +252,6 @@ const visiblePages = computed(() => {
 })
 
 // 已移除所属团队下拉，相关方法不再需要
-
-const toggleRow = id => {
-  const next = new Set(selected.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  selected.value = next
-}
-
-const toggleAll = event => {
-  const checked = event.target.checked
-  const next = new Set(selected.value)
-  if (checked) pagedRows.value.forEach(row => next.add(row.id))
-  else pagedRows.value.forEach(row => next.delete(row.id))
-  selected.value = next
-}
-
-const isSelected = id => selected.value.has(id)
 
 const jumpTo = page => {
   if (page < 1 || page > totalPages.value) return
@@ -339,122 +295,106 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  background: #fff;
+  padding: 16px 20px;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
 }
 
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pill {
-  padding: 8px 16px;
-  border-radius: 18px;
-  border: none;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pill.ghost {
-  background: #f3f4f6;
-  color: #4b5563;
-}
-
-.pill.active {
-  background: #2563eb;
-  color: #fff;
-}
-
-.toolbar-right {
+.search-group {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
 }
 
 .search-box {
   position: relative;
   display: flex;
   align-items: center;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  border: 1px solid transparent;
   border-radius: 12px;
-  padding: 0 10px;
-  min-width: 200px;
+  padding: 0 14px;
+  transition: all 0.2s;
+  flex: 1;
+  max-width: 300px;
+}
+
+.search-box:focus-within {
+  background: #fff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
 }
 
 .search-box.wide {
-  min-width: 260px;
+  max-width: 450px;
 }
 
 .search-box input {
   border: none;
   outline: none;
   background: transparent;
-  padding: 10px 6px;
+  padding: 12px 8px;
   width: 100%;
   font-size: 14px;
+  color: #1f2937;
+}
+
+.search-box input::placeholder {
+  color: #9ca3af;
 }
 
 .search-icon {
-  color: #9ca3af;
   font-size: 16px;
+  flex-shrink: 0;
 }
 
-.select {
-  position: relative;
-  min-width: 140px;
-  padding: 10px 12px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+.primary-search-btn {
+  padding: 10px 24px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.2s;
+}
+
+.primary-search-btn:hover {
+  background: #1d4ed8;
+}
+
+.toolbar-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-button {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  color: #374151;
-}
-
-.select-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
-  z-index: 10;
-  overflow: hidden;
-}
-
-.select-item {
-  padding: 10px 12px;
-  cursor: pointer;
-}
-
-.select-item:hover,
-.select-item.selected {
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-/* AI Dialog Styles */
-.ai-btn {
+  padding: 10px 20px;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: white;
   border: none;
-  font-size: 20px;
-  display: grid;
-  place-items: center;
-  transition: transform 0.2s;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
 }
 
-.ai-btn:hover {
-  transform: scale(1.05);
+.ai-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.3);
+}
+
+.ai-icon-small {
+  font-size: 18px;
 }
 
 .ai-dialog-overlay {
@@ -667,11 +607,6 @@ th,
   white-space: nowrap;
 }
 
-th:first-child,
- td:first-child {
-  width: 56px;
-}
-
 tbody tr:hover {
   background: #f8fafc;
 }
@@ -685,10 +620,6 @@ tbody tr:hover {
 .link {
   color: #2563eb;
   text-decoration: none;
-}
-
-.link.danger {
-  color: #ef4444;
 }
 
 .align-right {

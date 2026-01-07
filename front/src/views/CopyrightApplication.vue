@@ -405,6 +405,7 @@ import {
   Close
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
+import {useUserStore} from "@/store/userStore";
 
 const router = useRouter()
 const formRef = ref()
@@ -517,7 +518,26 @@ const expireDateComputed = computed(() => {
   }
   return ''
 })
-
+const userStore = useUserStore()
+// 创建计算属性来自动设置申请人ID
+const applicantId = computed({
+  get: () => {
+    // 优先使用userStore中的用户ID
+    return formData.applicantId || userStore.userInfo.userId || ''
+  },
+  set: (value) => {
+    // 禁止外部修改，只有在初始设置时允许
+    if (!formData.applicantId && value) {
+      formData.applicantId = value
+    }
+  }
+})
+onMounted(() => {
+  // 组件挂载时自动设置当前用户ID
+  if (userStore.userInfo.userId) {
+    formData.applicantId = userStore.userInfo.userId
+  }
+})
 // 上传配置
 const uploadAction = '/api/upload' // 替换为实际的上传接口
 

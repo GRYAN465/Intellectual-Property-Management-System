@@ -119,14 +119,25 @@ const ipTypeMap = reactive({
 const getPendingRenewIpList = async () => {
   listLoading.value = true
   try {
-    const data = await getPendingRenewIp({
+    const res = await getPendingRenewIp({
       pageNum: pageNum.value,
       pageSize: pageSize.value,
       ipName: searchForm.ipName,
       ipId: searchForm.ipId
     })
+
+    // service 拦截器返回结构：{ code, msg, data, ... }
+    const data = res?.data
     tableData.value = data?.records || []
     total.value = data?.total || 0
+
+    // 调试：确认前端实际拿到的 records
+    // eslint-disable-next-line no-console
+    console.log('[IpRenewPage] pending response:', res)
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[IpRenewPage] pending load failed:', e)
+    ElMessage.error(e?.message || '加载待续费列表失败')
   } finally {
     listLoading.value = false
   }
@@ -171,6 +182,32 @@ const formatYmd = (dateString) => {
   return isNaN(d.getTime()) ? '' : toYmd(d)
 }
 
+// 纯日期字符串工具（避免 Date/时区导致的偏移）
+const parseYmd = (ymd) => {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return null
+  const y = Number(m[1])
+  const mo = Number(m[2])
+  const d = Number(m[3])
+  if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(d)) return null
+  return { y, mo, d }
+}
+
+const daysInMonth = (y, mo) => {
+  // mo: 1-12
+  return new Date(y, mo, 0).getDate()
+}
+
+const addYearsYmd = (ymd, years) => {
+  const p = parseYmd(ymd)
+  if (!p) return ''
+  const y2 = p.y + Number(years)
+  const maxDay = daysInMonth(y2, p.mo)
+  const d2 = Math.min(p.d, maxDay)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${y2}-${pad(p.mo)}-${pad(d2)}`
+}
+
 // -------------------- 续费弹窗 + 提交 --------------------
 const renewDialogVisible = ref(false)
 const renewYears = ref(1)
@@ -192,16 +229,19 @@ const submitRenew = async () => {
     return
   }
 
-  const exp = row?.expirationTime ? new Date(row.expirationTime) : null
-  if (!exp || Number.isNaN(exp.getTime())) {
+  // 后端返回 expirationTime 通常是 YYYY-MM-DD；这里强制用字符串运算避免时区偏移
+  const expirationYmd = formatYmd(row?.expirationTime)
+  if (!expirationYmd) {
     ElMessage.error('到期时间无效，无法续费')
     return
   }
 
-  const renewUntil = toYmd(exp)
-  const valid = new Date(exp)
-  valid.setFullYear(valid.getFullYear() + years)
-  const validUntil = toYmd(valid)
+  const renewUntil = expirationYmd
+  const validUntil = addYearsYmd(expirationYmd, years)
+  if (!validUntil) {
+    ElMessage.error('续费到期时间计算失败')
+    return
+  }
 
   renewSubmitting.value = true
   try {
@@ -212,7 +252,6 @@ const submitRenew = async () => {
       validUntil,
       renewProofUrl: '',
       renewStatus: ''
-      // renewUserId / renewDeptId 由后端根据登录态注入
     })
 
     ElMessage.success('续费成功')

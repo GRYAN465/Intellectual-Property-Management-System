@@ -76,7 +76,7 @@
         </if>
 
         ORDER BY x.expiration_time ASC
-        LIMIT #{pageSize} OFFSET #{pageNum}
+        LIMIT #{pageSize} OFFSET #{start}
     </select>
 
     <select id="selectPendingRenewIpCount" resultType="long">

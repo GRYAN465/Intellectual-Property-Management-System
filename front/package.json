@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
+    "@fortawesome/fontawesome-free": "^7.1.0",
     "axios": "^1.13.2",
     "core-js": "^3.8.3",
     "echarts": "^6.0.0",

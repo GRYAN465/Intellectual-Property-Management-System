@@ -50,7 +50,13 @@ public class AuthController {
         userInfo.put("phone", user.getPhone());
         userInfo.put("email", user.getEmail());
         userInfo.put("position", user.getPosition());
-        result.put("data", userInfo);
+        if(user.getRoleCode()==0) {
+            userInfo.put("role","normal");
+        }else if(user.getRoleCode()==1) {
+            userInfo.put("role","admin");
+        }else if(user.getRoleCode()==2) {
+            userInfo.put("role","leader");
+        }
         if (user.getGender() == null) {
             userInfo.put("gender", "未知");
         } else if (user.getGender() == 1) {
@@ -61,6 +67,7 @@ public class AuthController {
             userInfo.put("gender", "未知");
         };
         userInfo.put("createTime", user.getCreateTime());
+        result.put("data", userInfo);
         return result;
     }
 

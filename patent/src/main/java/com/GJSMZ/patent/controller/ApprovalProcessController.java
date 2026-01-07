@@ -1,0 +1,74 @@
+package com.GJSMZ.patent.controller;
+
+import com.GJSMZ.patent.approval.ApprovalResult;
+import com.GJSMZ.patent.dto.ApprovalActionDTO;
+import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
+import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.service.ApprovalService;
+import com.GJSMZ.patent.util.Result;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 审批流程控制器
+ */
+@Slf4j
+@Validated
+@RestController
+@RequestMapping("/api/approval")
+public class ApprovalProcessController {
+
+    @Autowired
+    private ApprovalService approvalService;
+
+    /**
+     * 将草稿状态的申请提交审批
+     * @param applicationId
+     * @param currentUser
+     * @return
+     */
+    @PostMapping("/submit/{applicationId}")
+    public Result<Long> submitApplication(
+        @PathVariable Long applicationId,
+        @RequestAttribute SysUser currentUser) {
+
+        log.info("提交申请，申请ID: {}, 用户: {}", applicationId, currentUser.getRealName());
+
+        try {
+//            approvalService.(applicationId, currentUser);
+
+            return Result.success(applicationId);
+
+        } catch (Exception e) {
+            log.error("提交申请失败，申请ID: {}", applicationId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+    //对申请进行审批操作（通过/驳回）
+    @PostMapping("/action")
+    public Result<Boolean> executeApproval(
+             @Valid @RequestBody ApprovalActionDTO dto) {
+        log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
+                dto.getApplicationId(),  dto.getApprovalAction());
+        SysUser user = new SysUser();
+        user.setRoleCode(2);
+        user.setRealName("wddwqwcfe");
+        user.setUserId(1L);
+        try {
+            ApprovalResult result = approvalService.approveApplication(dto, user);
+
+            if (result.isSuccess()) {
+                return Result.success(true);
+            } else {
+                return Result.error(result.getMessage());
+            }
+        } catch (Exception e) {
+            log.error("审批操作失败，申请ID: {}", dto.getApplicationId(), e);
+            return Result.error(e.getMessage());
+        }
+    }
+}

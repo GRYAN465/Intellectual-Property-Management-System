@@ -34,7 +34,8 @@
           </div>
           <div class="info-item">
             <label>账号权限</label>
-            <span>{{ userStore.userInfo.roleCode === 'admin' ? '管理员' : '普通用户' }}</span>
+            <span>{{userStore.userInfo.role === "admin" ? '管理员' : userStore.userInfo.role === "leader" ? '领导' : '普通用户' }}
+</span>
           </div>
           <div class="info-item">
             <label>性别</label>
@@ -802,13 +803,29 @@ thead {
   z-index: 1;
 }
 
-th, td {
+/* 表头单元格*/
+th {
   padding: 12px 16px;
   font-size: 14px;
   border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  font-weight: 600;
 }
 
-.align-right {
+/* 内容单元格*/
+td {
+  padding: 12px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 操作单独右对齐 */
+th.align-right,
+td.align-right {
   text-align: right;
 }
 

@@ -85,14 +85,13 @@ CREATE TABLE `ip_application_submit` (
                                          `applicant_id`   BIGINT       NOT NULL COMMENT '申请人ID（sys_user.user_id）',
                                          `apply_dept_id`  BIGINT       NOT NULL COMMENT '申请部门ID（sys_dept.dept_id）',
                                          `apply_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
-                                         `approval_status` TINYINT     NOT NULL DEFAULT 0 COMMENT '审批状态：0-待审核，1-已提交',
-                                         `current_step`   TINYINT      NOT NULL DEFAULT 1 COMMENT '当前步骤：1-申请，2-组长审批，3-管理员审批，4-已通过 5-已入库',
+                                         `current_step`   TINYINT      NOT NULL DEFAULT 1 COMMENT '当前步骤：0-草稿 1-申请，2-组长审批，3-管理员审批，4-已入库 5-驳回 ',
                                          `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                          `update_time`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                          PRIMARY KEY (`application_id`),
                                          KEY `idx_ip_applicant` (`applicant_id`),
                                          KEY `idx_ip_apply_dept` (`apply_dept_id`),
-                                         KEY `idx_ip_type_status_step` (`ip_type`, `approval_status`, `current_step`),
+                                         KEY `idx_ip_type_status_step` (`ip_type`, `current_step`),
                                          KEY `idx_ip_apply_time` (`apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识产权申请提交表';
 
@@ -100,7 +99,8 @@ CREATE TABLE `ip_application_submit` (
 CREATE TABLE `ip_approval_process` (
                                        `process_id`         BIGINT      NOT NULL AUTO_INCREMENT COMMENT '流程ID',
                                        `application_id`     BIGINT      NOT NULL COMMENT '关联申请ID（ip_application_submit.application_id）',
-                                       `approver_role_code` VARCHAR(20) NOT NULL COMMENT '审批人角色编码：LEADER/ADMIN',
+                                       `approver_role_code` TINYINT NOT NULL COMMENT '审批人角色编码：012，根据角色表',
+                                       `approver_name`    VARCHAR(50)  NULL COMMENT '审批人用户名',
                                        `approver_id`        BIGINT      NOT NULL COMMENT '审批人用户ID（sys_user.user_id）',
                                        `approval_action`    TINYINT     NOT NULL COMMENT '审批动作：1-通过，2-驳回',
                                        `approval_opinion`   VARCHAR(200) NULL COMMENT '审批意见',

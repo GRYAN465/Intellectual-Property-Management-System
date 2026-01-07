@@ -25,7 +25,7 @@
             <div class="card-title">暂无待办</div>
             <div class="card-badge badge-info">提示</div>
           </div>
-          <div class="card-sub">你当前没有未处理的审批/缴费提醒</div>
+          <div class="card-sub">你当前没有未处理的事件提醒</div>
         </div>
       </div>
 
@@ -35,11 +35,17 @@
       <div class="toolbar">
         <div class="tabs">
           <button class="tab" :class="{ active: filters.tab === 'all' }" @click="setTab('all')">全部</button>
+
           <button class="tab" :class="{ active: filters.tab === 'unread' }" @click="setTab('unread')">
             未读
             <span v-if="summary.unreadTotal" class="pill">{{ summary.unreadTotal }}</span>
           </button>
-          <button class="tab" :class="{ active: filters.tab === 'todo' }" @click="setTab('todo')">待处理</button>
+
+          <!-- ✅ 待处理旁边加小数字 -->
+          <button class="tab" :class="{ active: filters.tab === 'todo' }" @click="setTab('todo')">
+            待处理
+            <span v-if="todoTotal" class="pill">{{ todoTotal }}</span>
+          </button>
         </div>
 
         <div class="filters">
@@ -56,9 +62,14 @@
             <option value="FEE_PAID">已缴费</option>
           </select>
 
-          <input v-model="filters.keyword" class="input" placeholder="搜索：标题/摘要…" @keyup.enter="reload()" />
+          <input
+              v-model="filters.keyword"
+              class="input"
+              placeholder="搜索：标题/摘要…"
+              @keyup.enter="reload()"
+          />
 
-          <button class="btn" @click="reload()">刷新</button>
+          <button class="btn" @click="reload()">搜索</button>
           <button class="btn ghost" @click="clearFilters()">重置</button>
         </div>
       </div>
@@ -93,7 +104,10 @@
                 v-for="m in messages"
                 :key="m.message_id"
                 class="item"
-                :class="{ active: selected?.message_id === m.message_id, unread: m.read_status === 0 }"
+                :class="{
+                active: selected?.message_id === m.message_id,
+                unread: m.read_status === 0
+              }"
                 @click="openMessage(m)"
             >
               <div class="item-left" @click.stop>
@@ -106,7 +120,9 @@
 
               <div class="item-main">
                 <div class="row1">
-                  <span class="tag" :class="`tag-${tagLevel(m.event_type)}`">{{ eventTypeLabel(m.event_type) }}</span>
+                  <span class="tag" :class="`tag-${tagLevel(m.event_type)}`">
+                    {{ eventTypeLabel(m.event_type) }}
+                  </span>
                   <span class="title">{{ m.title }}</span>
                 </div>
 
@@ -122,8 +138,12 @@
               </div>
 
               <div class="item-actions" @click.stop>
-                <button class="icon" title="标记已读" @click="markRead(m)">👁️</button>
-                <button v-if="isTodoType(m.event_type)" class="icon" title="标记已处理" @click="markHandled(m)">
+                <button
+                    v-if="isTodoType(m.event_type)"
+                    class="icon"
+                    title="标记已处理"
+                    @click="markHandled(m)"
+                >
                   ✅
                 </button>
                 <button class="icon" title="删除" @click="deleteOne(m)">🗑️</button>
@@ -184,14 +204,18 @@
                 </div>
               </div>
 
-              <!-- 申请流程图组件 -->
               <div class="section" v-if="showApprovalFlow">
                 <div class="section-title">申请流程</div>
 
                 <div v-if="flowLoading" class="flow-loading">流程加载中…</div>
                 <div v-else-if="!approvalFlow" class="flow-loading">暂无流程数据</div>
                 <div v-else class="stepper">
-                  <div v-for="(node, idx) in approvalFlow.nodes" :key="node.key" class="step" :class="stepClass(node)">
+                  <div
+                      v-for="(node, idx) in approvalFlow.nodes"
+                      :key="node.key"
+                      class="step"
+                      :class="stepClass(node)"
+                  >
                     <div class="dot">{{ idx + 1 }}</div>
                     <div class="info">
                       <div class="line1">
@@ -215,12 +239,9 @@
             </div>
 
             <div class="detail-actions">
-              <button class="btn" @click="markRead(selected)">标记已读</button>
-
               <button v-if="isTodoType(selected.event_type)" class="btn" @click="markHandled(selected)">
                 标记已处理
               </button>
-
               <button class="btn ghost" @click="goBiz(selected)">{{ primaryActionText(selected) }}</button>
               <button class="btn danger" @click="deleteOne(selected)">删除</button>
             </div>
@@ -236,8 +257,6 @@ import { computed, onMounted, ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '../components/DashboardLayout.vue'
 import { useUserStore } from '@/store/userStore'
-
-// ✅ 改动：所有 API（含 timeline）统一从 messages.js 引入
 import {
   apiFetchSummary,
   apiFetchMessages,
@@ -248,22 +267,20 @@ import {
 } from '@/api/messages'
 
 const router = useRouter()
-
-// ===========================
-// 用户信息
-// ===========================
 const userStore = useUserStore()
+
 const currentUser = {
   user_id: userStore.userInfo.userId,
   real_name: userStore.userInfo.name
 }
+console.log('当前用户：', currentUser)
 
 if (!currentUser.user_id) {
   router.push({ path: '/auth', query: { type: 'login' } })
 }
 
 // ===========================
-// 核心状态定义
+// 核心状态
 // ===========================
 const loading = ref(false)
 const messages = ref([])
@@ -294,7 +311,47 @@ const flowLoading = ref(false)
 const approvalFlow = ref(null)
 
 // ===========================
-// 计算属性
+// 兼容：后端字段 camelCase/snake_case
+// ===========================
+function normalizeMsg(raw = {}) {
+  return {
+    ...raw,
+    message_id: raw.message_id ?? raw.messageId,
+    biz_type: raw.biz_type ?? raw.bizType,
+    biz_id: raw.biz_id ?? raw.bizId,
+    event_type: raw.event_type ?? raw.eventType,
+    deep_link: raw.deep_link ?? raw.deepLink,
+    create_time: raw.create_time ?? raw.createTime,
+    read_status: raw.read_status ?? raw.readStatus ?? 0,
+    handle_status: raw.handle_status ?? raw.handleStatus ?? 0,
+    payload: raw.payload ?? null
+  }
+}
+
+function normalizeSummary(s = {}) {
+  return {
+    leaderTodo: s.leaderTodo ?? s.leader_todo ?? 0,
+    adminTodo: s.adminTodo ?? s.admin_todo ?? 0,
+    rejected: s.rejected ?? 0,
+    feeConfirm: s.feeConfirm ?? s.fee_confirm ?? 0,
+    feePaid: s.feePaid ?? s.fee_paid ?? 0,
+    submitted: s.submitted ?? 0,
+    unreadTotal: s.unreadTotal ?? s.unread_total ?? 0
+  }
+}
+
+function normalizeTimeline(t = null) {
+  if (!t) return null
+  return {
+    ...t,
+    application_id: t.application_id ?? t.applicationId,
+    applicant_id: t.applicant_id ?? t.applicantId,
+    nodes: Array.isArray(t.nodes) ? t.nodes : []
+  }
+}
+
+// ===========================
+// Computed
 // ===========================
 const cards = computed(() => [
   { key: 'leaderTodo', title: '组长待审批', badge: '待办', level: 'warn', count: summary.leaderTodo, sub: '你需要处理的组长审批' },
@@ -320,6 +377,11 @@ const showApprovalFlow = computed(() => {
   return approvalFlow.value.applicant_id === currentUser.user_id
 })
 
+// ✅ 待处理总数（用于 tab 小数字）
+const todoTotal = computed(() => {
+  return (summary.leaderTodo || 0) + (summary.adminTodo || 0) + (summary.feeConfirm || 0)
+})
+
 // ===========================
 // Helpers
 // ===========================
@@ -343,8 +405,8 @@ function eventTypeLabel(eventType) {
 }
 
 function tagLevel(eventType) {
-  if (eventType.includes('REJECTED')) return 'danger'
-  if (eventType.includes('TODO')) return 'warn'
+  if (String(eventType || '').includes('REJECTED')) return 'danger'
+  if (String(eventType || '').includes('TODO')) return 'warn'
   if (eventType === 'FEE_CONFIRM') return 'warn'
   if (eventType === 'FEE_PAID') return 'ok'
   if (eventType === 'APP_SUBMIT_SUCCESS') return 'info'
@@ -360,9 +422,7 @@ function primaryActionText(m) {
 }
 
 function formatTime(dt, full = false) {
-  if (!dt) return ''
-  const safe = typeof dt === 'string' ? dt.replace(' ', 'T') : dt
-  const d = new Date(safe)
+  const d = new Date(dt)
   if (Number.isNaN(d.getTime())) return String(dt || '')
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -374,8 +434,7 @@ function formatTime(dt, full = false) {
 
 function prettyJson(obj) {
   try {
-    const v = typeof obj === 'string' ? JSON.parse(obj) : obj
-    return JSON.stringify(v, null, 2)
+    return JSON.stringify(obj, null, 2)
   } catch (e) {
     return String(obj)
   }
@@ -388,7 +447,11 @@ function stateClass(state) {
   return ''
 }
 function stepClass(node) {
-  return { done: node.state === 'DONE', pending: node.state === 'PENDING', rejected: node.state === 'REJECTED' }
+  return {
+    done: node.state === 'DONE',
+    pending: node.state === 'PENDING',
+    rejected: node.state === 'REJECTED'
+  }
 }
 
 // ===========================
@@ -483,10 +546,6 @@ function goPage(p) {
 }
 
 function goBiz(m) {
-  if (m.deep_link) {
-    router.push(m.deep_link)
-    return
-  }
   if (m.biz_type === 'APPROVAL') {
     router.push({ path: '/manager', query: { application_id: m.biz_id } })
     return
@@ -499,7 +558,7 @@ function goBiz(m) {
 }
 
 // ===========================
-// Data Loading (Real API)
+// Data loading
 // ===========================
 async function reload() {
   await Promise.all([loadSummary(), loadMessages()])
@@ -507,7 +566,7 @@ async function reload() {
 
 async function loadSummary() {
   const s = await apiFetchSummary()
-  Object.assign(summary, s)
+  Object.assign(summary, normalizeSummary(s))
 }
 
 async function loadMessages() {
@@ -520,8 +579,8 @@ async function loadMessages() {
       eventType: filters.eventType,
       keyword: filters.keyword
     })
-    messages.value = res.list
-    total.value = res.total
+    messages.value = (res?.list || []).map(normalizeMsg)
+    total.value = res?.total ?? 0
     checkedIds.value = []
 
     if (selected.value && !messages.value.find((x) => x.message_id === selected.value.message_id)) {
@@ -536,7 +595,8 @@ async function loadMessages() {
 async function loadApprovalFlow(applicationId) {
   flowLoading.value = true
   try {
-    approvalFlow.value = await apiFetchApprovalTimeline(applicationId)
+    const t = await apiFetchApprovalTimeline(applicationId)
+    approvalFlow.value = normalizeTimeline(t)
   } finally {
     flowLoading.value = false
   }
@@ -552,13 +612,15 @@ async function markRead(m, silent = false) {
 async function markHandled(m) {
   if (m.handle_status === 1) return
   await apiMarkHandled(m.message_id)
+
   m.handle_status = 1
+  m.read_status = 1 // ✅ handled 即 read：立刻同步 UI
+
   await loadSummary()
 }
 
 async function deleteOne(m, silent = false) {
   await apiDeleteMessage(m.message_id)
-
   messages.value = messages.value.filter((x) => x.message_id !== m.message_id)
   total.value = Math.max(0, total.value - 1)
 

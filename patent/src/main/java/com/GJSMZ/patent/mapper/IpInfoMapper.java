@@ -14,7 +14,7 @@ public interface IpInfoMapper {
      * 分页查询待续费知识产权（专利+商标）
      */
     List<IpRenewItem> selectPendingRenewIp(
-            @Param("pageNum") Integer pageNum,
+            @Param("start") Integer start,
             @Param("pageSize") Integer pageSize,
             @Param("ipName") String ipName,
             @Param("ipId") Long ipId,

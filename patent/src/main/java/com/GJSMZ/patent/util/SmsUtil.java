@@ -50,24 +50,24 @@ public class SmsUtil {
             HttpResponse response = HttpUtils.doPost(host, path, method, headers, querys, bodys);
 
             // 输出完整官方回传信息
-            // 1. 输出HTTP响应状态码（官方提示的403/200等）
+            // 1. 输出HTTP响应状态码
             int statusCode = response.getStatusLine().getStatusCode();
             System.out.println("===== 官方接口回传信息 =====");
             System.out.println("1. HTTP响应状态码：" + statusCode);
 
-            // 2. 输出响应头（完整）
+            // 2. 输出响应头
             System.out.println("2. 响应头：");
             Header[] allHeaders = response.getAllHeaders();
             for (Header header : allHeaders) {
                 System.out.println("   " + header.getName() + ": " + header.getValue());
             }
 
-            // 3. 输出官方完整响应体（核心回传数据）
+            // 3. 输出官方完整响应体
             String responseBody = EntityUtils.toString(response.getEntity());
             System.out.println("3. 官方完整响应体：" + responseBody);
             System.out.println("===========================");
 
-            // ========== 日志同步记录（便于线上排查） ==========
+            // ========== 日志同步记录 ==========
             log.info("【短信接口】HTTP状态码：{}，官方完整响应体：{}", statusCode, responseBody);
 
             // ========== 解析响应 ==========

@@ -122,7 +122,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Upload, Download } from '@element-plus/icons-vue'
 import DashboardLayout from '../components/DashboardLayout.vue'
-import { exportRenewRecordUrl, getRenewRecordPage, importRenewAmountExcel } from '../api/ipRenew'
+import { getRenewRecordPage, importRenewAmountExcel, downloadRenewRecordExcel } from '../api/ipRenew'
 import { useUserStore } from '../store/userStore'
 
 // 1. 分页参数
@@ -140,11 +140,51 @@ const searchForm = reactive({
   renewTime: '' // 格式YYYY-MM-DD
 })
 
+// 3. 续费年限（年）按“用户选择的续费年限”展示：应以原到期日(renewUntil)为基准。
+// 即：续费年限 = validUntil - renewUntil。
+// 兼容旧数据：若 renewUntil 缺失，则回退为 validUntil - renewTime。
+const calcRenewYears = (row) => {
+  try {
+    const base = row?.renewUntil || row?.renewTime
+    const vu = row?.validUntil
+    if (!base || !vu) return ''
+
+    const d1 = new Date(base)
+    const d2 = new Date(vu)
+    if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return ''
+
+    // 用“日历年差”优先：同月同日则直接取年份差，否则退化到按天数/365.25 四舍五入
+    const yDiff = d2.getFullYear() - d1.getFullYear()
+    if (yDiff >= 0 && d2.getMonth() === d1.getMonth() && d2.getDate() === d1.getDate()) {
+      return String(yDiff)
+    }
+
+    const days = (d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)
+    const years = days / 365.25
+    const rounded = Math.round(years)
+    return String(Math.max(rounded, 0))
+  } catch (e) {
+    return ''
+  }
+}
+
+// 日期工具：将后端返回的 LocalDate/Date 字符串格式化为 YYYY-MM-DD
+const toYmd = (d) => {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+const formatYmd = (dateValue) => {
+  if (!dateValue) return ''
+  const d = new Date(dateValue)
+  return Number.isNaN(d.getTime()) ? '' : toYmd(d)
+}
+
 // 3. 页面加载时查询续费记录
 const getRenewRecordPageList = async () => {
   listLoading.value = true
   try {
-    const data = await getRenewRecordPage({
+    const res = await getRenewRecordPage({
       pageNum: pageNum.value,
       pageSize: pageSize.value,
       ipName: searchForm.ipName,
@@ -152,10 +192,16 @@ const getRenewRecordPageList = async () => {
       renewTime: searchForm.renewTime || ''
     })
 
+    const data = res?.data
     tableData.value = data?.records || []
     total.value = data?.total || 0
+
+    // eslint-disable-next-line no-console
+    console.log('[IpRenewRecordPage] record response:', res)
   } catch (e) {
-    // http 层已统一提示
+    // eslint-disable-next-line no-console
+    console.error('[IpRenewRecordPage] record load failed:', e)
+    ElMessage.error(e?.message || '加载续费记录失败')
   } finally {
     listLoading.value = false
   }
@@ -196,13 +242,33 @@ const handleCurrentChange = (val) => {
 const exportRenewRecord = async () => {
   try {
     exportLoading.value = true
-    const url = exportRenewRecordUrl({
+
+    const params = {
       ipName: searchForm.ipName,
       ipId: searchForm.ipId,
       renewTime: searchForm.renewTime
-    })
-    window.open(url, '_blank')
-    ElMessage.success('已发起导出，请稍候下载…')
+    }
+
+    // 用 axios 下载 blob，确保携带 Authorization 头（window.open 无法带自定义 header）
+    const blob = await downloadRenewRecordExcel(params)
+
+    const ts = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    const fileName = `知识产权续费记录_${ts.getFullYear()}${pad(ts.getMonth() + 1)}${pad(ts.getDate())}_${pad(ts.getHours())}${pad(ts.getMinutes())}${pad(ts.getSeconds())}.xlsx`
+
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+
+    ElMessage.success('已开始下载…')
+  } catch (e) {
+    // 401 等错误会在 request 拦截器/ElMessage 里提示，这里兜底
+    ElMessage.error(e?.message || '导出失败')
   } finally {
     exportLoading.value = false
   }

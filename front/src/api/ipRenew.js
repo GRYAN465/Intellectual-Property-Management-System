@@ -85,3 +85,17 @@ export function importRenewAmountExcel(file) {
         headers: { 'Content-Type': 'multipart/form-data' }
     })
 }
+
+/**
+ * 下载续费记录导出 Excel（带上 Authorization，返回 Blob）
+ * @param {Object} params
+ * @returns {Promise<Blob>}
+ */
+export function downloadRenewRecordExcel(params) {
+    return service({
+        url: '/api/ip/renew/export',
+        method: 'GET',
+        params,
+        responseType: 'blob'
+    })
+}

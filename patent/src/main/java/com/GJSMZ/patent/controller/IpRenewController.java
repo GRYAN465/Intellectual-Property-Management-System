@@ -44,12 +44,20 @@ public class IpRenewController {
             @RequestParam(required = false) String ipName,
             @RequestParam(required = false) String ipId
     ) {
-        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
-        PageResultDTO<IpRenewItem> result = ipRenewService.getPendingRenewIp(pageNum, pageSize, ipName, ipId);
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId == null) {
+            Map<String, Object> res = new HashMap<>();
+            res.put("code", 401);
+            res.put("msg", "请先登录");
+            return res;
+        }
+        PageResultDTO<IpRenewItem> result = ipRenewService.getPendingRenewIp(userId, pageNum, pageSize, ipName, ipId);
         Map<String, Object> res = new HashMap<>();
         res.put("code", 200);
         res.put("msg", "查询成功");
         res.put("data", result);
+        // debug：确认后端实际解析到的 userId
+        res.put("debugUserId", userId);
         return res;
     }
 
@@ -58,8 +66,8 @@ public class IpRenewController {
      */
     @PostMapping("/doRenew")
     public Map<String, Object> doRenew(HttpServletRequest request, @Valid @RequestBody IpRenewDTO ipRenewDTO) {
-        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
-        Boolean success = ipRenewService.doRenew(ipRenewDTO);
+        Long userId = (Long) request.getAttribute("userId");
+        Boolean success = ipRenewService.doRenew(userId, ipRenewDTO);
         Map<String, Object> res = new HashMap<>();
         if (success) {
             res.put("code", 200);
@@ -84,12 +92,20 @@ public class IpRenewController {
             @RequestParam(required = false) String ipId,
             @RequestParam(required = false) String renewTime
     ) {
-        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
-        PageResultDTO<IpRenewRecord> result = ipRenewService.getRenewRecordPage(pageNum, pageSize, ipName, ipId, renewTime);
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId == null) {
+            Map<String, Object> res = new HashMap<>();
+            res.put("code", 401);
+            res.put("msg", "请先登录");
+            return res;
+        }
+        PageResultDTO<IpRenewRecord> result = ipRenewService.getRenewRecordPage(userId, pageNum, pageSize, ipName, ipId, renewTime);
         Map<String, Object> res = new HashMap<>();
         res.put("code", 200);
         res.put("msg", "查询成功");
         res.put("data", result);
+        // debug：确认后端实际解析到的 userId
+        res.put("debugUserId", userId);
         return res;
     }
 
@@ -104,8 +120,8 @@ public class IpRenewController {
             @RequestParam(required = false) String ipId,
             @RequestParam(required = false) String renewTime
     ) throws IOException {
-        // 兼容旧接口签名（实现类内部会再转调到带 userId 的新逻辑）
-        ipRenewService.exportRenewRecord(response, ipName, ipId, renewTime);
+        Long userId = (Long) request.getAttribute("userId");
+        ipRenewService.exportRenewRecord(userId, response, ipName, ipId, renewTime);
     }
 
     /**

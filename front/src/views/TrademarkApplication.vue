@@ -346,7 +346,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import {ref, reactive, onMounted, onUnmounted, computed} from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ElMessage,
@@ -360,6 +360,7 @@ import {
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import { submitForm} from '@/api/trademarkApi'
+import {useUserStore} from "@/store/userStore";
 
 const router = useRouter()
 const formRef = ref()
@@ -387,7 +388,26 @@ const formData = reactive({
   remark: '',               // 备注
   certificationFile: null   // 认证文件
 })
-
+const userStore = useUserStore()
+// 创建计算属性来自动设置申请人ID
+const applicantId = computed({
+  get: () => {
+    // 优先使用userStore中的用户ID
+    return formData.applicantId || userStore.userInfo.userId || ''
+  },
+  set: (value) => {
+    // 禁止外部修改，只有在初始设置时允许
+    if (!formData.applicantId && value) {
+      formData.applicantId = value
+    }
+  }
+})
+onMounted(() => {
+  // 组件挂载时自动设置当前用户ID
+  if (userStore.userInfo.userId) {
+    formData.applicantId = userStore.userInfo.userId
+  }
+})
 // 表单验证规则
 const formRules = {
   ipName: [

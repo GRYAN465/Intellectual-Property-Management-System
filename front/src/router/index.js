@@ -12,6 +12,8 @@ import IpRenewRecordPage from "@/views/IpRenewRecordPage.vue";
 import TrademarkApplication from "@/views/TrademarkApplication.vue";
 import Message from '@/views/Message.vue';
 import IpDetailPage from '../views/IpDetailPage.vue'
+import ApprovalProcess from "@/views/ApprovalProcess.vue";
+import NotFound from "@/views/NotFound.vue";
 
 const routes = [
   {
@@ -54,6 +56,13 @@ const routes = [
     path: '/CopyrightApplication',
     name: 'CopyrightApplication',
     component: CopyrightApplication,
+    meta: { requiresAuth: true } // 需要登录才能访问
+  },
+  {
+    path: '/ApprovalProcess',
+    name: 'ApprovalProcess',
+    component: ApprovalProcess,
+    // props: route => ({ applicationId: route.params.id, ipType: route.params.ipType }),
     meta: { requiresAuth: true } // 需要登录才能访问
   },
   {
@@ -106,19 +115,11 @@ const routes = [
     path: '/',
     redirect: '/auth?type=login'
   },
-  // 404 页面：已登录则跳对应首页，未登录跳登录页
+  // 404 页面
   {
     path: '/:pathMatch(.*)*',
-    redirect: (to) => {
-      const userStore = useUserStore()
-      if (userStore.token) {
-        // 已登录：根据角色跳转
-        return userStore.userInfo.role === 'admin' ? '/manager' : '/userShow'
-      } else {
-        // 未登录：跳登录页
-        return '/auth?type=login'
-      }
-    }
+    name: 'NotFound',
+    component: NotFound
   }
 ]
 

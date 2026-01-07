@@ -3,9 +3,12 @@ import { useUserStore } from '@/store/userStore'
 import router from '../router'
 import { ElMessage } from 'element-plus'
 
+// 基础配置
+export const BASE_URL = 'http://localhost:8081'
+
 // 创建Axios实例
 const service = axios.create({
-    baseURL: 'http://localhost:8081',
+    baseURL: BASE_URL,
     timeout: 5000,
     withCredentials: true
 })
@@ -26,6 +29,11 @@ service.interceptors.request.use(
 // 响应拦截器：统一处理响应
 service.interceptors.response.use(
     response => {
+        // 如果是文件流，直接返回
+        if (response.config.responseType === 'blob' || response.data instanceof Blob) {
+            return response.data
+        }
+        
         const res = response.data
         if (res.code !== 200) {
             ElMessage.error(res.msg || '请求失败')
