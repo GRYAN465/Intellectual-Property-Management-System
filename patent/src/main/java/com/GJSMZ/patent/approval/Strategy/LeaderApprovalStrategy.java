@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * 组长审批策略
  */
@@ -71,8 +74,13 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     public void afterApproval(ApprovalContext context) {
         log.info("组长审批完成，申请: {}, 结果: {}",
                 context.getApplicationId(), context.getApprovalAction() == 1 ? "通过" : "驳回");
-        // 发送通知
-        sendNotification(context);
+        // 1) 给申请人发“组长通过/驳回”结果通知
+        sendApplicantNotification(context);
+
+        // 2) 如果组长通过：给管理员发“管理员待审批”
+        if (context.getApprovalAction() != null && context.getApprovalAction() == 1) {
+            sendAdminTodo(context);
+        }
     }
 
     /**
@@ -91,10 +99,12 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     }
 
     /**
-     * 发送通知
+     * 发送申请人通知（组长审批结果）
      */
-    private void sendNotification(ApprovalContext context) {
+    private void sendApplicantNotification(ApprovalContext context) {
         IpApplicationSubmit app = context.getApplication();
+        if (app == null) return;
+
         Long applicantId = app.getApplicantId();
         if (applicantId == null) {
             log.warn("申请人为空，无法发送通知 applicationId={}", app.getApplicationId());
@@ -115,29 +125,55 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
         );
 
         SendMessageReq req = new SendMessageReq();
-        // idemKey：建议稳定、可幂等（同一申请同一阶段同一结果只发一次）
+        // 幂等：同一申请+同一事件 不重复插入 sys_message
         req.setIdemKey("APPROVAL:" + app.getApplicationId() + ":" + eventType + ":LEADER");
         req.setBizType("APPROVAL");
         req.setBizId(app.getApplicationId());
         req.setEventType(eventType);
         req.setTitle(title);
         req.setContent(content);
-
-        // deepLink：按你前端路由习惯给
         req.setDeepLink("/manager?application_id=" + app.getApplicationId());
-
-        // payload：可放一些扩展信息，前端需要就取
-        req.setPayload(java.util.Map.of(
+        req.setPayload(Map.of(
                 "ip_name", app.getIpName() == null ? "" : app.getIpName(),
                 "approver", context.getCurrentUser() == null ? "" : context.getCurrentUser().getRealName(),
                 "action", approved ? "APPROVED" : "REJECTED"
         ));
-
         req.setSenderId(context.getCurrentUser() == null ? 0L : context.getCurrentUser().getUserId());
         req.setPriority(2);
-        req.setReceiverIds(java.util.List.of(applicantId));
+        req.setReceiverIds(List.of(applicantId));
 
-        // ✅ 一行对接：站内入库 + 异步短信/邮箱
+        messageAppService.sendAndNotify(req);
+    }
+
+    /**
+     * 组长审批通过后：给管理员发送待审批
+     */
+    private void sendAdminTodo(ApprovalContext context) {
+        IpApplicationSubmit app = context.getApplication();
+        if (app == null) return;
+
+        List<Long> adminIds = sysUserService.listAdminIds(); // ✅ 你需要在 SysUserServiceImpl 里实现
+        if (adminIds == null || adminIds.isEmpty()) {
+            log.warn("未找到管理员(role_code=1)，跳过 ADMIN_TODO 通知 applicationId={}", app.getApplicationId());
+            return;
+        }
+
+        SendMessageReq req = new SendMessageReq();
+        req.setIdemKey("APPROVAL:" + app.getApplicationId() + ":ADMIN_TODO"); // 幂等：同一申请只发一次管理员待办
+        req.setBizType("APPROVAL");
+        req.setBizId(app.getApplicationId());
+        req.setEventType("ADMIN_TODO");
+        req.setTitle("管理员待审批");
+        req.setContent("申请【" + (app.getIpName() == null ? "" : app.getIpName()) + "】已通过组长审批，请继续审批");
+        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setPayload(Map.of(
+                "ip_name", app.getIpName() == null ? "" : app.getIpName(),
+                "from", "LEADER"
+        ));
+        req.setSenderId(context.getCurrentUser() == null ? 0L : context.getCurrentUser().getUserId());
+        req.setPriority(2);
+        req.setReceiverIds(adminIds);
+
         messageAppService.sendAndNotify(req);
     }
 }
