@@ -384,6 +384,7 @@ const getStepDescription = (step) => {
 
 // 驳回原因
 const rejectReason = ref('')
+let currentUserRole = ''
 
 // 对话框控制
 const previewDialogVisible = ref(false)
@@ -476,7 +477,10 @@ const handleApprove = async () => {
       const params = {
         applicationId: 1,
         comment: approvalForm.comment,
-        approvalAction: 1
+        approvalAction: 2,
+        approverRoleCode: 2,
+        approverId: 1,
+        approvalOpinion: approvalForm.comment
       }
 
       await approveApplication(params)
@@ -578,9 +582,9 @@ const formatDateTime = (dateTimeStr) => {
 // 显示审批操作按钮的条件
 const showApprovalActions = computed(() => {
   if (isRejected.value) return false
-  let currentUserRole = 'leader';
-  if (currentUserRole.value === 'leader' && currentStep.value === 2) return true
-  if (currentUserRole.value === 'admin' && currentStep.value === 3) return true
+  currentUserRole = 'leader';
+  if (currentUserRole === 'leader' && currentStep.value === 2) return true
+  if (currentUserRole === 'admin' && currentStep.value === 3) return true
   return false
 })
 
@@ -594,12 +598,12 @@ const showApproveButton = computed(() => {
 
 // 显示重新提交按钮的条件
 const showResubmitButton = computed(() => {
-  return isRejected.value && currentUserRole.value === 'applicant'
+  return isRejected.value && currentUserRole === 'applicant'
 })
 
 // 显示撤回按钮的条件
 const showWithdrawButton = computed(() => {
-  return !isRejected.value && currentStep.value < 2 && currentUserRole.value === 'applicant'
+  return !isRejected.value && currentStep.value < 2 && currentUserRole === 'applicant'
 })
 
 // 审批表单验证规则
