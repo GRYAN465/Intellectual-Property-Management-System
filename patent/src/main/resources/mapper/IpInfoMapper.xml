@@ -162,15 +162,29 @@
         </choose>
     </update>
 
-    <update id="markExpiringToPendingRenew">
+    <!-- 原 markExpiringToPendingRenew 内写了两条 UPDATE（用分号拼接），会导致 MyBatis/JDBC 报 SQL 语法错误。
+         这里拆成两个 update，供调度器依次调用。 -->
+
+    <update id="markExpiringTrademarkToPendingRenew">
         UPDATE ip_trademark
         SET agency_state = 2,
             update_time = NOW()
         WHERE agency_state = 1
           AND expire_date &lt;= #{cutoff}
-        ;
+    </update>
 
+    <update id="markExpiringPatentToPendingRenew">
         UPDATE ip_patent
+        SET agency_state = 2,
+            update_time = NOW()
+        WHERE agency_state = 1
+          AND expire_date &lt;= #{cutoff}
+    </update>
+
+    <!-- 兼容旧方法名：保留一个单语句 update（只更新商标），避免旧代码调用时报错。
+         推荐尽快切换到 scheduler 中依次调用上面的两个方法并合计返回值。 -->
+    <update id="markExpiringToPendingRenew">
+        UPDATE ip_trademark
         SET agency_state = 2,
             update_time = NOW()
         WHERE agency_state = 1
