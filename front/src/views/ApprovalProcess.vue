@@ -470,7 +470,7 @@ const handleApprove = async () => {
       const params = {
         applicationId: 1,
         comment: approvalForm.comment,
-        approvalAction: 2,
+        approvalAction: 1,
         approverRoleCode: 2,
         approverId: 1,
         approvalOpinion: approvalForm.comment

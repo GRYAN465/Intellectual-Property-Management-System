@@ -164,4 +164,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         DeptUserRelation relation = deptUserRelationService.getOne(wrapper);
         return relation == null ? null : relation.getDeptId();
     }
+    @Override
+    public SysUser getSysUser(Long userId){
+        if (userId == null) return null;
+        return userMapper.selectById(userId);
+    }
 }
