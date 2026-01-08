@@ -77,7 +77,7 @@ public class PatentServiceImpl implements PatentService {
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocId(simple.nextId());
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());

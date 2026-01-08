@@ -441,9 +441,6 @@ const formRules = {
   legalValidityPeriod: [
     { required: true, message: '请输入法定有效期', trigger: 'blur' },
     { type: 'number', min: 1, max: 50, message: '法定有效期应在1-50年之间', trigger: 'blur' }
-  ],
-  applicationFee: [
-    { type: 'number', min: 0, message: '申请费不能为负数', trigger: 'blur' }
   ]
 }
 const patentFile = ref()

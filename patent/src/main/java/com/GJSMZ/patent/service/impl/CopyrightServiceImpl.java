@@ -81,7 +81,7 @@ public class CopyrightServiceImpl implements CopyrightService {
         IpDocument ipDocument = new IpDocument();
         SimpleSnowflake simple = new SimpleSnowflake(1);
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocId(simple.nextId());
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getCopyrightState());

@@ -69,7 +69,7 @@ public class TrademarkServiceImpl implements TrademarkService {
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocId(simple.nextId());
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());
@@ -92,7 +92,7 @@ public class TrademarkServiceImpl implements TrademarkService {
         IpApplicationSubmit application = new IpApplicationSubmit();
 
         // 设置申请记录基本信息
-        application.setIpType(3); // 商标类型，假设1-专利，2-著作权，3-商标
+        application.setIpType(2);
         application.setIpName(dto.getIpName()); // 商标名称
         application.setApplicationId(simple.nextId());
         application.setApplicantId(dto.getApplicantId());
