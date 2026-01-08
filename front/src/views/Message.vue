@@ -240,8 +240,13 @@
 
             <div class="detail-actions">
               <button v-if="isTodoType(selected.event_type)" class="btn" @click="markHandled(selected)">标记已处理</button>
-              <button class="btn ghost" @click="goBiz(selected)">{{ primaryActionText(selected) }}</button>
-
+              <button
+                  v-if="selected?.deep_link"
+                  class="btn ghost"
+                  @click="goBiz(selected)"
+              >
+                {{ primaryActionText(selected) }}
+              </button>
               <!-- ✅ 详情页删除二次确认 -->
               <button class="btn danger" @click="openDeleteConfirm([selected.message_id])">删除</button>
             </div>

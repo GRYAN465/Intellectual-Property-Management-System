@@ -140,5 +140,4 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
         // ✅ 一行对接：站内入库 + 异步短信/邮箱
         messageAppService.sendAndNotify(req);
     }
-
 }
