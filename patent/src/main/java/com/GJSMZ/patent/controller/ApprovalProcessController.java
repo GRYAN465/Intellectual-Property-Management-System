@@ -84,7 +84,7 @@ public class ApprovalProcessController {
         }
     }
 
-    //得到审批流程信息
+    //得到申请信息信息
     @GetMapping("/getdetail/{applicationId}")
     public Result<ApplicationDataDto> getApplication(@PathVariable Long applicationId)  {
         try {

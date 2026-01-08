@@ -229,10 +229,6 @@
             <!-- 商标认证文件上传区块 -->
             <div class="form-section">
               <h2 class="section-title">商标认证文件上传</h2>
-              <div class="upload-tip">
-                请在此处上传经过国家认证的商标文件，以备审批查验
-              </div>
-
               <el-form-item
                   label="认证文件"
                   prop="certificationFile"
@@ -241,31 +237,28 @@
                 <el-upload
                     class="upload-demo"
                     drag
-                    :action="uploadAction"
-                    :on-success="handleCertificationSuccess"
-                    :on-error="handleUploadError"
-                    :before-upload="beforeCertificationUpload"
+                    :auto-upload="false"
+                    :on-change="handleFileChange"
                     :show-file-list="false"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx"
                 >
                   <el-icon class="el-icon--upload"><upload-filled /></el-icon>
                   <div class="el-upload__text">
                     将文件拖到此处，或<em>点击上传</em>
                   </div>
                   <div class="el-upload__tip">
-                    支持上传PDF、Word、Excel、图片文件，最大10MB
+                    支持上传PDF、Word、Excel文件，最大10MB
                   </div>
                 </el-upload>
 
                 <!-- 文件列表显示 -->
-                <div v-if="formData.certificationFile" class="file-list">
+                <div v-if="patentFile" class="file-list">
                   <div class="file-item">
                     <el-icon><Document /></el-icon>
-                    <span class="file-name">{{ formData.certificationFile.name }}</span>
-                    <span class="file-size">{{ formatFileSize(formData.certificationFile.size) }}</span>
+                    <span class="file-name">{{ patentFile.name }}</span>
                     <el-icon
                         class="delete-icon"
-                        @click="removeCertificationFile"
+                        @click="removePatentFile"
                     >
                       <Close />
                     </el-icon>
@@ -361,6 +354,7 @@ import {
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import { submitForm} from '@/api/trademarkApi'
 import {useUserStore} from "@/store/userStore";
+import {submitFile} from "@/api/patentApi";
 
 const router = useRouter()
 const formRef = ref()
@@ -386,7 +380,10 @@ const formData = reactive({
   legalValidityPeriod: 10,  // 法定有效期，默认10年
   agencyName: '',           // 代理机构名称
   remark: '',               // 备注
-  certificationFile: null   // 认证文件
+
+  docName: '',    // 文档名（完整文件名）
+  docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+  docSize: 0      // 文档大小（字节，int 类型）
 })
 const userStore = useUserStore()
 // 创建计算属性来自动设置申请人ID
@@ -449,11 +446,42 @@ const formRules = {
     { type: 'number', min: 0, message: '申请费不能为负数', trigger: 'blur' }
   ]
 }
+const patentFile = ref()
+// 文件选择时的处理
+const handleFileChange = (uploadFile) => {
+  // 保存文件对象
+  patentFile.value = uploadFile.raw
+  console.log('文件已暂存在浏览器:', patentFile.value)
 
+  // 可以在这里进行文件预览等操作
+}
+
+// 从文件名中提取不带点的后缀名
+const getFileExtension = (fileName) => {
+  // 空值校验：文件名不存在/为空时返回空字符串
+  if (!fileName || typeof fileName !== 'string') {
+    return '';
+  }
+  // 找到最后一个点的位置
+  const lastDotIndex = fileName.lastIndexOf('.');
+  // 校验：点不能是最后一个字符（如文件名为 ".gitignore" 也能正确提取），且点存在
+  if (lastDotIndex === -1 || lastDotIndex === fileName.length - 1) {
+    return ''; // 无后缀名时返回空
+  }
+  // 提取点之后的部分（不带点）
+  return fileName.substring(lastDotIndex + 1);
+};
 // 处理提交
 const handleSubmit = async () => {
   try {
     loading.value = true
+    if (!patentFile.value) {
+      ElMessage.warning('请先选择文件')
+      return
+    }
+    formData.docName = patentFile.value.name
+    formData.docType = getFileExtension(formData.docName)
+    formData.docSize = patentFile.value.size
     // 验证所有字段
     const valid = await formRef.value.validate()
     if (!valid) return
@@ -468,7 +496,7 @@ const handleSubmit = async () => {
     try {
       // 调用商标申请的API
       await submitForm(formData)
-
+      await submitFile(patentFile.value)
       // 提交成功
       ElMessage.success({
         message: '商标申请提交成功',
@@ -493,62 +521,6 @@ const handleSubmit = async () => {
   } finally {
     loading.value = false
   }
-}
-
-// 上传配置
-const uploadAction = '/api/upload' // 替换为实际的上传接口
-
-// 文件大小格式化
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes'
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-}
-
-// 认证文件上传前的校验
-const beforeCertificationUpload = (file) => {
-  const allowedTypes = [
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'image/png',
-    'image/jpeg',
-    'image/jpg'
-  ]
-  const maxSize = 10 * 1024 * 1024 // 10MB
-
-  if (!allowedTypes.includes(file.type)) {
-    ElMessage.error('文件格式错误，请上传PDF、Word、Excel或图片文件')
-    return false
-  }
-
-  if (file.size > maxSize) {
-    ElMessage.error('文件大小不能超过10MB')
-    return false
-  }
-
-  return true
-}
-
-// 认证文件上传成功
-const handleCertificationSuccess = (response, file) => {
-  formData.certificationFile = file
-  ElMessage.success('认证文件上传成功')
-}
-
-// 上传失败处理
-const handleUploadError = (error) => {
-  ElMessage.error(`文件上传失败: ${error.message}`)
-}
-
-// 移除认证文件
-const removeCertificationFile = () => {
-  formData.certificationFile = null
-  ElMessage.info('已移除认证文件')
 }
 
 // 处理暂存
@@ -601,7 +573,10 @@ const handleCancel = async () => {
     console.log('用户取消操作')
   }
 }
-
+const removePatentFile = () => {
+  patentFile.value = null
+  ElMessage.info('已移除专利文件')
+}
 // 重置表单
 const resetForm = () => {
   Object.assign(formData, {

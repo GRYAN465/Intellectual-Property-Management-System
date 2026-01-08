@@ -263,43 +263,36 @@
           <!-- 著作权文件上传区块 -->
           <div class="form-section">
             <h2 class="section-title">著作权文件上传</h2>
-            <div class="upload-tip">
-              请在此处上传著作权相关文件，以备审批查验
-            </div>
-
             <el-form-item
-                label="著作权相关文件"
-                prop="certificateFile"
+                label="认证文件"
+                prop="certificationFile"
                 class="file-upload-item"
             >
               <el-upload
                   class="upload-demo"
                   drag
-                  :action="uploadAction"
-                  :on-success="handleCertificateSuccess"
-                  :on-error="handleUploadError"
-                  :before-upload="beforeCertificateUpload"
+                  :auto-upload="false"
+                  :on-change="handleFileChange"
                   :show-file-list="false"
-                  accept=".pdf,.jpg,.jpeg,.png"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx"
               >
                 <el-icon class="el-icon--upload"><upload-filled /></el-icon>
                 <div class="el-upload__text">
                   将文件拖到此处，或<em>点击上传</em>
                 </div>
                 <div class="el-upload__tip">
-                  支持上传PDF、JPG、PNG格式的著作权证书，最大10MB
+                  支持上传PDF、Word、Excel文件，最大10MB
                 </div>
               </el-upload>
 
               <!-- 文件列表显示 -->
-              <div v-if="formData.certificateFile" class="file-list">
+              <div v-if="patentFile" class="file-list">
                 <div class="file-item">
                   <el-icon><Document /></el-icon>
-                  <span class="file-name">{{ formData.certificateFile.name }}</span>
-                  <span class="file-size">{{ formatFileSize(formData.certificateFile.size) }}</span>
+                  <span class="file-name">{{ patentFile.name }}</span>
                   <el-icon
                       class="delete-icon"
-                      @click="removeCertificateFile"
+                      @click="removePatentFile"
                   >
                     <Close />
                   </el-icon>
@@ -406,6 +399,7 @@ import {
 } from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import {useUserStore} from "@/store/userStore";
+import {submitFile} from "@/api/patentApi";
 
 const router = useRouter()
 const formRef = ref()
@@ -451,6 +445,9 @@ const formData = reactive({
   previewStatus: 3,
   remark: '',
   certificateFile: null,
+  docName: '',    // 文档名（完整文件名）
+  docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+  docSize: 0      // 文档大小（字节，int 类型）
 })
 
 // 表单验证规则
@@ -483,31 +480,35 @@ const formRules = {
     {
       required: true, message: '请选择预览状态', trigger: 'blur'}
   ],
-  // certificateFile: [
-  //   { required: true, message: '请上传著作权证书', trigger: 'change' }
-  // ],
-  // authors: [
-  //   {
-  //     validator: (rule, value, callback) => {
-  //       if (!value || value.trim() === '') {
-  //         callback(new Error('请输入作者列表'))
-  //       } else {
-  //         try {
-  //           JSON.parse(value)
-  //           callback()
-  //         } catch (e) {
-  //           callback(new Error('作者列表必须为有效的JSON格式'))
-  //         }
-  //       }
-  //     },
-  //     trigger: 'blur'
-  //   }
-  // ],
   registrationFee: [
     { pattern: /^\d+(\.\d{1,2})?$/, message: '请输入正确的金额格式（最多两位小数）', trigger: 'blur' }
   ]
 }
+const patentFile = ref()
+// 文件选择时的处理
+const handleFileChange = (uploadFile) => {
+  // 保存文件对象
+  patentFile.value = uploadFile.raw
+  console.log('文件已暂存在浏览器:', patentFile.value)
 
+  // 可以在这里进行文件预览等操作
+}
+
+// 从文件名中提取不带点的后缀名
+const getFileExtension = (fileName) => {
+  // 空值校验：文件名不存在/为空时返回空字符串
+  if (!fileName || typeof fileName !== 'string') {
+    return '';
+  }
+  // 找到最后一个点的位置
+  const lastDotIndex = fileName.lastIndexOf('.');
+  // 校验：点不能是最后一个字符（如文件名为 ".gitignore" 也能正确提取），且点存在
+  if (lastDotIndex === -1 || lastDotIndex === fileName.length - 1) {
+    return ''; // 无后缀名时返回空
+  }
+  // 提取点之后的部分（不带点）
+  return fileName.substring(lastDotIndex + 1);
+};
 // 计算属性：根据发表日期和保护期限自动计算到期日
 const expireDateComputed = computed(() => {
   if (formData.publishDate && formData.protectionPeriod) {
@@ -538,14 +539,18 @@ onMounted(() => {
     formData.applicantId = userStore.userInfo.userId
   }
 })
-// 上传配置
-const uploadAction = '/api/upload' // 替换为实际的上传接口
 
 // 处理提交
 const handleSubmit = async () => {
   try {
     loading.value = true
-
+    if (!patentFile.value) {
+      ElMessage.warning('请先选择文件')
+      return
+    }
+    formData.docName = patentFile.value.name
+    formData.docType = getFileExtension(formData.docName)
+    formData.docSize = patentFile.value.size
     // 验证所有字段
     const valid = await formRef.value.validate()
     if (!valid) return
@@ -584,8 +589,8 @@ const handleSubmit = async () => {
       }
 
       // 调用API提交数据
-      const result = await submitForm(submitData)
-
+      await submitForm(submitData)
+      await submitFile(patentFile.value)
       // 提交成功
       ElMessage.success({
         message: '著作权申请提交成功',
@@ -613,81 +618,10 @@ const handleSubmit = async () => {
     loading.value = false
   }
 }
-
-// 文件大小格式化
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes'
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+const removePatentFile = () => {
+  patentFile.value = null
+  ElMessage.info('已移除专利文件')
 }
-
-// 著作权证书上传前的校验
-const beforeCertificateUpload = (file) => {
-  const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png']
-  const maxSize = 10 * 1024 * 1024 // 10MB
-
-  if (!allowedTypes.includes(file.type)) {
-    ElMessage.error('证书文件格式错误，请上传PDF、JPG或PNG文件')
-    return false
-  }
-
-  if (file.size > maxSize) {
-    ElMessage.error('证书文件大小不能超过10MB')
-    return false
-  }
-
-  return true
-}
-
-// 作品文件上传前的校验
-const beforeWorkFileUpload = (file) => {
-  const allowedTypes = [
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'text/plain',
-    'application/zip',
-    'application/x-rar-compressed',
-    'image/jpeg',
-    'image/png',
-    'audio/mpeg',
-    'video/mp4',
-    'video/x-msvideo'
-  ]
-  const maxSize = 100 * 1024 * 1024 // 100MB
-
-  if (!allowedTypes.includes(file.type)) {
-    ElMessage.error('不支持的文件格式，请上传文档、图片、压缩包或音视频文件')
-    return false
-  }
-
-  if (file.size > maxSize) {
-    ElMessage.error('作品文件大小不能超过100MB')
-    return false
-  }
-
-  return true
-}
-
-// 著作权证书上传成功
-const handleCertificateSuccess = (response, file) => {
-  formData.certificateFile = file
-  ElMessage.success('著作权证书上传成功')
-}
-
-// 上传失败处理
-const handleUploadError = (error) => {
-  ElMessage.error(`文件上传失败: ${error.message}`)
-}
-
-// 移除著作权证书文件
-const removeCertificateFile = () => {
-  formData.certificateFile = null
-  ElMessage.info('已移除著作权证书')
-}
-
 // 处理暂存
 const handleSaveDraft = async () => {
   try {

@@ -6,9 +6,9 @@ import server from '@/utils/request.js';
  * @returns {Promise<any>}
  */
 export async function approveApplication(params){
-    console.log(params)
+    // console.log(params)
     const response = await server.post('/api/approval/action', params);
-    console.log(response.data)
+    // console.log(response.data)
     return response.data
 }
 /**
@@ -17,9 +17,9 @@ export async function approveApplication(params){
  * @returns {Promise<any>}
  */
 export async function getApprovalProcess(params){
-    console.log(params)
-    const response = await server.get('/api/approval/get/1');
-    console.log(response.data)
+    // console.log(params)
+    const response = await server.get(`/api/approval/get/${params}`);
+    // console.log(response.data)
     return response.data
 }
 
@@ -29,8 +29,8 @@ export async function getApprovalProcess(params){
  * @returns {Promise<any>}
  */
 export async function getApplicationById(params){
-    console.log(params)
-    const response = await server.get('/api/approval/getdetail/1');
-    console.log(response.data)
+    // console.log(params)
+    const response = await server.get(`/api/approval/getdetail/${params}`);
+    // console.log(response.data)
     return response.data
 }

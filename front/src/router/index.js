@@ -59,7 +59,7 @@ const routes = [
     meta: { requiresAuth: true } // 需要登录才能访问
   },
   {
-    path: '/ApprovalProcess',
+    path: '/ApprovalProcess/:id',
     name: 'ApprovalProcess',
     component: ApprovalProcess,
     props: route => ({ applicationId: route.params.id }),

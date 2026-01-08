@@ -146,7 +146,7 @@
         </div>
 
         <!-- 审批操作卡片 -->
-        <div  class="action-card">
+        <div v-if="showApprovalActions" class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
           </div>
@@ -172,7 +172,6 @@
 
               <div class="action-buttons">
                 <el-button
-                    v-if="showRejectButton"
                     type="danger"
                     class="reject-btn"
                     @click="handleReject"
@@ -181,7 +180,6 @@
                   驳回申请
                 </el-button>
                 <el-button
-
                     type="success"
                     class="approve-btn"
                     @click="handleApprove"
@@ -202,15 +200,15 @@
         返回列表
       </el-button>
       <el-button
-          v-if="showResubmitButton"
+          v-if="showApprovalActions"
           type="warning"
-          @click="handleResubmit"
+          @click="handleEdit"
           :loading="loading"
       >
-        重新提交
+        编辑
       </el-button>
       <el-button
-          v-if="showWithdrawButton"
+          v-if="showApprovalActions"
           type="warning"
           @click="handleWithdraw"
           :loading="loading"
@@ -377,14 +375,6 @@ const getStepDescription = (step) => {
   return step.description
 }
 
-// 驳回原因
-const rejectReason = ref('')
-let currentUserRole = ''
-
-// 对话框控制
-const previewDialogVisible = ref(false)
-const previewFileType = ref('certificate')
-const rejectDialogVisible = ref(false)
 
 // 步骤状态判断
 const isCurrentStep = (step) => {
@@ -420,12 +410,27 @@ const getCurrentStepText = () => {
   return '未知步骤'
 }
 
+const ROLE_MAP = {
+  admin: 1,    // 管理员 → 1
+  leader: 2,   // 负责人 → 2
+  normal: 0    // 普通用户 → 0
+};
+
+// 2. 封装映射函数（带兜底，避免未定义的角色报错）
+const getRoleCode = (roleStr) => {
+  if (!roleStr || typeof roleStr !== 'string') return 0;
+  // 转换为小写，兼容大小写不一致的情况（如 Leader/ADMIN）
+  const lowerRole = roleStr.toLowerCase();
+  // 查找映射值，无匹配则返回 0
+  return ROLE_MAP[lowerRole] ?? 0;
+};
+
 // 页面加载
 onMounted(() => {
   loadApplicationData()
 })
 
-// 加载申请数据
+// 加载页面数据
 const loadApplicationData = async () => {
   const loadingInstance = ElLoading.service({
     lock: true,
@@ -471,7 +476,7 @@ const handleApprove = async () => {
       const params = {
         applicationId: applicationId.value,
         approvalAction: 1,
-        approverRoleCode: userStore.userInfo.role,
+        approverRoleCode: getRoleCode(userStore.userInfo.role),
         approverId: userStore.userInfo.userId,
         approvalOpinion: approvalForm.comment
       }
@@ -498,13 +503,8 @@ const handleApprove = async () => {
 }
 
 // 驳回申请
-const handleReject = () => {
-  rejectDialogVisible.value = true
-}
-
-// 确认驳回
-const confirmReject = async () => {
-  if (!rejectReason.value.trim()) {
+const handleReject = async () => {
+  if (!approvalForm.comment) {
     ElMessage.warning('请输入驳回原因')
     return
   }
@@ -517,27 +517,16 @@ const confirmReject = async () => {
     })
 
     try {
-      // 调用后端API提交驳回
-      // await rejectApplication(applicationId.value, {
-      //   comment: rejectReason.value,
-      //   step: currentStep.value
-      // })
-
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
-      // 更新本地状态
-      const current = approvalSteps.value.find(step => step.step === currentStep.value)
-      if (current) {
-        current.status = 'rejected'
-        current.time = new Date().toLocaleString('zh-CN')
-        current.approver = '当前用户' // 从登录信息获取
-        current.comment = rejectReason.value
-        current.description = '已驳回'
+      const params = {
+        applicationId: applicationId.value,
+        approvalAction: 1,
+        approverRoleCode: getRoleCode(userStore.userInfo.role),
+        approverId: userStore.userInfo.userId,
+        approvalOpinion: approvalForm.comment
       }
 
-      // 清空表单
-      rejectReason.value = ''
-      rejectDialogVisible.value = false
+      await approveApplication(params)
+
 
       ElMessage.success('申请已驳回')
 
@@ -558,29 +547,20 @@ const formatDateTime = (dateTimeStr) => {
 
 // 显示审批操作按钮的条件
 const showApprovalActions = computed(() => {
-  if (isRejected.value) return false
-  currentUserRole = 'leader';
-  if (currentUserRole === 'leader' && currentStep.value === 2) return true
-  if (currentUserRole === 'admin' && currentStep.value === 3) return true
+  console.log(userStore.userInfo.role)
+  if (userStore.userInfo.role === 'leader' && currentStep.value === 3) return true
+  if (userStore.userInfo.role === 'admin' && currentStep.value === 4) return true
   return false
-})
-
-const showRejectButton = computed(() => {
-  return showApprovalActions.value
-})
-
-const showApproveButton = computed(() => {
-  return showApprovalActions.value
 })
 
 // 显示重新提交按钮的条件
 const showResubmitButton = computed(() => {
-  return isRejected.value && currentUserRole === 'applicant'
+  return isRejected.value && userStore.userInfo.role === 'normal'
 })
 
 // 显示撤回按钮的条件
 const showWithdrawButton = computed(() => {
-  return !isRejected.value && currentStep.value < 2 && currentUserRole === 'applicant'
+  return !isRejected.value && currentStep.value < 2 && userStore.userInfo.role === 'normal'
 })
 
 // 审批表单验证规则
@@ -607,35 +587,26 @@ const downloadFile = () => {
   previewDialogVisible.value = false
 }
 
-// 重新提交
-const handleResubmit = async () => {
+// 重新编辑提交
+const handleEdit = async () => {
   try {
-    loading.value = true
+    // await ElMessageBox.confirm(
+    //     '确定要重新提交申请吗？',
+    //     '确认重新提交',
+    //     {
+    //       confirmButtonText: '确定',
+    //       cancelButtonText: '取消',
+    //       type: 'warning',
+    //       center: true
+    //     }
+    // )
 
-    await ElMessageBox.confirm(
-        '确定要重新提交申请吗？',
-        '确认重新提交',
-        {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'warning',
-          center: true
-        }
-    )
-
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    isRejected.value = false
-    currentStep.value = 1
-
-    ElMessage.success('重新提交成功')
+    // setTimeout(() => {
+    //   router.push('/')
+    // }, 1000)
 
   } catch (error) {
-    if (error !== 'cancel') {
       ElMessage.error('重新提交失败: ' + error.message)
-    }
-  } finally {
-    loading.value = false
   }
 }
 
@@ -671,11 +642,11 @@ const goBack = () => {
 }
 
 // 预览对话框标题
-const previewDialogTitle = computed(() => {
-  return previewFileType.value === 'certificate'
-      ? '著作权证书预览'
-      : '作品文件预览'
-})
+// const previewDialogTitle = computed(() => {
+//   return previewFileType.value === 'certificate'
+//       ? '著作权证书预览'
+//       : '作品文件预览'
+// })
 </script>
 
 <style lang="scss" scoped>
