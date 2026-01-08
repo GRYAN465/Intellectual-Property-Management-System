@@ -36,7 +36,6 @@
           <div class="dashboard-card-title-wrapper">
             <span class="dashboard-card-title">个人申请产权</span>
           </div>
-          <!-- 新增：个人申请产权表格滚动容器 -->
           <div class="personal-apply-table-container">
             <el-table
                 :data="personalApplyList.data"
@@ -47,12 +46,12 @@
 
             :header-cell-style="{ position: 'sticky', top: 0, background: '#fff', zIndex: 1 }"
             >
-            <el-table-column prop="propertyName" label="产权名称" width="230" />
-            <el-table-column prop="propertyType" label="产权分类" width="230" />
+            <el-table-column prop="propertyName" label="产权名称" width="130" />
+            <el-table-column prop="propertyType" label="产权分类" width="130" />
             <el-table-column
                 prop="approvalStatus"
                 label="审批状态"
-                width="230"
+                width="130"
             >
               <template #default="scope">
                 <el-tag
@@ -63,11 +62,37 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center">
-              <template #default="scope">
-                <el-button type="text" size="small" @click="handleDetail(scope.row)">详情</el-button>
-              </template>
-            </el-table-column>
+              <el-table-column label="操作" align="center">
+                <template #default="scope">
+                  <!-- 始终显示“详情”按钮 -->
+                  <el-button type="text" size="small" @click="handleDetail(scope.row)">详情</el-button>
+
+                  <!-- 当审批状态是5（已驳回）时，显示“撤销”和“重申请” -->
+                  <template v-if="scope.row.approvalStatus === 5">
+                    <!-- 撤销按钮（红色字） -->
+                    <el-button
+                        type="text"
+                        size="small"
+                        text
+                        style="color: #F56C6C;"
+                        @click="handleCancel(scope.row)"
+                    >
+                      撤销
+                    </el-button>
+
+                    <!-- 重申请按钮（黄色字） -->
+                    <el-button
+                        type="text"
+                        size="small"
+                        text
+                        style="color: #F59E0B;"
+                        @click="handleReapply(scope.row)"
+                    >
+                      重申请
+                    </el-button>
+                  </template>
+                </template>
+              </el-table-column>
             </el-table>
           </div>
         </el-card>
@@ -92,7 +117,18 @@
               </el-icon>
               <div class="notification-content">
                 <div class="notification-title">
-                  <span>{{ personalApplyList.rejectedCount }}</span> 个产权待管理员审批
+                  <span>{{ personalApplyList.waitingCount }}</span> 个产权待管理员审批
+                </div>
+                <div class="notification-desc">请关注审批动态</div>
+              </div>
+            </div>
+            <div class="notification-item">
+              <el-icon class="notification-icon" color="#F56C6C">
+                <WarningFilled />
+              </el-icon>
+              <div class="notification-content">
+                <div class="notification-title">
+                  <span>{{ personalApplyList.rejectedCount }}</span> 个产权被驳回
                 </div>
                 <div class="notification-desc">请关注审批动态</div>
               </div>
@@ -204,7 +240,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {useUserStore} from '@/store/userStore'
-import { ElCard, ElTable, ElTableColumn, ElButton, ElIcon ,ElTag } from 'element-plus';
+import {ElCard, ElTable, ElTableColumn, ElButton, ElIcon, ElTag, ElMessage, ElMessageBox} from 'element-plus';
 import { InfoFilled, WarningFilled } from '@element-plus/icons-vue';
 import request from '../utils/request';
 import DashboardLayout from '../components/DashboardLayout.vue'
@@ -225,6 +261,7 @@ const personalStats = ref({
 const personalApplyList = ref({
   data: [],
   pendingCount: 0,
+  waitingCount:0,
   rejectedCount: 0
 });
 
@@ -318,7 +355,69 @@ const handleDetail = (row) => {
     router.push(path);
   }
 };
+/**
+ * 撤销按钮点击事件
+ * @param {Object} row - 当前行数据
+ */
+const handleCancel = async (row) => {
+  // 1. 校验必要参数
+  if (!row.applicationId) {
+    ElMessage.error('撤销失败：缺少产权ID');
+    return;
+  }
 
+  // 2. 二次确认（防止误操作）
+  try {
+    await ElMessageBox.confirm(
+        '确定要撤销该产权申请吗？撤销后将无法恢复，请谨慎操作！',
+        '撤销确认',
+        {
+          confirmButtonText: '确认撤销',
+          cancelButtonText: '取消',
+          type: 'warning', // 警告类型弹窗
+          center: true // 弹窗居中
+        }
+    );
+
+    // 3. 调用撤销接口
+    const data = await request.post(
+        `api/UserShow/cancelApplication?applicationId=${row.applicationId}`,
+    );
+    // 4. 接口调用成功处理
+    if (data.code === 200) { // 假设后端返回200表示成功
+      ElMessage.success('撤销成功！');
+      // 刷新个人申请列表数据（无需刷新整个页面）
+      await loadPersonalApplyList();
+    } else {
+      ElMessage.error(`撤销失败：${data.msg || '服务器异常'}`);
+    }
+  } catch (error) {
+    // 5. 异常处理（取消操作/接口报错）
+    if (error.type !== 'cancel') { // 排除用户点击“取消”的情况
+      console.error('撤销接口调用失败：', error);
+      ElMessage.error('撤销失败：异常，请稍后重试');
+    }
+  }
+};
+
+/**
+ * 重申请按钮点击事件（预留跳转/接口逻辑）
+ */
+const handleReapply = (row) => {
+  if (!row.applicationId || !row.ipType) {
+    console.error('无法跳转：缺少ID或类型', row);
+    return;
+  }
+  let path = '';
+  switch (row.ipType) {
+    case 1: path = `/PatentApplication`; break;
+    case 2: path = `/TrademarkApplication`; break;
+    case 3: path = `/CopyrightApplication`; break;
+  }
+  if (path) {
+    router.push(path);
+  }
+};
 /**
  * 前往续费按钮点击事件
  */

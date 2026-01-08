@@ -13,9 +13,7 @@ import com.GJSMZ.patent.entity.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -59,7 +57,7 @@ public class UserShowServiceImpl implements UserShowService {
         dto.setTeamApplyCount(teamApplyCount);
 
         // 4. 判断是否为管理员（查询sys_dept的leader_id是否匹配userId）
-        Integer isAdmin = calculateIsAdmin(userId);
+        Integer isAdmin = calculateIsAdmin2(userId);
         dto.setIsAdmin(isAdmin);
         return Resp.success(dto);
     }
@@ -148,7 +146,32 @@ public class UserShowServiceImpl implements UserShowService {
         // 存在匹配记录返回1（管理员），无匹配返回0（非管理员）
         return matchCount > 0 ? 1 : 0;
     }
+    private Integer calculateIsAdmin2(Integer userId) {
+        // 空值安全处理，userId为null直接返回0（非管理员）
+        if (userId == null) {
+            return 0;
+        }
 
+        try {
+            QueryWrapper<SysUser> wrapper = new QueryWrapper<>();
+            wrapper.eq("user_id", userId)
+                    .select("role_code");
+
+            // 查询用户的role_code（根据实际项目选择mapper/service调用方式）
+            Integer code = sysUserMapper.selectObjs(wrapper).stream()
+                    .map(obj -> (Integer) obj)
+                    .findFirst()
+                    .orElse(null);
+
+            // 判断role_code是否为2：是则返回1（管理员），否则返回0（非管理员）
+            return code != null && code == 2 ? 1 : 0;
+        } catch (Exception e) {
+            // 异常兜底：查询出错时默认返回0（非管理员），避免程序中断
+            // 可根据实际需求添加日志打印
+            // log.error("查询用户角色失败，userId:{}", userId, e);
+            return 0;
+        }
+    }
 
     @Override
     public Resp<GeRenShDTO> getGeRenSh(Integer userId) {
@@ -165,6 +188,9 @@ public class UserShowServiceImpl implements UserShowService {
         // 3. 统计已驳回数量（approvalStatus=3）
         Integer rejectedCount = calculateRejectedCount(applyItemList);
         dto.setRejectedCount(rejectedCount);
+
+        Integer waitingCount = calculateWaitingCount(applyItemList);
+        dto.setWaitingCount(waitingCount);
 
         return Resp.success(dto);
     }
@@ -209,9 +235,20 @@ public class UserShowServiceImpl implements UserShowService {
             applyItemList.add(applyItem);
         }
 
-        // 3. 按approvalStatus升序排序（1→2→3→4），符合需求
+        // 3. 按approvalStatus自定义顺序排序：5 → 3 → 2 → 1 → 4
+        // 定义自定义排序优先级的映射关系
+        Map<Integer, Integer> sortPriority = new HashMap<>();
+        sortPriority.put(5, 1);
+        sortPriority.put(3, 2);
+        sortPriority.put(2, 3);
+        sortPriority.put(1, 4);
+        sortPriority.put(4, 5);
+
         return applyItemList.stream()
-                .sorted(Comparator.comparingInt(GeRenShDTO.ApplyItem::getApprovalStatus))
+                .sorted(Comparator.comparingInt(item ->
+                        // 未定义的状态默认排最后（优先级6）
+                        sortPriority.getOrDefault(item.getApprovalStatus(), 6)
+                ))
                 .collect(Collectors.toList());
     }
     /**
@@ -260,7 +297,7 @@ public class UserShowServiceImpl implements UserShowService {
      * @param applyItemList 个人申请项列表
      * @return 已驳回记录总数
      */
-    private Integer calculateRejectedCount(List<GeRenShDTO.ApplyItem> applyItemList) {
+    private Integer calculateWaitingCount(List<GeRenShDTO.ApplyItem> applyItemList) {
         if (applyItemList == null || applyItemList.isEmpty()) {
             return 0;
         }
@@ -270,6 +307,22 @@ public class UserShowServiceImpl implements UserShowService {
         for (GeRenShDTO.ApplyItem item : applyItemList) {
             // 空值安全判断，避免approvalStatus为null导致空指针
             if (item.getApprovalStatus() != null && item.getApprovalStatus() == 3) {
+                rejectedCount++;
+            }
+        }
+
+        return rejectedCount;
+    }
+    private Integer calculateRejectedCount(List<GeRenShDTO.ApplyItem> applyItemList) {
+        if (applyItemList == null || applyItemList.isEmpty()) {
+            return 0;
+        }
+
+        // 传统循环统计状态为3的记录数，与待审批统计逻辑保持一致
+        int rejectedCount = 0;
+        for (GeRenShDTO.ApplyItem item : applyItemList) {
+            // 空值安全判断，避免approvalStatus为null导致空指针
+            if (item.getApprovalStatus() != null && item.getApprovalStatus() == 5) {
                 rejectedCount++;
             }
         }
@@ -371,7 +424,19 @@ public class UserShowServiceImpl implements UserShowService {
             renewItemList.add(renewItem);
         }
 
-        return renewItemList;
+        // 5. 按renewStatus自定义顺序排序：2 → 1 → 3
+        // 定义排序优先级映射
+        Map<Integer, Integer> sortPriority = new HashMap<>();
+        sortPriority.put(2, 1);  // 2排第1位
+        sortPriority.put(1, 2);  // 1排第2位
+        sortPriority.put(3, 3);  // 3排第3位
+
+        return renewItemList.stream()
+                .sorted(Comparator.comparingInt(item ->
+                        // 未定义的状态默认排最后（优先级4），避免空指针
+                        sortPriority.getOrDefault(item.getRenewStatus(), 4)
+                ))
+                .collect(Collectors.toList());
     }
     /**
      * 计算续费截止日期
@@ -524,5 +589,40 @@ public class UserShowServiceImpl implements UserShowService {
         wrapper.eq("leader_id", userId)
                 .select("dept_id"); // 仅查询dept_id，提升查询性能
         return sysDeptMapper.selectObjs(wrapper);
+    }
+
+    @Override
+    public Resp<Boolean> handleCancelApplication(Integer applicationId) {
+        // 1. 空值安全处理：applicationId为null直接返回失败
+        if (applicationId == null) {
+            return Resp.error(HttpStatus.QUERY_ERROR);
+        }
+
+        try {
+            // 2. 根据applicationId查询ip_application_submit表的记录
+            IpApplicationSubmit submit = ipApplicationSubmitMapper.selectById(applicationId);
+            // 3. 校验记录是否存在
+            if (submit == null) {
+                return Resp.error(HttpStatus.UPDATE_ERROR);
+            }
+
+            // 4. 校验current_step是否为5（仅已驳回状态可撤销）
+            Integer currentStep = submit.getCurrentStep();
+            if (currentStep == null || currentStep != 5) {
+                return Resp.error(HttpStatus.BAD_REQUEST);
+            }
+
+            // 5. 执行删除操作（仅状态5时删除）
+            int deleteCount = ipApplicationSubmitMapper.deleteById(applicationId);
+
+            // 6. 判断删除结果并返回响应
+            if (deleteCount > 0) {
+                return Resp.success(true);
+            } else {
+                return Resp.error(HttpStatus.FORBIDDEN);
+            }
+        } catch (Exception e) {
+            return Resp.error(HttpStatus.ERROR);
+        }
     }
 }

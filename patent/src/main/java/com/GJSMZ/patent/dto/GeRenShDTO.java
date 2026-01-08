@@ -16,7 +16,7 @@ public class GeRenShDTO {
     private Integer pendingCount;
     // 驳回数量
     private Integer rejectedCount;
-
+    private Integer waitingCount;
     /**
      * 产权列表子项
      */

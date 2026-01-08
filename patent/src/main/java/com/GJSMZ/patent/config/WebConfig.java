@@ -30,6 +30,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/UserShow/userApplyList",
                         "/api/UserShow/userRenewList",
                         "/api/UserShow/pendingPatents",
+                        "/api/UserShow/cancelApplication",
                         "/api/ip/detail/**"
                 );
     }

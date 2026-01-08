@@ -19,4 +19,6 @@ public interface UserShowService {
     Resp<GeRenXuDTO> getGeRenXu(Integer userId);
 
     Resp<List<CoreStatsDTO.PendingPatentDTO>>getPendingPatents(Integer userId);
+
+    Resp<Boolean>handleCancelApplication(Integer applicationId);
 }

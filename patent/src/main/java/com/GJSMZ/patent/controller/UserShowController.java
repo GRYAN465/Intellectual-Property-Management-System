@@ -3,10 +3,7 @@ package com.GJSMZ.patent.controller;
 import com.GJSMZ.patent.dto.*;
 import com.GJSMZ.patent.service.UserShowService;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -46,6 +43,11 @@ public class UserShowController {
     @GetMapping("/pendingPatents")
     public Resp<List<CoreStatsDTO.PendingPatentDTO>> getPendingPatents(@RequestParam Integer userId){
         return userShowService.getPendingPatents(userId);
+    }
+
+    @PostMapping("/cancelApplication")
+    public Resp<Boolean>handleCancelApplication(@RequestParam Integer applicationId){
+        return userShowService.handleCancelApplication(applicationId);
     }
 }
 
