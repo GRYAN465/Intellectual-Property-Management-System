@@ -252,14 +252,15 @@ import {computed, onMounted, reactive, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {ChatLineRound, Check, Close, Document} from '@element-plus/icons-vue'
+import { useUserStore } from '@/store/userStore'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import {approveApplication, getApplicationById, getApprovalProcess} from '@/api/approveApi'
-
+const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
 
 // 申请ID
-const applicationId = ref(route.params.id || '1')
+const applicationId = ref(route.params.id || '')
 
 // 从后端获取的申请数据
 const applicationData = ref({
@@ -468,40 +469,23 @@ const handleApprove = async () => {
     try {
       // 调用后端API提交审批
       const params = {
-        applicationId: 1,
-        comment: approvalForm.comment,
+        applicationId: applicationId.value,
         approvalAction: 1,
-        approverRoleCode: 2,
-        approverId: 1,
+        approverRoleCode: userStore.userInfo.role,
+        approverId: userStore.userInfo.userId,
         approvalOpinion: approvalForm.comment
       }
 
       await approveApplication(params)
-      //
-      // await new Promise(resolve => setTimeout(resolve, 1000))
-      //
-      // // 更新本地状态
-      // const current = approvalSteps.value.find(step => step.step === currentStep.value)
-      // if (current) {
-      //   current.status = 'completed'
-      //   current.time = new Date().toLocaleString('zh-CN')
-      //   current.approver = '当前用户' // 从登录信息获取
-      //   current.comment = approvalForm.comment
-      //
-      //   // 如果当前是组长审批，自动进入下一步
-      //   if (current.step === 2) {
-      //     const nextStep = approvalSteps.value.find(step => step.step === 3)
-      //     if (nextStep) {
-      //       nextStep.status = 'pending'
-      //       nextStep.description = '待管理员审批'
-      //     }
-      //   }
+      // 清空表单
+      approvalForm.comment = ''
 
-        // 清空表单
-        approvalForm.comment = ''
+      ElMessage.success('审批通过成功')
 
-        ElMessage.success('审批通过成功')
-
+      //延迟跳转，让用户看到成功提示
+      setTimeout(() => {
+        router.push('/UserShow')
+      }, 1000)
 
     } finally {
       loadingInstance.close()

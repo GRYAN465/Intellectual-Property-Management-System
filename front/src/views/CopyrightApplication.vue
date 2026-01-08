@@ -598,10 +598,10 @@ const handleSubmit = async () => {
       // 重置表单
       resetForm()
 
-      // // 延迟跳转，让用户看到成功提示
-      // setTimeout(() => {
-      //   router.push('/copyright/list')
-      // }, 1000)
+      //延迟跳转，让用户看到成功提示
+      setTimeout(() => {
+        router.push('/UserShow')
+      }, 1000)
 
     } finally {
       loadingInstance.close()
