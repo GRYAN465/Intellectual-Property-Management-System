@@ -3,9 +3,12 @@ package com.GJSMZ.patent.approval.Strategy;
 
 import com.GJSMZ.patent.approval.ApprovalContext;
 import com.GJSMZ.patent.approval.ApprovalStrategy;
+import com.GJSMZ.patent.dto.SendMessageReq;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.service.MessageAppService;
 import com.GJSMZ.patent.service.SysUserService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +17,10 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class LeaderApprovalStrategy implements ApprovalStrategy {
+
+    private final MessageAppService messageAppService; // 统一发送入口
 
     @Override
     public String getStrategyName() {
@@ -88,18 +94,51 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
      * 发送通知
      */
     private void sendNotification(ApprovalContext context) {
-        // 这里实现通知发送逻辑
-        // 例如：发送邮件、站内信、钉钉消息等
+        IpApplicationSubmit app = context.getApplication();
+        Long applicantId = app.getApplicantId();
+        if (applicantId == null) {
+            log.warn("申请人为空，无法发送通知 applicationId={}", app.getApplicationId());
+            return;
+        }
 
-        String action = context.getApprovalAction() == 1 ? "通过" : "驳回";
-        String message = String.format("您的申请【%s】已被组长%s，审批意见：%s",
-                context.getApplication().getIpName(),
-                action,
-                context.getApprovalOpinion() != null ? context.getApprovalOpinion() : "无");
+        boolean approved = context.getApprovalAction() != null && context.getApprovalAction() == 1;
 
-        log.info("发送通知: {}", message);
+        String eventType = approved ? "EMP_LEADER_APPROVED" : "EMP_LEADER_REJECTED";
+        String title = approved ? "组长审批通过" : "组长审批驳回";
 
-        // 实际通知代码
-        // notificationService.send(context.getApplication().getApplicantId(), message);
+        String content = String.format("您的申请【%s】已被组长%s%s",
+                app.getIpName(),
+                approved ? "通过" : "驳回",
+                (context.getApprovalOpinion() != null && !context.getApprovalOpinion().trim().isEmpty())
+                        ? "，意见：" + context.getApprovalOpinion()
+                        : ""
+        );
+
+        SendMessageReq req = new SendMessageReq();
+        // idemKey：建议稳定、可幂等（同一申请同一阶段同一结果只发一次）
+        req.setIdemKey("APPROVAL:" + app.getApplicationId() + ":" + eventType + ":LEADER");
+        req.setBizType("APPROVAL");
+        req.setBizId(app.getApplicationId());
+        req.setEventType(eventType);
+        req.setTitle(title);
+        req.setContent(content);
+
+        // deepLink：按你前端路由习惯给
+        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+
+        // payload：可放一些扩展信息，前端需要就取
+        req.setPayload(java.util.Map.of(
+                "ip_name", app.getIpName() == null ? "" : app.getIpName(),
+                "approver", context.getCurrentUser() == null ? "" : context.getCurrentUser().getRealName(),
+                "action", approved ? "APPROVED" : "REJECTED"
+        ));
+
+        req.setSenderId(context.getCurrentUser() == null ? 0L : context.getCurrentUser().getUserId());
+        req.setPriority(2);
+        req.setReceiverIds(java.util.List.of(applicantId));
+
+        // ✅ 一行对接：站内入库 + 异步短信/邮箱
+        messageAppService.sendAndNotify(req);
     }
+
 }
