@@ -187,7 +187,7 @@
                   驳回申请
                 </el-button>
                 <el-button
-                    v-if="showApproveButton"
+
                     type="success"
                     class="approve-btn"
                     @click="handleApprove"
@@ -478,6 +478,7 @@ const handleApprove = async () => {
         comment: approvalForm.comment,
         approvalAction: 1
       }
+
       await approveApplication(params)
       //
       // await new Promise(resolve => setTimeout(resolve, 1000))

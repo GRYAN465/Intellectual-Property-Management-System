@@ -1,7 +1,9 @@
 package com.GJSMZ.patent.controller;
 
 import com.GJSMZ.patent.approval.ApprovalResult;
+import com.GJSMZ.patent.dto.ApplicationApprovalProcessDTO;
 import com.GJSMZ.patent.dto.ApprovalActionDTO;
+import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
 import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
 import com.GJSMZ.patent.entity.SysUser;
 import com.GJSMZ.patent.service.ApprovalService;
@@ -55,7 +57,7 @@ public class ApprovalProcessController {
         log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
                 dto.getApplicationId(),  dto.getApprovalAction());
         SysUser user = new SysUser();
-        user.setRoleCode(2);
+        user.setRoleCode(1);
         user.setRealName("wddwqwcfe");
         user.setUserId(1L);
         try {
@@ -71,4 +73,17 @@ public class ApprovalProcessController {
             return Result.error(e.getMessage());
         }
     }
+
+    //得到审批流程信息
+    @GetMapping("/get/{applicationId}")
+    public Result<ApprovalProcessOverviewDTO> getApproval(@PathVariable Long applicationId)  {
+        try {
+            ApprovalProcessOverviewDTO dto = approvalService.getApprovalProcess(applicationId);
+            return Result.success(dto);
+        } catch (Exception e) {
+            return Result.error("查询审批流程失败：" + e.getMessage());
+        }
+    }
 }
+
+
