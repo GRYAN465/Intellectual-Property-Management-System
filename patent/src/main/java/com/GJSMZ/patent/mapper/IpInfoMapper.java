@@ -51,7 +51,17 @@ public interface IpInfoMapper {
     );
 
     /**
-     * 定时任务：将到期日 <= cutoff 的专利/商标标记为待续费（agency_state=2）。
+     * 定时任务：将到期日 <= cutoff 的商标标记为待续费（agency_state=2）。
+     */
+    int markExpiringTrademarkToPendingRenew(@Param("cutoff") Date cutoff);
+
+    /**
+     * 定时任务：将到期日 <= cutoff 的专利标记为待续费（agency_state=2）。
+     */
+    int markExpiringPatentToPendingRenew(@Param("cutoff") Date cutoff);
+
+    /**
+     * 兼容旧方法名（不推荐再用）：原实现企图在一个 update 中执行两条 SQL，容易报错。
      */
     int markExpiringToPendingRenew(@Param("cutoff") Date cutoff);
 }

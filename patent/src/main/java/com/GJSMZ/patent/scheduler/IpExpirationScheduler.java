@@ -14,13 +14,6 @@ import java.util.Date;
 
 /**
  * 定时任务：自动检测专利/商标到期状态。
- *
- * 规则：
- * - 当到期日(expire_date) 距离当前日期 <= N 天 且 agency_state=1(正常) 时，自动更新为 2(未过期待缴费)。
- *
- * 说明：
- * - expire_date 在库里是 DATE（不含时分秒），这里以“截止日当天 23:59:59”作为包含性边界。
- * - 显式使用配置的 ZoneId（默认 Asia/Shanghai）避免时区导致日期偏移。
  */
 @Component
 public class IpExpirationScheduler {
@@ -50,7 +43,11 @@ public class IpExpirationScheduler {
 
         Date cutoffDate = Date.from(cutoff.atTime(LocalTime.MAX).atZone(zid).toInstant());
 
-        int updated = ipInfoMapper.markExpiringToPendingRenew(cutoffDate);
-        log.info("[IpExpirationScheduler] daysAhead={}, today={}, cutoff={} => updated {} rows to agency_state=2", daysAhead, today, cutoff, updated);
+        int updatedTrademark = ipInfoMapper.markExpiringTrademarkToPendingRenew(cutoffDate);
+        int updatedPatent = ipInfoMapper.markExpiringPatentToPendingRenew(cutoffDate);
+        int updated = updatedTrademark + updatedPatent;
+
+        log.info("[IpExpirationScheduler] daysAhead={}, today={}, cutoff={} => trademarkUpdated={}, patentUpdated={}, totalUpdated={} (agency_state=2)",
+                daysAhead, today, cutoff, updatedTrademark, updatedPatent, updated);
     }
 }
