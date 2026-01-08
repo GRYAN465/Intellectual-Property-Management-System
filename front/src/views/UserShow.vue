@@ -259,7 +259,7 @@ const getApprovalTagStyle = (status) => {
   switch (status) {
     case 1: bgColor = "#409EFF"; break;
     case 2: bgColor = "#F59E0B"; break;
-    case 3: bgColor = "#F59E0B"; break;
+    case 3: bgColor = "#c1a63c"; break;
     case 4: bgColor = "#10B981"; break;
     case 5: bgColor = "#F56C6C"; break;
   }
@@ -328,7 +328,7 @@ const goToRenew = () => {
 
 
 const goToPend = () => {
-  router.push('/manager');
+  router.push('/ApprovalProcess');
 };
 // ========== 数据请求方法 ==========
 /**

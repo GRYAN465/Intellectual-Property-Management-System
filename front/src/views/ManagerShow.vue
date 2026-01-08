@@ -562,7 +562,7 @@ const loadAnnualReportByCondition = async (year, ipType) => {
   }
 };
 const goToPend = () => {
-  console.log("前往审批页面");
+  router.push('/ApprovalProcess');
 };
 /**
  * 年份选择变更事件处理
