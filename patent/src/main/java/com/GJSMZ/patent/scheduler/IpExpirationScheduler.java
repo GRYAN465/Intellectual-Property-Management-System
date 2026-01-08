@@ -100,8 +100,12 @@ public class IpExpirationScheduler {
                 ok++;
             } catch (Exception e) {
                 fail++;
-                log.warn("[IpExpirationScheduler] notify failed, ipId={}, sourceType={}, err={}",
-                        it.getIpId(), it.getSourceType(), e.getMessage());
+                String em = e.getMessage();
+                if (em == null || em.isBlank()) {
+                    em = e.getClass().getName();
+                }
+                log.warn("[IpExpirationScheduler] notify failed, ipId={}, sourceType={}, err={} ",
+                        it.getIpId(), it.getSourceType(), em, e);
             }
         }
 
@@ -112,8 +116,11 @@ public class IpExpirationScheduler {
     private SendMessageReq buildRenewNoticeMessage(IpRenewItem it, ZoneId zid) {
         SendMessageReq req = new SendMessageReq();
 
-        long expMillis = it.getExpirationTime() == null ? 0L : it.getExpirationTime().getTime();
+        // expirationTime 可能是 java.sql.Date（其 toInstant() 在部分JDK实现会抛 UnsupportedOperationException）
+        // 这里统一用安全的格式化方法。
         String expText = formatDate(it.getExpirationTime(), zid);
+
+        long expMillis = toEpochMillisSafe(it.getExpirationTime(), zid);
 
         // idemKey：稳定可复现（即使你说不担心重复，这样也更安全）
         req.setIdemKey("RENEW:PENDING:" + safe(it.getSourceType()) + ":" + it.getIpId() + ":" + expMillis);
@@ -126,7 +133,7 @@ public class IpExpirationScheduler {
         req.setContent("【" + safe(it.getIpName()) + "】将于 " + expText + " 到期，已进入待续费状态，请尽快处理。");
 
         // deepLink：按你前端实际路由调整
-        req.setDeepLink("/renew?ipId=" + it.getIpId());
+        req.setDeepLink("/ipRenew");
 
         req.setPayload(java.util.Map.of(
                 "ip_name", safe(it.getIpName()),
@@ -145,7 +152,29 @@ public class IpExpirationScheduler {
 
     private String formatDate(Date d, ZoneId zid) {
         if (d == null) return "（未知）";
-        return d.toInstant().atZone(zid).toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        try {
+            // java.sql.Date 在部分实现中不支持 toInstant()
+            if (d instanceof java.sql.Date) {
+                return ((java.sql.Date) d).toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+            }
+            return d.toInstant().atZone(zid).toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (Exception e) {
+            // 兜底：尽量不要让格式化失败影响整个通知
+            return d.toString();
+        }
+    }
+
+    private long toEpochMillisSafe(Date d, ZoneId zid) {
+        if (d == null) return 0L;
+        try {
+            if (d instanceof java.sql.Date) {
+                // DATE 没有时分秒，按当天 00:00:00 计算即可（用于 idemKey 稳定性）
+                return ((java.sql.Date) d).toLocalDate().atStartOfDay(zid).toInstant().toEpochMilli();
+            }
+            return d.getTime();
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 
     private String safe(String s) {
