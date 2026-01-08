@@ -4,6 +4,7 @@ import com.GJSMZ.patent.approval.ApprovalResult;
 import com.GJSMZ.patent.dto.ApplicationApprovalProcessDTO;
 import com.GJSMZ.patent.dto.ApprovalActionDTO;
 import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
+import com.GJSMZ.patent.dto.ApplicationDataDto;
 import com.GJSMZ.patent.entity.SysUser;
 
 public interface ApprovalService {
@@ -25,4 +26,11 @@ public interface ApprovalService {
      * @return
      */
     public ApprovalProcessOverviewDTO getApprovalProcess(Long applicationId);
+
+    /**
+     * 得到申请信息
+     * @param applicationId
+     * @return
+     */
+    public ApplicationDataDto getApplicationData(Long applicationId);
 }

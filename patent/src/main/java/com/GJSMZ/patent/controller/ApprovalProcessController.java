@@ -1,15 +1,13 @@
 package com.GJSMZ.patent.controller;
 
 import com.GJSMZ.patent.approval.ApprovalResult;
-import com.GJSMZ.patent.dto.ApplicationApprovalProcessDTO;
 import com.GJSMZ.patent.dto.ApprovalActionDTO;
 import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
-import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
+import com.GJSMZ.patent.dto.ApplicationDataDto;
 import com.GJSMZ.patent.entity.SysUser;
 import com.GJSMZ.patent.mapper.SysUserMapper;
 import com.GJSMZ.patent.service.ApprovalService;
 import com.GJSMZ.patent.util.Result;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,6 +81,17 @@ public class ApprovalProcessController {
             return Result.success(dto);
         } catch (Exception e) {
             return Result.error("查询审批流程失败：" + e.getMessage());
+        }
+    }
+
+    //得到审批流程信息
+    @GetMapping("/getdetail/{applicationId}")
+    public Result<ApplicationDataDto> getApplication(@PathVariable Long applicationId)  {
+        try {
+            ApplicationDataDto dto = approvalService.getApplicationData(applicationId);
+            return Result.success(dto);
+        } catch (Exception e) {
+            return Result.error("查询申请信息失败：" + e.getMessage());
         }
     }
 }

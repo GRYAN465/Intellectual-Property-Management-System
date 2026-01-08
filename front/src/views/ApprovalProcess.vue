@@ -11,47 +11,46 @@
     <div class="content-wrapper">
       <!-- 左侧：申请信息 -->
       <div class="left-panel">
-        <!-- 根据状态显示不同的信息卡片 -->
-        <div v-if="showBasicInfoCard" class="info-card basic">
+        <div  class="info-card basic">
           <div class="card-header">
             <h3 class="card-title">基本信息</h3>
-            <span class="card-subtitle">申请的基本信息</span>
           </div>
 
           <div class="info-grid">
             <div class="info-row">
               <div class="info-item">
-                <span class="label">作品名称：</span>
+                <span class="label">知识产权名称：</span>
                 <span class="value">{{ applicationData.ipName || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">作品类型：</span>
-                <span class="value">{{ getWorkTypeText(applicationData.workType) }}</span>
+                <span class="label">知识产权类型：</span>
+                <span class="value">{{ applicationData.ipType || '--'}}</span>
               </div>
             </div>
 
             <div class="info-row">
               <div class="info-item">
-                <span class="label">第一作者：</span>
-                <span class="value">{{ applicationData.firstAuthor || '--' }}</span>
+                <span class="label">申请部门ID：</span>
+                <span class="value">{{ applicationData.applicantId || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">作者数量：</span>
-                <span class="value">{{ applicationData.authorCount || 0 }} 人</span>
+                <span class="label">申请部门名称：</span>
+                <span class="value">{{ applicationData.applyDeptName || '--' }}</span>
               </div>
             </div>
 
             <div class="info-row">
               <div class="info-item">
-                <span class="label">著作权人：</span>
-                <span class="value">{{ applicationData.copyrightOwner || '--' }}</span>
+                <span class="label">申请人ID：</span>
+                <span class="value">{{ applicationData.applyDeptId || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">权利人类型：</span>
-                <span class="value">{{ getOwnerTypeText(applicationData.ownerType) }}</span>
+                <span class="label">申请人姓名：</span>
+                <span class="value">{{ applicationData.applicantName || '--' }}</span>
               </div>
             </div>
           </div>
+
 
           <div class="card-footer">
             <span class="update-time">更新于 {{ formatDateTime(applicationData.updateTime) }}</span>
@@ -118,10 +117,6 @@
                 <div class="step-desc">{{ getStepDescription(step) }}</div>
                 <div v-if="step.time" class="step-time">{{ formatDate(step.time) }}</div>
                 <div v-if="step.approver" class="step-approver">{{ step.approver }}</div>
-                <div v-if="step.comment" class="step-comment" :title="step.comment">
-                  <el-icon><ChatLineRound /></el-icon>
-                  <span>有审批意见</span>
-                </div>
               </div>
 
               <!-- 连接线 -->
@@ -154,7 +149,6 @@
         <div  class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
-            <span class="card-subtitle">请填写审批意见</span>
           </div>
 
           <div class="approval-form">
@@ -165,12 +159,12 @@
                 label-width="80px"
                 size="large"
             >
-              <el-form-item label="审批意见" prop="comment">
+              <el-form-item label="审批意见:" prop="comment">
                 <el-input
                     v-model="approvalForm.comment"
                     type="textarea"
                     :rows="4"
-                    placeholder="请输入审批意见（可选）"
+                    placeholder="请输入审批意见"
                     maxlength="200"
                     show-word-limit
                 />
@@ -254,21 +248,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import {
-  ElMessage,
-  ElMessageBox,
-  ElLoading
-} from 'element-plus'
-import {
-  Document,
-  Check,
-  Close,
-  ChatLineRound
-} from '@element-plus/icons-vue'
+import {computed, onMounted, reactive, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
+import {ChatLineRound, Check, Close, Document} from '@element-plus/icons-vue'
 import DashboardLayout from "@/components/DashboardLayout.vue";
-import {approveApplication, getApprovalProcess} from '@/api/approveApi'
+import {approveApplication, getApplicationById, getApprovalProcess} from '@/api/approveApi'
+
 const route = useRoute()
 const router = useRouter()
 
@@ -276,7 +262,15 @@ const router = useRouter()
 const applicationId = ref(route.params.id || '1')
 
 // 从后端获取的申请数据
-const applicationData = ref({})
+const applicationData = ref({
+  ipName: '',          // 知识产权名称
+  ipType: '',          // 知识产权类型
+  applicantId: '',     // 申请人ID（注意你模板中这里字段对应有误，已标注）
+  applyDeptName: '',   // 申请部门名称
+  applyDeptId: '',     // 申请部门ID（注意你模板中这里字段对应有误，已标注）
+  applicantName: '',   // 申请人姓名
+  updateTime: ''       // 更新时间
+});
 
 // 从后端获取的审批流程数据
 const approvalProcessData = ref({})
@@ -331,8 +325,8 @@ const approvalForm = reactive({
 })
 
 // 当前步骤（从后端获取）
-const currentStep = ref(2) // 示例：当前在组长审批步骤
-const isRejected = ref(false) // 是否被驳回
+const currentStep = ref('')
+const isRejected = ref(false)
 
 
 // 从后端获取数据并更新步骤状态
@@ -439,9 +433,8 @@ const loadApplicationData = async () => {
   })
 
   try {
-    // 1. 获取申请基本信息
-    // const appResponse = await getApplicationById(applicationId.value)
-    // applicationData.value = appResponse.data
+    //1. 获取申请基本信息
+    applicationData.value = await getApplicationById(applicationId.value)
 
     // 2. 获取审批流程数据
     const processResponse = await getApprovalProcess(applicationId.value)
