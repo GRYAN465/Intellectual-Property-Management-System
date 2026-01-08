@@ -6,6 +6,7 @@ import com.GJSMZ.patent.dto.ApprovalActionDTO;
 import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
 import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.mapper.SysUserMapper;
 import com.GJSMZ.patent.service.ApprovalService;
 import com.GJSMZ.patent.util.Result;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,6 +27,9 @@ public class ApprovalProcessController {
 
     @Autowired
     private ApprovalService approvalService;
+
+    @Autowired
+    private SysUserMapper sysUserMapper;
 
     /**
      * 将草稿状态的申请提交审批
@@ -54,12 +58,9 @@ public class ApprovalProcessController {
     @PostMapping("/action")
     public Result<Boolean> executeApproval(
              @Valid @RequestBody ApprovalActionDTO dto) {
-        log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
-                dto.getApplicationId(),  dto.getApprovalAction());
-        SysUser user = new SysUser();
-        user.setRoleCode(1);
-        user.setRealName("wddwqwcfe");
-        user.setUserId(1L);
+        SysUser user = sysUserMapper.selectById(dto.getApproverId());
+        log.info("执行审批，申请ID:{} , 用户: {}, 动作: {}",
+                dto.getApplicationId(),user.getRealName(),dto.getApprovalAction());
         try {
             ApprovalResult result = approvalService.approveApplication(dto, user);
 

@@ -223,7 +223,9 @@ public class ApprovalContext {
     private void processStateTransition() {
         if (currentState != null && !isFinalState()) {
             currentState.handleApproval(this, approvalAction, approvalOpinion);
-
+            if(this.approvalAction == 2){
+                application.setRejectStep(currentState.getStateCode());
+            }
             // 获取下一个状态
             ApprovalState nextState = currentState.getNextState(approvalAction);
             if (nextState != null) {

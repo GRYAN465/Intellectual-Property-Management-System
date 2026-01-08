@@ -150,7 +150,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     public ApprovalProcessOverviewDTO getApprovalProcess(Long applicationId){
         ApprovalProcessOverviewDTO approvalProcessOverviewDTO = new ApprovalProcessOverviewDTO();
         IpApprovalProcess ipApprovalProcess2 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 2);
-        IpApprovalProcess ipApprovalProcess3 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 2);
+        IpApprovalProcess ipApprovalProcess3 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 1);
         IpApplicationSubmit ipApplicationSubmit = applicationMapper.selectById(applicationId);
         Long ApplicantId = ipApplicationSubmit.getApplicantId();
         String Applicant = sysUserMapper.selectById(ipApplicationSubmit.getApplicantId()).getRealName();
@@ -187,10 +187,10 @@ public class ApprovalServiceImpl implements ApprovalService {
                     .setApproverId(ipApprovalProcess3.getApproverId());
             list.add(step3);
         }
-        Integer currentstep = 3;
-        Boolean isRejected = false;
-        if(ipApplicationSubmit.getCurrentStep() == 5 && approvalProcessMapper.findLatestApprover(applicationId).getApproverRoleCode()==2){
-            currentstep = 2;
+        Integer currentstep = ipApplicationSubmit.getCurrentStep();
+        boolean isRejected = false;
+        if( currentstep == 5 ){
+            currentstep = ipApplicationSubmit.getRejectStep();
             isRejected = true;
         }
         approvalProcessOverviewDTO.setStepDetails(list);

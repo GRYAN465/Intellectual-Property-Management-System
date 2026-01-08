@@ -3,7 +3,11 @@ package com.GJSMZ.patent.approval.state;
 import com.GJSMZ.patent.approval.ApprovalContext;
 import com.GJSMZ.patent.approval.ApprovalState;
 import com.GJSMZ.patent.approval.StateFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
+@Slf4j
+@Component
 public class RejectedState implements ApprovalState {
     @Override
     public Integer getStateCode() {
