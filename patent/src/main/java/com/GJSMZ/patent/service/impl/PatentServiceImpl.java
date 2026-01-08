@@ -2,14 +2,18 @@ package com.GJSMZ.patent.service.impl;
 
 import com.GJSMZ.patent.dto.PatentApplicationDTO;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
+import com.GJSMZ.patent.entity.IpDocument;
 import com.GJSMZ.patent.entity.IpPatent;
 import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
+import com.GJSMZ.patent.mapper.IpDocumentMapper;
 import com.GJSMZ.patent.mapper.IpPatentMapper;
 import com.GJSMZ.patent.service.PatentService;
 import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.io.File;
 
 
 @Slf4j
@@ -18,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class PatentServiceImpl implements PatentService {
     private final IpApplicationSubmitMapper ipApplicationSubmitMapper;
     private final IpPatentMapper ipPatentMapper;
+    private final IpDocumentMapper ipDocumentMapper;
 
     @Override
     public Long submitApplication(PatentApplicationDTO dto) {
@@ -68,6 +73,25 @@ public class PatentServiceImpl implements PatentService {
         }
 
         log.info("专利申请提交成功，申请ID：{}", applicationId);
+
+        IpDocument ipDocument = new IpDocument();
+
+        ipDocument.setIpId(applicationId);
+        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocName(dto.getDocName());
+        ipDocument.setDocSize(dto.getDocSize());
+        ipDocument.setIpState(dto.getAgencyState());
+        ipDocument.setDocType(dto.getDocType());
+        ipDocument.setUploadUserId(dto.getApplicantId());
+        ipDocument.setPreviewStatus(dto.getPreviewStatus());
+        ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
+
+        int instrumentation = ipDocumentMapper.insert(ipDocument);
+        if (instrumentation <= 0) {
+            throw new RuntimeException("保存专利文件失败");
+        }
+
+        log.info("专利文件提交成功，申请ID：{}", applicationId);
         return applicationId;
     }
 

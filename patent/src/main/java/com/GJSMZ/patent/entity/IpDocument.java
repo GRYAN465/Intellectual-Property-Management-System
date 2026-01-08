@@ -19,7 +19,7 @@ public class IpDocument {
     /**
      * 关联ip的id
      */
-    private int ipId;
+    private Long ipId;
 
     /**
      * 文档名
@@ -44,7 +44,7 @@ public class IpDocument {
     /**
      * 上传者id
      */
-    private String uploadUserId;
+    private Long uploadUserId;
 
     /**
      * ip状态

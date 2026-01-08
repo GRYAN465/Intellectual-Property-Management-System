@@ -2,8 +2,10 @@ package com.GJSMZ.patent.service.impl;
 
 import com.GJSMZ.patent.dto.TrademarkApplicationDTO;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
+import com.GJSMZ.patent.entity.IpDocument;
 import com.GJSMZ.patent.entity.IpTrademark;
 import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
+import com.GJSMZ.patent.mapper.IpDocumentMapper;
 import com.GJSMZ.patent.mapper.IpTrademarkMapper;
 import com.GJSMZ.patent.service.TrademarkService;
 import com.GJSMZ.patent.util.SimpleSnowflake;
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -20,7 +23,7 @@ import java.time.LocalDateTime;
 public class TrademarkServiceImpl implements TrademarkService {
     private final IpApplicationSubmitMapper ipApplicationSubmitMapper;
     private final IpTrademarkMapper ipTrademarkMapper;
-
+    private final IpDocumentMapper ipDocumentMapper;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long submitApplication(TrademarkApplicationDTO dto) {
@@ -61,6 +64,26 @@ public class TrademarkServiceImpl implements TrademarkService {
         }
 
         log.info("商标申请提交成功，申请ID：{}", applicationId);
+
+        SimpleSnowflake simple = new SimpleSnowflake(1);
+        IpDocument ipDocument = new IpDocument();
+
+        ipDocument.setIpId(applicationId);
+        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocName(dto.getDocName());
+        ipDocument.setDocSize(dto.getDocSize());
+        ipDocument.setIpState(dto.getAgencyState());
+        ipDocument.setDocType(dto.getDocType());
+        ipDocument.setUploadUserId(dto.getApplicantId());
+        ipDocument.setPreviewStatus(dto.getPreviewStatus());
+        ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
+
+        int instrumentation = ipDocumentMapper.insert(ipDocument);
+        if (instrumentation <= 0) {
+            throw new RuntimeException("保存专利文件失败");
+        }
+
+        log.info("专利文件提交成功，申请ID：{}", applicationId);
         return applicationId;
     }
 

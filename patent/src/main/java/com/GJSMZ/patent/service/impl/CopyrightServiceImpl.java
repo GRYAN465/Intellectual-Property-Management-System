@@ -3,8 +3,10 @@ package com.GJSMZ.patent.service.impl;
 import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.IpCopyright;
+import com.GJSMZ.patent.entity.IpDocument;
 import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
 import com.GJSMZ.patent.mapper.IpCopyrightMapper;
+import com.GJSMZ.patent.mapper.IpDocumentMapper;
 import com.GJSMZ.patent.service.CopyrightService;
 import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.NonNull;
@@ -13,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -21,7 +24,7 @@ import java.time.LocalDateTime;
 public class CopyrightServiceImpl implements CopyrightService {
     private final IpApplicationSubmitMapper ipApplicationSubmitMapper;
     private final IpCopyrightMapper ipCopyrightMapper;
-
+    private final IpDocumentMapper ipDocumentMapper;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long submitApplication(CopyrightApplicationDTO dto) {
@@ -75,6 +78,24 @@ public class CopyrightServiceImpl implements CopyrightService {
         }
 
         log.info("著作权申请提交成功，申请ID：{}", applicationId);
+        IpDocument ipDocument = new IpDocument();
+        SimpleSnowflake simple = new SimpleSnowflake(1);
+        ipDocument.setIpId(applicationId);
+        ipDocument.setDocId((int) simple.nextId());
+        ipDocument.setDocName(dto.getDocName());
+        ipDocument.setDocSize(dto.getDocSize());
+        ipDocument.setIpState(dto.getCopyrightState());
+        ipDocument.setDocType(dto.getDocType());
+        ipDocument.setUploadUserId(dto.getApplicantId());
+        ipDocument.setPreviewStatus(dto.getPreviewStatus());
+        ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
+
+        int instrumentation = ipDocumentMapper.insert(ipDocument);
+        if (instrumentation <= 0) {
+            throw new RuntimeException("保存专利文件失败");
+        }
+
+        log.info("专利文件提交成功，申请ID：{}", applicationId);
         return applicationId;
     }
 
