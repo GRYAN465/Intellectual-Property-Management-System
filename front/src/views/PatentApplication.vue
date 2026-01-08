@@ -601,23 +601,79 @@ const handleSubmit = async () => {
 // 重置表单
   const resetForm = () => {
     Object.assign(formData, {
-      patentName: '',
-      patentType: '',
-      feeAmount: '',
-      signingDate: '',
-      expirationDate: '',
-      applicantName: '',
-      department: '',
-      certificationFile: null,
-      previewPermission: 'public',
-      remark: '',
-      patentFile: null
+      ipName: '',               // 知识产权名称
+      agencyState: '',          // 代理状态
+      patentType:'',
+      applyDeptId: '',             // 部门名称
+      applicantId: '',               // 用户ID
+      previewStatus: '1', // 预览权限
+      annualFeeAmount: '',      // 年费金额
+      expireDate: '',           // 有效期
+      // 可选字段
+      applicationNumber: '',    // 申请号
+      publicationNumber: '',    // 公开号
+      publicationDate: '',      // 公开日期
+      classificationCode: '',   // 分类号
+      certificateNumber: '',    // 证书号
+      countryRegion: 'CN',      // 默认中国
+      legalStatus: '',          // 法律状态
+      applicationFee: '',       // 申请费
+      remark: '',                // 备注
+
+      docName: '',    // 文档名（完整文件名）
+      docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+      docSize: 0
     })
 
     if (formRef.value) {
       formRef.value.resetFields()
     }
   }
+/**
+ * 日期格式化辅助函数：将 Date/LocalDate 转为 'YYYY-MM-DD' 格式字符串
+ * @param {Date|LocalDate|String} date 后端返回的日期
+ * @returns {String} 格式化后的日期字符串，空值返回''
+ */
+const formatDateToStr = (date) => {
+  if (!date) return '';
+  // 兼容 LocalDate（后端返回的字符串如"2026-01-08"）和 Date 对象
+  return typeof date === 'string' ? date : new Date(date).toISOString().split('T')[0];
+};
+
+/**
+ * 将 IpDetailVO 数据完整填充到表单中
+ * @param {Object} ipDetailVO 后端返回的知识产权详情数据
+ */
+const fillFormWithIpDetailVO = (ipDetailVO) => {
+  if (!ipDetailVO) return; // 空数据直接返回，避免报错
+
+  // ========== 基础通用字段 ==========
+  formData.ipName = ipDetailVO.ipName || '';               // 知识产权名称
+  formData.agencyState = ipDetailVO.agencyState || '';     // 代理状态（Integer 转字符串）
+  formData.patentType = ipDetailVO.patentType || '';       // 专利类型（Integer 转字符串）
+  formData.applyDeptId = ipDetailVO.applyDeptId || '';     // 部门ID（Long 转字符串，注释写"部门名称"需确认字段对应）
+  formData.applicantId = ipDetailVO.applicantId || '';     // 用户ID（Long 转字符串）
+  // 预览权限：后端 Integer 转字符串，默认值'1'
+  formData.previewStatus = ipDetailVO.previewStatus ? ipDetailVO.previewStatus.toString() : '1';
+  // 年费金额：BigDecimal 转字符串，避免精度丢失
+  formData.annualFeeAmount = ipDetailVO.annualFeeAmount ? ipDetailVO.annualFeeAmount.toString() : '';
+  formData.expireDate = formatDateToStr(ipDetailVO.expireDate); // 有效期（Date 转字符串）
+
+  // ========== 专利特有可选字段 ==========
+  formData.applicationNumber = ipDetailVO.applicationNumber || '';    // 申请号
+  formData.publicationNumber = ipDetailVO.publicationNumber || '';    // 公开号
+  formData.publicationDate = formatDateToStr(ipDetailVO.publicationDate); // 公开日期（LocalDate 转字符串）
+  formData.classificationCode = ipDetailVO.classificationCode || '';   // 分类号
+  formData.certificateNumber = ipDetailVO.certificateNumber || '';    // 证书号
+  // 国家/地区：默认'CN'，后端有值则覆盖
+  formData.countryRegion = ipDetailVO.countryRegion || 'CN';
+  formData.legalStatus = ipDetailVO.legalStatus || '';          // 法律状态
+  // 申请费：BigDecimal 转字符串
+  formData.applicationFee = ipDetailVO.applicationFee ? ipDetailVO.applicationFee.toString() : '';
+
+  // ========== 其他通用字段 ==========
+  formData.remark = ipDetailVO.remark || '';                // 备注
+};
 </script>
 
 <style lang="scss" scoped>

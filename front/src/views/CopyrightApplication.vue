@@ -638,19 +638,6 @@ const handleSaveDraft = async () => {
       'certificateFile'
     ])
 
-    // 验证作者列表JSON格式
-    // if (formData.authors) {
-    //   try {
-    //     JSON.parse(formData.authors)
-    //   } catch (e) {
-    //     throw new Error('作者列表必须是有效的JSON格式')
-    //   }
-    // }
-
-    // 这里可以调用API保存草稿
-    // await saveCopyrightDraft(formData)
-
-
     // 保存草稿到本地存储
     localStorage.setItem('copyrightDraft', JSON.stringify({
       ...formData,
@@ -694,7 +681,56 @@ const handleCancel = async () => {
     console.log('用户取消操作')
   }
 }
+/**
+ * 将后端返回的 IpDetailVO 数据填充到表单中
+ * @param {Object} ipDetailVO 后端返回的知识产权详情数据
+ */
+const fillFormWithIpDetailVO = (ipDetailVO) => {
+  if (!ipDetailVO) return; // 空数据直接返回，避免报错
 
+  // 基础信息字段
+  formData.ipName = ipDetailVO.ipName || '';
+  formData.applicantId = ipDetailVO.applicantId || '';
+  formData.applyDeptId = ipDetailVO.applyDeptId || '';
+
+  // 著作权特有字段
+  formData.workType = ipDetailVO.workType ?? undefined; // 数字转 undefined（兼容空值）
+  formData.authors = ipDetailVO.authors || '';
+  formData.authorCount = ipDetailVO.authorCount || 1; // 默认值 1
+  formData.firstAuthor = ipDetailVO.firstAuthor || '';
+  formData.copyrightOwner = ipDetailVO.copyrightOwner || '';
+  formData.ownerType = ipDetailVO.ownerType ?? undefined;
+  formData.protectionPeriod = ipDetailVO.protectionPeriod || 50; // 默认值 50
+  formData.copyrightState = ipDetailVO.copyrightState || 0; // 默认值 0
+
+  // 费用相关（BigDecimal 转字符串，避免精度丢失）
+  formData.registrationFee = ipDetailVO.registrationFee
+      ? ipDetailVO.registrationFee.toString()
+      : '';
+
+  // 日期字段（LocalDate/Date 转字符串，适配表单日期选择器）
+  formData.publishDate = ipDetailVO.publishDate || '';
+  formData.expireDate = ipDetailVO.expireDate
+      ? formatDate(ipDetailVO.expireDate) // 需根据实际日期格式适配
+      : '';
+
+  // 代理相关字段
+  formData.agencyName = ipDetailVO.agencyName || '';
+  formData.agentName = ipDetailVO.agentName || '';
+  formData.previewStatus = ipDetailVO.previewStatus || 3; // 默认值 3
+  formData.remark = ipDetailVO.remark || '';
+};
+
+/**
+ * 辅助函数：将 Date 对象格式化为表单可用的字符串（如 'YYYY-MM-DD'）
+ * @param {Date} date 日期对象
+ * @returns {String} 格式化后的日期字符串
+ */
+const formatDate = (date) => {
+  if (!date) return '';
+  const d = new Date(date);
+  return d.toISOString().split('T')[0]; // 转为 'YYYY-MM-DD' 格式
+};
 // 重置表单
 const resetForm = () => {
   Object.assign(formData, {
@@ -711,13 +747,16 @@ const resetForm = () => {
     registrationFee: '',
     publishDate: '',
     expireDate: '',
+    applicantId:'',
+    applyDeptId:'',
     copyrightState: 0,
     previewStatus: 3,
     remark: '',
     certificateFile: null,
-    workFile: null
+    docName: '',    // 文档名（完整文件名）
+    docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+    docSize: 0
   })
-
   if (formRef.value) {
     formRef.value.resetFields()
   }

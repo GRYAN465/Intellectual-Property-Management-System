@@ -5,6 +5,7 @@ import com.GJSMZ.patent.dto.ApprovalActionDTO;
 import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
 import com.GJSMZ.patent.dto.ApplicationDataDto;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
 import com.GJSMZ.patent.mapper.SysUserMapper;
 import com.GJSMZ.patent.service.ApprovalService;
 import com.GJSMZ.patent.util.Result;
@@ -28,6 +29,9 @@ public class ApprovalProcessController {
 
     @Autowired
     private SysUserMapper sysUserMapper;
+
+    @Autowired
+    private IpApplicationSubmitMapper ipApplicationSubmitMapper;
 
     /**
      * 将草稿状态的申请提交审批
@@ -94,6 +98,18 @@ public class ApprovalProcessController {
             return Result.error("查询申请信息失败：" + e.getMessage());
         }
     }
+
+    //删除申请信息信息
+    @GetMapping("/delete/{applicationId}")
+    public Result<ApplicationDataDto> deleteApplication(@PathVariable Long applicationId)  {
+        try {
+            ipApplicationSubmitMapper.deleteById(applicationId);
+            return Result.success();
+        } catch (Exception e) {
+            return Result.error("删除申请信息失败：" + e.getMessage());
+        }
+    }
+
 }
 
 

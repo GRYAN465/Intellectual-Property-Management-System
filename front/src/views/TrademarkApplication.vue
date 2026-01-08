@@ -577,29 +577,73 @@ const removePatentFile = () => {
 // 重置表单
 const resetForm = () => {
   Object.assign(formData, {
-    ipName: '',
-    trademarkNo: '',
-    rightSubject: '',
-    agencyName: '',
-    agentName: '',
-    applicationFee: '',
-    approvalRegDate: '',
-    expireDate: '',
-    legalValidityPeriod: 10,
-    agencyState: '',
-    previewStatus: 1,
-    annualFeeAmount: '',
-    applicantId: '',
-    applyDeptId: '',
-    remark: '',
-    certificationFile: null
+    ipName: '',               // 知识产权名称
+    rightSubject: '',         // 权利主体（商标权人）
+    expireDate: '',           // 到期日
+    agencyState: '',          // 代理状态
+    previewStatus: 1,         // 预览状态
+    applicantId: '',          // 申请人ID
+    applyDeptId: '',          // 申请部门ID
+    annualFeeAmount: '',      // 上次缴费金额
+    trademarkNo: '',          // 商标注册号
+    approvalRegDate: '',      // 核准注册日
+    // 可选字段
+    agentName: '',            // 代理人姓名
+    applicationFee: '',       // 申请费
+    legalValidityPeriod: 10,  // 法定有效期，默认10年
+    agencyName: '',           // 代理机构名称
+    remark: '',               // 备注
+
+    docName: '',    // 文档名（完整文件名）
+    docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+    docSize: 0      // 文档大小（字节，int 类型）
   })
 
   if (formRef.value) {
     formRef.value.resetFields()
   }
 }
+/**
+ * 日期格式化辅助函数：统一处理 LocalDate/Date 转为 "YYYY-MM-DD" 格式字符串
+ * @param {Date|LocalDate|String} date 后端返回的日期（支持对象/字符串格式）
+ * @returns {String} 格式化后的日期字符串，空值返回空字符串
+ */
+const formatDateToString = (date) => {
+  if (!date) return '';
+  // 兼容后端 LocalDate 字符串（如 "2026-01-08"）和 Date 对象
+  return typeof date === 'string' ? date : new Date(date).toISOString().split('T')[0];
+};
 
+/**
+ * 将 IpDetailVO 数据填充到商标相关表单中
+ * @param {Object} ipDetailVO 后端返回的知识产权详情数据
+ */
+const fillTrademarkForm = (ipDetailVO) => {
+  if (!ipDetailVO) return; // 空数据直接返回，避免报错
+
+  // ========== 核心商标字段 ==========
+  formData.ipName = ipDetailVO.ipName || '';               // 知识产权名称
+  formData.rightSubject = ipDetailVO.rightSubject || '';   // 权利主体（商标权人）
+  formData.expireDate = formatDateToString(ipDetailVO.expireDate); // 到期日（Date 转字符串）
+  formData.agencyState = ipDetailVO.agencyState || '';     // 代理状态（Integer 转字符串）
+  // 预览状态：后端 Integer 优先，默认值 1（数字类型）
+  formData.previewStatus = ipDetailVO.previewStatus ?? 1;
+  formData.applicantId = ipDetailVO.applicantId || '';     // 申请人ID（Long 转字符串）
+  formData.applyDeptId = ipDetailVO.applyDeptId || '';     // 申请部门ID（Long 转字符串）
+  // 上次缴费金额：BigDecimal 转字符串，避免精度丢失
+  formData.annualFeeAmount = ipDetailVO.annualFeeAmount ? ipDetailVO.annualFeeAmount.toString() : '';
+  formData.trademarkNo = ipDetailVO.trademarkNo || '';     // 商标注册号
+  formData.approvalRegDate = formatDateToString(ipDetailVO.approvalRegDate); // 核准注册日（LocalDate 转字符串）
+
+  // ========== 可选字段 ==========
+  formData.agentName = ipDetailVO.agentName || '';         // 代理人姓名
+  // 申请费：BigDecimal 转字符串
+  formData.applicationFee = ipDetailVO.applicationFee ? ipDetailVO.applicationFee.toString() : '';
+  // 法定有效期：后端值优先，默认 10（数字类型）
+  formData.legalValidityPeriod = ipDetailVO.legalValidityPeriod ?? 10;
+  formData.agencyName = ipDetailVO.agencyName || '';       // 代理机构名称
+  formData.remark = ipDetailVO.remark || '';               // 备注
+};
 // 页面加载时检查是否有草稿
 onMounted(() => {
   // 加载本地存储的草稿
