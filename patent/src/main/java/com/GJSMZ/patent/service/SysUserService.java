@@ -28,4 +28,7 @@ public interface SysUserService extends IService<SysUser> {
      * 获取用户的主部门ID（若加入多个部门，默认取最早加入的一条）。
      */
     Long getPrimaryDeptId(Long userId);
+
+    //查询所有管理
+    List<Long> listAdminIds();
 }

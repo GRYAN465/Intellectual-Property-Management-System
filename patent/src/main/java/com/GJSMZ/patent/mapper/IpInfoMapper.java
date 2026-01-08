@@ -3,7 +3,7 @@ package com.GJSMZ.patent.mapper;
 import com.GJSMZ.patent.entity.IpRenewItem;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-
+import com.GJSMZ.patent.dto.RenewNoticeItem;
 import java.util.Date;
 import java.util.List;
 
@@ -64,4 +64,9 @@ public interface IpInfoMapper {
      * 兼容旧方法名（不推荐再用）：原实现企图在一个 update 中执行两条 SQL，容易报错。
      */
     int markExpiringToPendingRenew(@Param("cutoff") Date cutoff);
+
+    List<RenewNoticeItem> selectRenewNoticeItems(
+            @Param("from") Date from,
+            @Param("to") Date to
+    );
 }

@@ -28,7 +28,7 @@ CREATE TABLE `sys_user` (
                             `status`       TINYINT      NOT NULL COMMENT '用户状态：0-禁用，1-正常',
                             `create_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `update_time`  DATETIME     NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                            `role_code`    TINYINT      NULL COMMENT '权限：0非管理 1管理',
+                            `role_code`    TINYINT      NULL COMMENT '权限：0非管理 1管理 2组长',
 
     -- 文档仅出现“性别/职位”字样但未给出字段名/类型，这里按常见设计补充，可按需删除
                             `gender`       TINYINT      NULL COMMENT '性别',
