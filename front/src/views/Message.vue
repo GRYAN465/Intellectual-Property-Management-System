@@ -635,7 +635,7 @@ function goBiz(m) {
     return
   }
   if (m.biz_type === 'RENEW') {
-    router.push({ path: '/renew', query: { renew_id: m.biz_id } })
+    router.push({ path: '/ipRenew'})
     return
   }
   router.push('/')
