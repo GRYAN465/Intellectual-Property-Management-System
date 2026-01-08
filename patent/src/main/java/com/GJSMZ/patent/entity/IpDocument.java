@@ -14,12 +14,12 @@ public class IpDocument {
      * 文件id，唯一辨识
      */
     @TableId(type = IdType.AUTO)
-    private Integer docId;
+    private Long docId;
 
     /**
      * 关联ip的id
      */
-    private int ipId;
+    private Long ipId;
 
     /**
      * 文档名
@@ -44,7 +44,7 @@ public class IpDocument {
     /**
      * 上传者id
      */
-    private String uploadUserId;
+    private Long uploadUserId;
 
     /**
      * ip状态

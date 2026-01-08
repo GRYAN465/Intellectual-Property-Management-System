@@ -28,7 +28,7 @@ CREATE TABLE `sys_user` (
                             `status`       TINYINT      NOT NULL COMMENT '用户状态：0-禁用，1-正常',
                             `create_time`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `update_time`  DATETIME     NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                            `role_code`    TINYINT      NULL COMMENT '权限：0非管理 1管理',
+                            `role_code`    TINYINT      NULL COMMENT '权限：0非管理 1管理 2组长',
 
     -- 文档仅出现“性别/职位”字样但未给出字段名/类型，这里按常见设计补充，可按需删除
                             `gender`       TINYINT      NULL COMMENT '性别',
@@ -86,6 +86,7 @@ CREATE TABLE `ip_application_submit` (
                                          `apply_dept_id`  BIGINT       NOT NULL COMMENT '申请部门ID（sys_dept.dept_id）',
                                          `apply_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
                                          `current_step`   TINYINT      NOT NULL DEFAULT 1 COMMENT '当前步骤：0-草稿 1-申请，2-组长审批，3-管理员审批，4-已入库 5-驳回 ',
+                                         `reject_step`   TINYINT      NULL  COMMENT '2-组长审批，3-管理员审批',
                                          `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                          `update_time`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                          PRIMARY KEY (`application_id`),

@@ -3,18 +3,27 @@ package com.GJSMZ.patent.approval.Strategy;
 
 import com.GJSMZ.patent.approval.ApprovalContext;
 import com.GJSMZ.patent.approval.ApprovalStrategy;
+import com.GJSMZ.patent.dto.SendMessageReq;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.service.MessageAppService;
 import com.GJSMZ.patent.service.SysUserService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 组长审批策略
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class LeaderApprovalStrategy implements ApprovalStrategy {
+
+    private final MessageAppService messageAppService; // 统一发送入口
 
     @Override
     public String getStrategyName() {
@@ -65,8 +74,13 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     public void afterApproval(ApprovalContext context) {
         log.info("组长审批完成，申请: {}, 结果: {}",
                 context.getApplicationId(), context.getApprovalAction() == 1 ? "通过" : "驳回");
-        // 发送通知
-        sendNotification(context);
+        // 1) 给申请人发“组长通过/驳回”结果通知
+        sendApplicantNotification(context);
+
+        // 2) 如果组长通过：给管理员发“管理员待审批”
+        if (context.getApprovalAction() != null && context.getApprovalAction() == 1) {
+            sendAdminTodo(context);
+        }
     }
 
     /**
@@ -85,21 +99,81 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     }
 
     /**
-     * 发送通知
+     * 发送申请人通知（组长审批结果）
      */
-    private void sendNotification(ApprovalContext context) {
-        // 这里实现通知发送逻辑
-        // 例如：发送邮件、站内信、钉钉消息等
+    private void sendApplicantNotification(ApprovalContext context) {
+        IpApplicationSubmit app = context.getApplication();
+        if (app == null) return;
 
-        String action = context.getApprovalAction() == 1 ? "通过" : "驳回";
-        String message = String.format("您的申请【%s】已被组长%s，审批意见：%s",
-                context.getApplication().getIpName(),
-                action,
-                context.getApprovalOpinion() != null ? context.getApprovalOpinion() : "无");
+        Long applicantId = app.getApplicantId();
+        if (applicantId == null) {
+            log.warn("申请人为空，无法发送通知 applicationId={}", app.getApplicationId());
+            return;
+        }
 
-        log.info("发送通知: {}", message);
+        boolean approved = context.getApprovalAction() != null && context.getApprovalAction() == 1;
 
-        // 实际通知代码
-        // notificationService.send(context.getApplication().getApplicantId(), message);
+        String eventType = approved ? "EMP_LEADER_APPROVED" : "EMP_LEADER_REJECTED";
+        String title = approved ? "组长审批通过" : "组长审批驳回";
+
+        String content = String.format("您的申请【%s】已被组长%s%s",
+                app.getIpName(),
+                approved ? "通过" : "驳回",
+                (context.getApprovalOpinion() != null && !context.getApprovalOpinion().trim().isEmpty())
+                        ? "，意见：" + context.getApprovalOpinion()
+                        : ""
+        );
+
+        SendMessageReq req = new SendMessageReq();
+        // 幂等：同一申请+同一事件 不重复插入 sys_message
+        req.setIdemKey("APPROVAL:" + app.getApplicationId() + ":" + eventType + ":LEADER");
+        req.setBizType("APPROVAL");
+        req.setBizId(app.getApplicationId());
+        req.setEventType(eventType);
+        req.setTitle(title);
+        req.setContent(content);
+        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setPayload(Map.of(
+                "ip_name", app.getIpName() == null ? "" : app.getIpName(),
+                "approver", context.getCurrentUser() == null ? "" : context.getCurrentUser().getRealName(),
+                "action", approved ? "APPROVED" : "REJECTED"
+        ));
+        req.setSenderId(context.getCurrentUser() == null ? 0L : context.getCurrentUser().getUserId());
+        req.setPriority(2);
+        req.setReceiverIds(List.of(applicantId));
+
+        messageAppService.sendAndNotify(req);
+    }
+
+    /**
+     * 组长审批通过后：给管理员发送待审批
+     */
+    private void sendAdminTodo(ApprovalContext context) {
+        IpApplicationSubmit app = context.getApplication();
+        if (app == null) return;
+
+        List<Long> adminIds = sysUserService.listAdminIds(); // ✅ 你需要在 SysUserServiceImpl 里实现
+        if (adminIds == null || adminIds.isEmpty()) {
+            log.warn("未找到管理员(role_code=1)，跳过 ADMIN_TODO 通知 applicationId={}", app.getApplicationId());
+            return;
+        }
+
+        SendMessageReq req = new SendMessageReq();
+        req.setIdemKey("APPROVAL:" + app.getApplicationId() + ":ADMIN_TODO"); // 幂等：同一申请只发一次管理员待办
+        req.setBizType("APPROVAL");
+        req.setBizId(app.getApplicationId());
+        req.setEventType("ADMIN_TODO");
+        req.setTitle("管理员待审批");
+        req.setContent("申请【" + (app.getIpName() == null ? "" : app.getIpName()) + "】已通过组长审批，请继续审批");
+        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setPayload(Map.of(
+                "ip_name", app.getIpName() == null ? "" : app.getIpName(),
+                "from", "LEADER"
+        ));
+        req.setSenderId(context.getCurrentUser() == null ? 0L : context.getCurrentUser().getUserId());
+        req.setPriority(2);
+        req.setReceiverIds(adminIds);
+
+        messageAppService.sendAndNotify(req);
     }
 }

@@ -51,6 +51,51 @@
         WHERE p.agency_state = 2
     </sql>
 
+    <select id="selectRenewNoticeItems" resultType="com.GJSMZ.patent.dto.RenewNoticeItem">
+        SELECT * FROM (
+                          SELECT
+                              t.application_id AS ip_id,
+                              t.ip_name AS ip_name,
+                              2 AS ip_type,
+                              s.applicant_id AS applicant_id,
+                              s.apply_dept_id AS apply_dept_id,
+                              d.leader_id AS dept_leader_id,
+                              t.expire_date AS expiration_time,
+                              d.dept_name AS dept_name,
+                              u.real_name AS applicant_name,
+                              'TRADEMARK' AS source_type,
+                              t.update_time AS mark_time
+                          FROM ip_trademark t
+                                   JOIN ip_application_submit s ON s.application_id = t.application_id
+                                   LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+                                   LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+                          WHERE t.agency_state = 2
+
+                          UNION ALL
+
+                          SELECT
+                              p.application_id AS ip_id,
+                              p.ip_name AS ip_name,
+                              1 AS ip_type,
+                              s.applicant_id AS applicant_id,
+                              s.apply_dept_id AS apply_dept_id,
+                              d.leader_id AS dept_leader_id,
+                              p.expire_date AS expiration_time,
+                              d.dept_name AS dept_name,
+                              u.real_name AS applicant_name,
+                              'PATENT' AS source_type,
+                              p.update_time AS mark_time
+                          FROM ip_patent p
+                                   JOIN ip_application_submit s ON s.application_id = p.application_id
+                                   LEFT JOIN sys_dept d ON d.dept_id = s.apply_dept_id
+                                   LEFT JOIN sys_user u ON u.user_id = s.applicant_id
+                          WHERE p.agency_state = 2
+                      ) x
+        WHERE x.mark_time &gt;= #{from}
+          AND x.mark_time &lt;= #{to}
+        ORDER BY x.expiration_time ASC
+    </select>
+
     <select id="selectPendingRenewIp" resultType="com.GJSMZ.patent.entity.IpRenewItem">
         SELECT * FROM (
         <include refid="pending_union"/>
@@ -162,15 +207,29 @@
         </choose>
     </update>
 
-    <update id="markExpiringToPendingRenew">
+    <!-- 原 markExpiringToPendingRenew 内写了两条 UPDATE（用分号拼接），会导致 MyBatis/JDBC 报 SQL 语法错误。
+         这里拆成两个 update，供调度器依次调用。 -->
+
+    <update id="markExpiringTrademarkToPendingRenew">
         UPDATE ip_trademark
         SET agency_state = 2,
             update_time = NOW()
         WHERE agency_state = 1
           AND expire_date &lt;= #{cutoff}
-        ;
+    </update>
 
+    <update id="markExpiringPatentToPendingRenew">
         UPDATE ip_patent
+        SET agency_state = 2,
+            update_time = NOW()
+        WHERE agency_state = 1
+          AND expire_date &lt;= #{cutoff}
+    </update>
+
+    <!-- 兼容旧方法名：保留一个单语句 update（只更新商标），避免旧代码调用时报错。
+         推荐尽快切换到 scheduler 中依次调用上面的两个方法并合计返回值。 -->
+    <update id="markExpiringToPendingRenew">
+        UPDATE ip_trademark
         SET agency_state = 2,
             update_time = NOW()
         WHERE agency_state = 1

@@ -164,4 +164,25 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         DeptUserRelation relation = deptUserRelationService.getOne(wrapper);
         return relation == null ? null : relation.getDeptId();
     }
+    @Override
+    public SysUser getSysUser(Long userId){
+        if (userId == null) return null;
+        return userMapper.selectById(userId);
+    }
+    @Override
+    public List<Long> listAdminIds() {
+        // role_code: 0普通 1管理员 2组长
+        LambdaQueryWrapper<SysUser> qw = new LambdaQueryWrapper<>();
+        qw.eq(SysUser::getStatus, 1)
+                .eq(SysUser::getRoleCode, 1)
+                .select(SysUser::getUserId);
+
+        List<SysUser> admins = this.list(qw);
+        if (admins == null || admins.isEmpty()) return List.of();
+
+        return admins.stream()
+                .map(SysUser::getUserId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
 }

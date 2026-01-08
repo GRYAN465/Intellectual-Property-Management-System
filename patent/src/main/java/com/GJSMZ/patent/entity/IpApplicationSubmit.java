@@ -37,6 +37,7 @@ public class IpApplicationSubmit implements Serializable {
     /* 当前步骤：0-草稿 1-申请，2-组长审批，3-管理员审批，4-已入库 5-驳回*/
     private Integer currentStep;
 
+    private Integer rejectStep;
     /** 创建时间 */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

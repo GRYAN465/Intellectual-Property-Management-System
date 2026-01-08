@@ -11,47 +11,46 @@
     <div class="content-wrapper">
       <!-- 左侧：申请信息 -->
       <div class="left-panel">
-        <!-- 根据状态显示不同的信息卡片 -->
-        <div v-if="showBasicInfoCard" class="info-card basic">
+        <div  class="info-card basic">
           <div class="card-header">
             <h3 class="card-title">基本信息</h3>
-            <span class="card-subtitle">申请的基本信息</span>
           </div>
 
           <div class="info-grid">
             <div class="info-row">
               <div class="info-item">
-                <span class="label">作品名称：</span>
+                <span class="label">知识产权名称：</span>
                 <span class="value">{{ applicationData.ipName || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">作品类型：</span>
-                <span class="value">{{ getWorkTypeText(applicationData.workType) }}</span>
+                <span class="label">知识产权类型：</span>
+                <span class="value">{{ applicationData.ipType || '--'}}</span>
               </div>
             </div>
 
             <div class="info-row">
               <div class="info-item">
-                <span class="label">第一作者：</span>
-                <span class="value">{{ applicationData.firstAuthor || '--' }}</span>
+                <span class="label">申请部门ID：</span>
+                <span class="value">{{ applicationData.applicantId || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">作者数量：</span>
-                <span class="value">{{ applicationData.authorCount || 0 }} 人</span>
+                <span class="label">申请部门名称：</span>
+                <span class="value">{{ applicationData.applyDeptName || '--' }}</span>
               </div>
             </div>
 
             <div class="info-row">
               <div class="info-item">
-                <span class="label">著作权人：</span>
-                <span class="value">{{ applicationData.copyrightOwner || '--' }}</span>
+                <span class="label">申请人ID：</span>
+                <span class="value">{{ applicationData.applyDeptId || '--' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">权利人类型：</span>
-                <span class="value">{{ getOwnerTypeText(applicationData.ownerType) }}</span>
+                <span class="label">申请人姓名：</span>
+                <span class="value">{{ applicationData.applicantName || '--' }}</span>
               </div>
             </div>
           </div>
+
 
           <div class="card-footer">
             <span class="update-time">更新于 {{ formatDateTime(applicationData.updateTime) }}</span>
@@ -118,10 +117,6 @@
                 <div class="step-desc">{{ getStepDescription(step) }}</div>
                 <div v-if="step.time" class="step-time">{{ formatDate(step.time) }}</div>
                 <div v-if="step.approver" class="step-approver">{{ step.approver }}</div>
-                <div v-if="step.comment" class="step-comment" :title="step.comment">
-                  <el-icon><ChatLineRound /></el-icon>
-                  <span>有审批意见</span>
-                </div>
               </div>
 
               <!-- 连接线 -->
@@ -151,10 +146,9 @@
         </div>
 
         <!-- 审批操作卡片 -->
-        <div  class="action-card">
+        <div v-if="showApprovalActions" class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
-            <span class="card-subtitle">请填写审批意见</span>
           </div>
 
           <div class="approval-form">
@@ -165,12 +159,12 @@
                 label-width="80px"
                 size="large"
             >
-              <el-form-item label="审批意见" prop="comment">
+              <el-form-item label="审批意见:" prop="comment">
                 <el-input
                     v-model="approvalForm.comment"
                     type="textarea"
                     :rows="4"
-                    placeholder="请输入审批意见（可选）"
+                    placeholder="请输入审批意见"
                     maxlength="200"
                     show-word-limit
                 />
@@ -178,7 +172,6 @@
 
               <div class="action-buttons">
                 <el-button
-                    v-if="showRejectButton"
                     type="danger"
                     class="reject-btn"
                     @click="handleReject"
@@ -187,7 +180,6 @@
                   驳回申请
                 </el-button>
                 <el-button
-
                     type="success"
                     class="approve-btn"
                     @click="handleApprove"
@@ -208,15 +200,15 @@
         返回列表
       </el-button>
       <el-button
-          v-if="showResubmitButton"
+          v-if="showApprovalActions"
           type="warning"
-          @click="handleResubmit"
+          @click="handleEdit"
           :loading="loading"
       >
-        重新提交
+        编辑
       </el-button>
       <el-button
-          v-if="showWithdrawButton"
+          v-if="showApprovalActions"
           type="warning"
           @click="handleWithdraw"
           :loading="loading"
@@ -254,29 +246,30 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import {
-  ElMessage,
-  ElMessageBox,
-  ElLoading
-} from 'element-plus'
-import {
-  Document,
-  Check,
-  Close,
-  ChatLineRound
-} from '@element-plus/icons-vue'
+import {computed, onMounted, reactive, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
+import {ChatLineRound, Check, Close, Document} from '@element-plus/icons-vue'
+import { useUserStore } from '@/store/userStore'
 import DashboardLayout from "@/components/DashboardLayout.vue";
-import {approveApplication, getApprovalProcess} from '@/api/approveApi'
+import {approveApplication, getApplicationById, getApprovalProcess} from '@/api/approveApi'
+const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
 
 // 申请ID
-const applicationId = ref(route.params.id || '1')
+const applicationId = ref(route.params.id || '')
 
 // 从后端获取的申请数据
-const applicationData = ref({})
+const applicationData = ref({
+  ipName: '',          // 知识产权名称
+  ipType: '',          // 知识产权类型
+  applicantId: '',     // 申请人ID（注意你模板中这里字段对应有误，已标注）
+  applyDeptName: '',   // 申请部门名称
+  applyDeptId: '',     // 申请部门ID（注意你模板中这里字段对应有误，已标注）
+  applicantName: '',   // 申请人姓名
+  updateTime: ''       // 更新时间
+});
 
 // 从后端获取的审批流程数据
 const approvalProcessData = ref({})
@@ -331,8 +324,8 @@ const approvalForm = reactive({
 })
 
 // 当前步骤（从后端获取）
-const currentStep = ref(2) // 示例：当前在组长审批步骤
-const isRejected = ref(false) // 是否被驳回
+const currentStep = ref('')
+const isRejected = ref(false)
 
 
 // 从后端获取数据并更新步骤状态
@@ -382,13 +375,6 @@ const getStepDescription = (step) => {
   return step.description
 }
 
-// 驳回原因
-const rejectReason = ref('')
-
-// 对话框控制
-const previewDialogVisible = ref(false)
-const previewFileType = ref('certificate')
-const rejectDialogVisible = ref(false)
 
 // 步骤状态判断
 const isCurrentStep = (step) => {
@@ -424,12 +410,27 @@ const getCurrentStepText = () => {
   return '未知步骤'
 }
 
+const ROLE_MAP = {
+  admin: 1,    // 管理员 → 1
+  leader: 2,   // 负责人 → 2
+  normal: 0    // 普通用户 → 0
+};
+
+// 2. 封装映射函数（带兜底，避免未定义的角色报错）
+const getRoleCode = (roleStr) => {
+  if (!roleStr || typeof roleStr !== 'string') return 0;
+  // 转换为小写，兼容大小写不一致的情况（如 Leader/ADMIN）
+  const lowerRole = roleStr.toLowerCase();
+  // 查找映射值，无匹配则返回 0
+  return ROLE_MAP[lowerRole] ?? 0;
+};
+
 // 页面加载
 onMounted(() => {
   loadApplicationData()
 })
 
-// 加载申请数据
+// 加载页面数据
 const loadApplicationData = async () => {
   const loadingInstance = ElLoading.service({
     lock: true,
@@ -438,9 +439,8 @@ const loadApplicationData = async () => {
   })
 
   try {
-    // 1. 获取申请基本信息
-    // const appResponse = await getApplicationById(applicationId.value)
-    // applicationData.value = appResponse.data
+    //1. 获取申请基本信息
+    applicationData.value = await getApplicationById(applicationId.value)
 
     // 2. 获取审批流程数据
     const processResponse = await getApprovalProcess(applicationId.value)
@@ -474,37 +474,23 @@ const handleApprove = async () => {
     try {
       // 调用后端API提交审批
       const params = {
-        applicationId: 1,
-        comment: approvalForm.comment,
-        approvalAction: 1
+        applicationId: applicationId.value,
+        approvalAction: 1,
+        approverRoleCode: getRoleCode(userStore.userInfo.role),
+        approverId: userStore.userInfo.userId,
+        approvalOpinion: approvalForm.comment
       }
 
       await approveApplication(params)
-      //
-      // await new Promise(resolve => setTimeout(resolve, 1000))
-      //
-      // // 更新本地状态
-      // const current = approvalSteps.value.find(step => step.step === currentStep.value)
-      // if (current) {
-      //   current.status = 'completed'
-      //   current.time = new Date().toLocaleString('zh-CN')
-      //   current.approver = '当前用户' // 从登录信息获取
-      //   current.comment = approvalForm.comment
-      //
-      //   // 如果当前是组长审批，自动进入下一步
-      //   if (current.step === 2) {
-      //     const nextStep = approvalSteps.value.find(step => step.step === 3)
-      //     if (nextStep) {
-      //       nextStep.status = 'pending'
-      //       nextStep.description = '待管理员审批'
-      //     }
-      //   }
+      // 清空表单
+      approvalForm.comment = ''
 
-        // 清空表单
-        approvalForm.comment = ''
+      ElMessage.success('审批通过成功')
 
-        ElMessage.success('审批通过成功')
-
+      //延迟跳转，让用户看到成功提示
+      setTimeout(() => {
+        router.push('/UserShow')
+      }, 1000)
 
     } finally {
       loadingInstance.close()
@@ -517,13 +503,8 @@ const handleApprove = async () => {
 }
 
 // 驳回申请
-const handleReject = () => {
-  rejectDialogVisible.value = true
-}
-
-// 确认驳回
-const confirmReject = async () => {
-  if (!rejectReason.value.trim()) {
+const handleReject = async () => {
+  if (!approvalForm.comment) {
     ElMessage.warning('请输入驳回原因')
     return
   }
@@ -536,27 +517,16 @@ const confirmReject = async () => {
     })
 
     try {
-      // 调用后端API提交驳回
-      // await rejectApplication(applicationId.value, {
-      //   comment: rejectReason.value,
-      //   step: currentStep.value
-      // })
-
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
-      // 更新本地状态
-      const current = approvalSteps.value.find(step => step.step === currentStep.value)
-      if (current) {
-        current.status = 'rejected'
-        current.time = new Date().toLocaleString('zh-CN')
-        current.approver = '当前用户' // 从登录信息获取
-        current.comment = rejectReason.value
-        current.description = '已驳回'
+      const params = {
+        applicationId: applicationId.value,
+        approvalAction: 1,
+        approverRoleCode: getRoleCode(userStore.userInfo.role),
+        approverId: userStore.userInfo.userId,
+        approvalOpinion: approvalForm.comment
       }
 
-      // 清空表单
-      rejectReason.value = ''
-      rejectDialogVisible.value = false
+      await approveApplication(params)
+
 
       ElMessage.success('申请已驳回')
 
@@ -577,29 +547,20 @@ const formatDateTime = (dateTimeStr) => {
 
 // 显示审批操作按钮的条件
 const showApprovalActions = computed(() => {
-  if (isRejected.value) return false
-  let currentUserRole = 'leader';
-  if (currentUserRole.value === 'leader' && currentStep.value === 2) return true
-  if (currentUserRole.value === 'admin' && currentStep.value === 3) return true
+  console.log(userStore.userInfo.role)
+  if (userStore.userInfo.role === 'leader' && currentStep.value === 3) return true
+  if (userStore.userInfo.role === 'admin' && currentStep.value === 4) return true
   return false
-})
-
-const showRejectButton = computed(() => {
-  return showApprovalActions.value
-})
-
-const showApproveButton = computed(() => {
-  return showApprovalActions.value
 })
 
 // 显示重新提交按钮的条件
 const showResubmitButton = computed(() => {
-  return isRejected.value && currentUserRole.value === 'applicant'
+  return isRejected.value && userStore.userInfo.role === 'normal'
 })
 
 // 显示撤回按钮的条件
 const showWithdrawButton = computed(() => {
-  return !isRejected.value && currentStep.value < 2 && currentUserRole.value === 'applicant'
+  return !isRejected.value && currentStep.value < 2 && userStore.userInfo.role === 'normal'
 })
 
 // 审批表单验证规则
@@ -626,35 +587,26 @@ const downloadFile = () => {
   previewDialogVisible.value = false
 }
 
-// 重新提交
-const handleResubmit = async () => {
+// 重新编辑提交
+const handleEdit = async () => {
   try {
-    loading.value = true
+    // await ElMessageBox.confirm(
+    //     '确定要重新提交申请吗？',
+    //     '确认重新提交',
+    //     {
+    //       confirmButtonText: '确定',
+    //       cancelButtonText: '取消',
+    //       type: 'warning',
+    //       center: true
+    //     }
+    // )
 
-    await ElMessageBox.confirm(
-        '确定要重新提交申请吗？',
-        '确认重新提交',
-        {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'warning',
-          center: true
-        }
-    )
-
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    isRejected.value = false
-    currentStep.value = 1
-
-    ElMessage.success('重新提交成功')
+    // setTimeout(() => {
+    //   router.push('/')
+    // }, 1000)
 
   } catch (error) {
-    if (error !== 'cancel') {
       ElMessage.error('重新提交失败: ' + error.message)
-    }
-  } finally {
-    loading.value = false
   }
 }
 
@@ -690,11 +642,11 @@ const goBack = () => {
 }
 
 // 预览对话框标题
-const previewDialogTitle = computed(() => {
-  return previewFileType.value === 'certificate'
-      ? '著作权证书预览'
-      : '作品文件预览'
-})
+// const previewDialogTitle = computed(() => {
+//   return previewFileType.value === 'certificate'
+//       ? '著作权证书预览'
+//       : '作品文件预览'
+// })
 </script>
 
 <style lang="scss" scoped>

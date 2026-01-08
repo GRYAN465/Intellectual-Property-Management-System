@@ -1,13 +1,6 @@
 <template>
   <DashboardLayout pageTitle="专利申请页">
   <div class="patent-application-container">
-<!--    &lt;!&ndash; 顶部标题区域 &ndash;&gt;-->
-<!--    <header class="application-header">-->
-<!--      <div class="header-content">-->
-<!--        <h1 class="title">专利登记申请报表</h1>-->
-<!--      </div>-->
-<!--    </header>-->
-
     <!-- 中间表单区域 -->
     <main class="application-form-area">
       <div class="form-container">
@@ -270,10 +263,6 @@
           <!-- 专利认证文件上传区块 -->
           <div class="form-section">
             <h2 class="section-title">专利认证文件上传</h2>
-            <div class="upload-tip">
-              请在此处上传经过国家认证的专利文件，以备审批查验
-            </div>
-
             <el-form-item
                 label="认证文件"
                 prop="certificationFile"
@@ -282,10 +271,8 @@
               <el-upload
                   class="upload-demo"
                   drag
-                  :action="uploadAction"
-                  :on-success="handleCertificationSuccess"
-                  :on-error="handleUploadError"
-                  :before-upload="beforeCertificationUpload"
+                  :auto-upload="false"
+                  :on-change="handleFileChange"
                   :show-file-list="false"
                   accept=".pdf,.doc,.docx,.xls,.xlsx"
               >
@@ -299,14 +286,13 @@
               </el-upload>
 
               <!-- 文件列表显示 -->
-              <div v-if="formData.certificationFile" class="file-list">
+              <div v-if="patentFile" class="file-list">
                 <div class="file-item">
                   <el-icon><Document /></el-icon>
-                  <span class="file-name">{{ formData.certificationFile.name }}</span>
-                  <span class="file-size">{{ formatFileSize(formData.certificationFile.size) }}</span>
+                  <span class="file-name">{{ patentFile.name }}</span>
                   <el-icon
                       class="delete-icon"
-                      @click="removeCertificationFile"
+                      @click="removePatentFile"
                   >
                     <Close />
                   </el-icon>
@@ -400,7 +386,7 @@ import {
   Document,
   Close
 } from '@element-plus/icons-vue'
-import { submitForm} from '@/api/patentApi'
+import {submitFile, submitForm} from '@/api/patentApi'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 
 const router = useRouter()
@@ -429,23 +415,14 @@ const formData = reactive({
   legalStatus: '',          // 法律状态
   applicationFee: '',       // 申请费
   remark: '',                // 备注
-  patentFile: null
+
+  docName: '',    // 文档名（完整文件名）
+  docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+  docSize: 0      // 文档大小（字节，int 类型）
 })
 
 const userStore = useUserStore()
-// 创建计算属性来自动设置申请人ID
-const applicantId = computed({
-  get: () => {
-    // 优先使用userStore中的用户ID
-    return formData.applicantId || userStore.userInfo.userId|| ''
-  },
-  set: (value) => {
-    // 禁止外部修改，只有在初始设置时允许
-    if (!formData.applicantId && value) {
-      formData.applicantId = value
-    }
-  }
-})
+
 onMounted(() => {
   // 组件挂载时自动设置当前用户ID
   if (userStore.userInfo.userId) {
@@ -486,204 +463,217 @@ const formRules = {
       required: true, message: '请输入年费金额', trigger: 'blur'}
   ],
 }
+const patentFile = ref()
+// 文件选择时的处理
+const handleFileChange = (uploadFile) => {
+  // 保存文件对象
+  patentFile.value = uploadFile.raw
+  console.log('文件已暂存在浏览器:', patentFile.value)
 
+  // 可以在这里进行文件预览等操作
+}
+
+// 从文件名中提取不带点的后缀名
+const getFileExtension = (fileName) => {
+  // 空值校验：文件名不存在/为空时返回空字符串
+  if (!fileName || typeof fileName !== 'string') {
+    return '';
+  }
+  // 找到最后一个点的位置
+  const lastDotIndex = fileName.lastIndexOf('.');
+  // 校验：点不能是最后一个字符（如文件名为 ".gitignore" 也能正确提取），且点存在
+  if (lastDotIndex === -1 || lastDotIndex === fileName.length - 1) {
+    return ''; // 无后缀名时返回空
+  }
+  // 提取点之后的部分（不带点）
+  return fileName.substring(lastDotIndex + 1);
+};
 // 处理提交
 const handleSubmit = async () => {
-  try {
-    loading.value = true
-    // 验证所有字段
-    const valid = await formRef.value.validate()
-    if (!valid) return
-
-    // 显示加载动画
-    const loadingInstance = ElLoading.service({
-      lock: true,
-      text: '正在提交申请，请稍候...',
-      background: 'rgba(0, 0, 0, 0.7)'
-    })
-
     try {
-      await submitForm(formData)
-      // 提交成功
-      ElMessage.success({
-        message: '专利申请提交成功',
-        duration: 3000
+      loading.value = true
+      // 验证所有字段
+      if (!patentFile.value) {
+        ElMessage.warning('请先选择文件')
+        return
+      }
+      formData.docName = patentFile.value.name
+      formData.docType = getFileExtension(formData.docName)
+      formData.docSize = patentFile.value.size
+
+      const valid = await formRef.value.validate()
+      if (!valid) return
+
+
+      // 显示加载动画
+      const loadingInstance = ElLoading.service({
+        lock: true,
+        text: '正在提交申请，请稍候...',
+        background: 'rgba(0, 0, 0, 0.7)'
       })
 
-      // 重置表单
-      resetForm()
+      try {
+        await submitForm(formData)
+        await submitFile(patentFile.value)
+        // 提交成功
+        ElMessage.success({
+          message: '专利申请提交成功',
+          duration: 3000
+        })
+        // 重置表单
+        resetForm()
 
-      // 延迟跳转，让用户看到成功提示
-      // setTimeout(() => {
-      //   router.push('/patent/list')
-      // }, 1000)
+        //延迟跳转，让用户看到成功提示
+        setTimeout(() => {
+          router.push('/UserShow')
+        }, 1000)
 
+      } finally {
+        loadingInstance.close()
+      }
+
+    } catch (error) {
+      console.error('提交错误:', error)
+      ElMessage.error('提交失败，请检查表单填写是否正确')
     } finally {
-      loadingInstance.close()
+      loading.value = false
     }
-
-  } catch (error) {
-    console.error('提交错误:', error)
-    ElMessage.error('提交失败，请检查表单填写是否正确')
-  } finally {
-    loading.value = false
   }
-}
-// 上传配置
-const uploadAction = '/api/upload' // 替换为实际的上传接口
-
-// 文件大小格式化
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 Bytes'
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-}
-
-
-// 专利文件上传前的校验
-const beforePatentUpload = (file) => {
-  const allowedTypes = ['application/pdf', 'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'image/png', 'image/jpeg']
-  const maxSize = 60 * 1024 * 1024 // 60MB
-
-  if (!allowedTypes.includes(file.type)) {
-    ElMessage.error('文件格式错误，请上传PDF、Word、PNG或JPG文件')
-    return false
-  }
-
-  if (file.size > maxSize) {
-    ElMessage.error('文件大小不能超过60MB')
-    return false
-  }
-
-  return true
-}
-
-
-// 专利文件上传成功
-const handlePatentFileSuccess = (response, file) => {
-  formData.patentFile = file
-  ElMessage.success('专利文件上传成功')
-}
-
-// 上传失败处理
-const handleUploadError = (error) => {
-  ElMessage.error(`文件上传失败: ${error.message}`)
-}
 
 
 // 移除专利文件
-const removePatentFile = () => {
-  formData.patentFile = null
-  ElMessage.info('已移除专利文件')
-}
+  const removePatentFile = () => {
+    patentFile.value = null
+    ElMessage.info('已移除专利文件')
+  }
 
 // 处理暂存
-const handleSaveDraft = async () => {
-  try {
-    savingDraft.value = true
+  const handleSaveDraft = async () => {
+    try {
+      savingDraft.value = true
 
-    // 验证必填字段
-    await formRef.value.validateField(['patentName', 'patentType', 'department', 'certificationFile'])
+      // 验证必填字段
+      await formRef.value.validateField(['patentName', 'patentType', 'department', 'certificationFile'])
 
-    // 这里可以调用API保存草稿
-    // await savePatentDraft(formData)
+      // 这里可以调用API保存草稿
+      // await savePatentDraft(formData)
 
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
+      // 模拟API调用
+      await new Promise(resolve => setTimeout(resolve, 1000))
 
-    ElMessage.success('草稿保存成功')
+      ElMessage.success('草稿保存成功')
 
-  } catch (error) {
-    if (error.message !== '请上传专利认证文件' &&
-        error.message !== '请输入专利名称' &&
-        error.message !== '请选择专利类型' &&
-        error.message !== '请输入所属团队') {
-      ElMessage.error(`暂存失败: ${error.message}`)
+    } catch (error) {
+      if (error.message !== '请上传专利认证文件' &&
+          error.message !== '请输入专利名称' &&
+          error.message !== '请选择专利类型' &&
+          error.message !== '请输入所属团队') {
+        ElMessage.error(`暂存失败: ${error.message}`)
+      }
+    } finally {
+      savingDraft.value = false
     }
-  } finally {
-    savingDraft.value = false
   }
-}
 
 
 // 处理取消
-const handleCancel = async () => {
-  try {
-    await ElMessageBox.confirm(
-        '确认要取消申请吗？未保存的数据将会丢失。',
-        '提示',
-        {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'warning',
-          center: true
-        }
-    )
-
-    resetForm()
-    router.push('/patent/list')
-  } catch (error) {
-    // 用户取消操作
-    console.log('用户取消操作')
-  }
-}
-
-// 重置表单
-const resetForm = () => {
-  Object.assign(formData, {
-    patentName: '',
-    patentType: '',
-    feeAmount: '',
-    signingDate: '',
-    expirationDate: '',
-    applicantName: '',
-    department: '',
-    certificationFile: null,
-    previewPermission: 'public',
-    remark: '',
-    patentFile: null
-  })
-
-  if (formRef.value) {
-    formRef.value.resetFields()
-  }
-}
-
-// 页面加载时检查是否有草稿
-onMounted(() => {
-  // 这里可以加载本地存储的草稿
-  const draft = localStorage.getItem('patentDraft')
-  if (draft) {
+  const handleCancel = async () => {
     try {
-      const parsedDraft = JSON.parse(draft)
-      Object.assign(formData, parsedDraft)
-      ElMessage.info('检测到未保存的草稿，已自动加载')
+      await ElMessageBox.confirm(
+          '确认要取消申请吗？未保存的数据将会丢失。',
+          '提示',
+          {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning',
+            center: true
+          }
+      )
+
+      resetForm()
+      router.push('/patent/list')
     } catch (error) {
-      console.error('加载草稿失败:', error)
+      // 用户取消操作
+      console.log('用户取消操作')
     }
   }
 
-  // 添加页面离开提示
-  window.addEventListener('beforeunload', handleBeforeUnload)
-})
+// 重置表单
+  const resetForm = () => {
+    Object.assign(formData, {
+      ipName: '',               // 知识产权名称
+      agencyState: '',          // 代理状态
+      patentType:'',
+      applyDeptId: '',             // 部门名称
+      applicantId: '',               // 用户ID
+      previewStatus: '1', // 预览权限
+      annualFeeAmount: '',      // 年费金额
+      expireDate: '',           // 有效期
+      // 可选字段
+      applicationNumber: '',    // 申请号
+      publicationNumber: '',    // 公开号
+      publicationDate: '',      // 公开日期
+      classificationCode: '',   // 分类号
+      certificateNumber: '',    // 证书号
+      countryRegion: 'CN',      // 默认中国
+      legalStatus: '',          // 法律状态
+      applicationFee: '',       // 申请费
+      remark: '',                // 备注
 
-// 页面卸载时清理
-onUnmounted(() => {
-  window.removeEventListener('beforeunload', handleBeforeUnload)
-})
+      docName: '',    // 文档名（完整文件名）
+      docType: '',    // 文档扩展名（如 .pdf 或 pdf）
+      docSize: 0
+    })
 
-// 页面离开前的处理
-const handleBeforeUnload = (e) => {
-  // 如果有已填写的数据，提示用户
-  if (formData.patentName || formData.patentType || formData.certificationFile) {
-    e.preventDefault()
-    e.returnValue = '您有未保存的数据，确定要离开吗？'
+    if (formRef.value) {
+      formRef.value.resetFields()
+    }
   }
-}
+/**
+ * 日期格式化辅助函数：将 Date/LocalDate 转为 'YYYY-MM-DD' 格式字符串
+ * @param {Date|LocalDate|String} date 后端返回的日期
+ * @returns {String} 格式化后的日期字符串，空值返回''
+ */
+const formatDateToStr = (date) => {
+  if (!date) return '';
+  // 兼容 LocalDate（后端返回的字符串如"2026-01-08"）和 Date 对象
+  return typeof date === 'string' ? date : new Date(date).toISOString().split('T')[0];
+};
+
+/**
+ * 将 IpDetailVO 数据完整填充到表单中
+ * @param {Object} ipDetailVO 后端返回的知识产权详情数据
+ */
+const fillFormWithIpDetailVO = (ipDetailVO) => {
+  if (!ipDetailVO) return; // 空数据直接返回，避免报错
+
+  // ========== 基础通用字段 ==========
+  formData.ipName = ipDetailVO.ipName || '';               // 知识产权名称
+  formData.agencyState = ipDetailVO.agencyState || '';     // 代理状态（Integer 转字符串）
+  formData.patentType = ipDetailVO.patentType || '';       // 专利类型（Integer 转字符串）
+  formData.applyDeptId = ipDetailVO.applyDeptId || '';     // 部门ID（Long 转字符串，注释写"部门名称"需确认字段对应）
+  formData.applicantId = ipDetailVO.applicantId || '';     // 用户ID（Long 转字符串）
+  // 预览权限：后端 Integer 转字符串，默认值'1'
+  formData.previewStatus = ipDetailVO.previewStatus ? ipDetailVO.previewStatus.toString() : '1';
+  // 年费金额：BigDecimal 转字符串，避免精度丢失
+  formData.annualFeeAmount = ipDetailVO.annualFeeAmount ? ipDetailVO.annualFeeAmount.toString() : '';
+  formData.expireDate = formatDateToStr(ipDetailVO.expireDate); // 有效期（Date 转字符串）
+
+  // ========== 专利特有可选字段 ==========
+  formData.applicationNumber = ipDetailVO.applicationNumber || '';    // 申请号
+  formData.publicationNumber = ipDetailVO.publicationNumber || '';    // 公开号
+  formData.publicationDate = formatDateToStr(ipDetailVO.publicationDate); // 公开日期（LocalDate 转字符串）
+  formData.classificationCode = ipDetailVO.classificationCode || '';   // 分类号
+  formData.certificateNumber = ipDetailVO.certificateNumber || '';    // 证书号
+  // 国家/地区：默认'CN'，后端有值则覆盖
+  formData.countryRegion = ipDetailVO.countryRegion || 'CN';
+  formData.legalStatus = ipDetailVO.legalStatus || '';          // 法律状态
+  // 申请费：BigDecimal 转字符串
+  formData.applicationFee = ipDetailVO.applicationFee ? ipDetailVO.applicationFee.toString() : '';
+
+  // ========== 其他通用字段 ==========
+  formData.remark = ipDetailVO.remark || '';                // 备注
+};
 </script>
 
 <style lang="scss" scoped>

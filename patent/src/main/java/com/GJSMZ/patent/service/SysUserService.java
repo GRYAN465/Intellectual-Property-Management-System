@@ -22,9 +22,13 @@ public interface SysUserService extends IService<SysUser> {
     List<SysUser> getUserDept(Long userId);
     // 获取部门成员列表
     List<SysUser> getDeptMembers(Long deptId);
-
+    // 获取用户对象
+    SysUser getSysUser(Long userId);
     /**
      * 获取用户的主部门ID（若加入多个部门，默认取最早加入的一条）。
      */
     Long getPrimaryDeptId(Long userId);
+
+    //查询所有管理
+    List<Long> listAdminIds();
 }

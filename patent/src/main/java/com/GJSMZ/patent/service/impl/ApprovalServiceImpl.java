@@ -7,6 +7,7 @@ import com.GJSMZ.patent.entity.IpApprovalProcess;
 import com.GJSMZ.patent.entity.SysUser;
 import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
 import com.GJSMZ.patent.mapper.IpApprovalProcessMapper;
+import com.GJSMZ.patent.mapper.SysDeptMapper;
 import com.GJSMZ.patent.mapper.SysUserMapper;
 import com.GJSMZ.patent.service.ApprovalService;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 
     @Autowired
     private SysUserMapper sysUserMapper;
+
+    @Autowired
+    private SysDeptMapper sysDeptMapper;
 
     @Autowired
     private IpApprovalProcessMapper approvalProcessMapper;
@@ -150,7 +154,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     public ApprovalProcessOverviewDTO getApprovalProcess(Long applicationId){
         ApprovalProcessOverviewDTO approvalProcessOverviewDTO = new ApprovalProcessOverviewDTO();
         IpApprovalProcess ipApprovalProcess2 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 2);
-        IpApprovalProcess ipApprovalProcess3 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 2);
+        IpApprovalProcess ipApprovalProcess3 = approvalProcessMapper.findLatestApproverRoleOne(applicationId, 1);
         IpApplicationSubmit ipApplicationSubmit = applicationMapper.selectById(applicationId);
         Long ApplicantId = ipApplicationSubmit.getApplicantId();
         String Applicant = sysUserMapper.selectById(ipApplicationSubmit.getApplicantId()).getRealName();
@@ -187,10 +191,10 @@ public class ApprovalServiceImpl implements ApprovalService {
                     .setApproverId(ipApprovalProcess3.getApproverId());
             list.add(step3);
         }
-        Integer currentstep = 3;
-        Boolean isRejected = false;
-        if(ipApplicationSubmit.getCurrentStep() == 5 && approvalProcessMapper.findLatestApprover(applicationId).getApproverRoleCode()==2){
-            currentstep = 2;
+        Integer currentstep = ipApplicationSubmit.getCurrentStep();
+        boolean isRejected = false;
+        if( currentstep == 5 ){
+            currentstep = ipApplicationSubmit.getRejectStep();
             isRejected = true;
         }
         approvalProcessOverviewDTO.setStepDetails(list);
@@ -200,5 +204,20 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .setIsRejected(isRejected);
 
         return approvalProcessOverviewDTO;
+    }
+
+    @Override
+    public ApplicationDataDto getApplicationData(Long applicationId) {
+        SysUser sysUser = sysUserMapper.selectById(applicationId);
+        IpApplicationSubmit ipApplicationSubmit = applicationMapper.selectById(applicationId);
+        Long ApplyDeptId = ipApplicationSubmit.getApplyDeptId();
+        return new ApplicationDataDto()
+                .setApplicantId(applicationId)
+                .setIpType(ipApplicationSubmit.getIpType())
+                .setIpName(ipApplicationSubmit.getIpName())
+                .setApplicantName(sysUser.getRealName())
+                .setApplyDeptId(ApplyDeptId)
+                .setUpdateTime(ipApplicationSubmit.getUpdateTime());
+//                .setApplyDeptName(sysDeptMapper.selectById(ApplyDeptId).getDeptName())
     }
 }

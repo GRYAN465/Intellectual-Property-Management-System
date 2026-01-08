@@ -4,6 +4,9 @@ package com.GJSMZ.patent.approval;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.IpApprovalProcess;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
+import com.GJSMZ.patent.service.SysDeptService;
+import com.GJSMZ.patent.service.SysUserService;
 import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +33,9 @@ public class ApprovalContext {
 
     /** 当前用户（执行审批操作的用户） */
     private SysUser currentUser;
+
+    /** 下步审批用户 */
+    private SysUser nextUser;
 
     /** 申请详细信息（专利/商标/著作权） */
     private Object applicationDetail;
@@ -70,21 +76,8 @@ public class ApprovalContext {
     /** 所有审批记录（包含本次） */
     private List<IpApprovalProcess> allProcesses = new ArrayList<>();
 
-
-
     /** 开始时间（用于性能监控） */
     private LocalDateTime startTime = LocalDateTime.now();
-
-    /** 结束时间 */
-    private LocalDateTime endTime;
-
-    /** 执行耗时（毫秒） */
-    private Long duration;
-
-    // ========== 扩展属性 ==========
-    /** 自定义属性 */
-    private Map<String, Object> attributes = new HashMap<>();
-
 
     /** 错误信息 */
     private List<String> errors = new ArrayList<>();
@@ -92,19 +85,28 @@ public class ApprovalContext {
     /** 警告信息 */
     private List<String> warnings = new ArrayList<>();
 
+    private SysDeptService sysDeptService;
+
+    private SysUserService sysUserService;
+
+    private IpApplicationSubmitMapper ipApplicationSubmitMapper;
+
     // ========== 构造方法 ==========
     public ApprovalContext() {
     }
 
     public ApprovalContext(Long applicationId, SysUser currentUser) {
         this.applicationId = applicationId;
+        this.application = ipApplicationSubmitMapper.selectById(applicationId);
         this.currentUser = currentUser;
+        this.nextUser = sysUserService.getSysUser(sysDeptService.getLeaderIdByDeptId(application.getApplyDeptId()));
     }
 
     public ApprovalContext(IpApplicationSubmit application, SysUser currentUser) {
         this.application = application;
         this.applicationId = application.getApplicationId();
         this.currentUser = currentUser;
+        this.nextUser = sysUserService.getSysUser(sysDeptService.getLeaderIdByDeptId(application.getApplyDeptId()));
     }
 
     // ========== 核心业务方法 ==========
@@ -154,9 +156,6 @@ public class ApprovalContext {
             log.error("[审批失败] 申请ID: {}, 错误: {}", applicationId, e.getMessage(), e);
             recordError(e.getMessage());
             throw e;
-        } finally {
-            endTime = LocalDateTime.now();
-            duration = java.time.Duration.between(startTime, endTime).toMillis();
         }
     }
 
@@ -223,7 +222,9 @@ public class ApprovalContext {
     private void processStateTransition() {
         if (currentState != null && !isFinalState()) {
             currentState.handleApproval(this, approvalAction, approvalOpinion);
-
+            if(this.approvalAction == 2){
+                application.setRejectStep(currentState.getStateCode());
+            }
             // 获取下一个状态
             ApprovalState nextState = currentState.getNextState(approvalAction);
             if (nextState != null) {

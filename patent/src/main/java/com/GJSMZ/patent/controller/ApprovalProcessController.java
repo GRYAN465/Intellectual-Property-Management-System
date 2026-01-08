@@ -1,14 +1,14 @@
 package com.GJSMZ.patent.controller;
 
 import com.GJSMZ.patent.approval.ApprovalResult;
-import com.GJSMZ.patent.dto.ApplicationApprovalProcessDTO;
 import com.GJSMZ.patent.dto.ApprovalActionDTO;
 import com.GJSMZ.patent.dto.ApprovalProcessOverviewDTO;
-import com.GJSMZ.patent.dto.CopyrightApplicationDTO;
+import com.GJSMZ.patent.dto.ApplicationDataDto;
 import com.GJSMZ.patent.entity.SysUser;
+import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
+import com.GJSMZ.patent.mapper.SysUserMapper;
 import com.GJSMZ.patent.service.ApprovalService;
 import com.GJSMZ.patent.util.Result;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +26,12 @@ public class ApprovalProcessController {
 
     @Autowired
     private ApprovalService approvalService;
+
+    @Autowired
+    private SysUserMapper sysUserMapper;
+
+    @Autowired
+    private IpApplicationSubmitMapper ipApplicationSubmitMapper;
 
     /**
      * 将草稿状态的申请提交审批
@@ -54,12 +60,9 @@ public class ApprovalProcessController {
     @PostMapping("/action")
     public Result<Boolean> executeApproval(
              @Valid @RequestBody ApprovalActionDTO dto) {
-        log.info("执行审批，申请ID: , 用户: {}, 动作: {}",
-                dto.getApplicationId(),  dto.getApprovalAction());
-        SysUser user = new SysUser();
-        user.setRoleCode(1);
-        user.setRealName("wddwqwcfe");
-        user.setUserId(1L);
+        SysUser user = sysUserMapper.selectById(dto.getApproverId());
+        log.info("执行审批，申请ID:{} , 用户: {}, 动作: {}",
+                dto.getApplicationId(),user.getRealName(),dto.getApprovalAction());
         try {
             ApprovalResult result = approvalService.approveApplication(dto, user);
 
@@ -84,6 +87,29 @@ public class ApprovalProcessController {
             return Result.error("查询审批流程失败：" + e.getMessage());
         }
     }
+
+    //得到申请信息信息
+    @GetMapping("/getdetail/{applicationId}")
+    public Result<ApplicationDataDto> getApplication(@PathVariable Long applicationId)  {
+        try {
+            ApplicationDataDto dto = approvalService.getApplicationData(applicationId);
+            return Result.success(dto);
+        } catch (Exception e) {
+            return Result.error("查询申请信息失败：" + e.getMessage());
+        }
+    }
+
+    //删除申请信息信息
+    @GetMapping("/delete/{applicationId}")
+    public Result<ApplicationDataDto> deleteApplication(@PathVariable Long applicationId)  {
+        try {
+            ipApplicationSubmitMapper.deleteById(applicationId);
+            return Result.success();
+        } catch (Exception e) {
+            return Result.error("删除申请信息失败：" + e.getMessage());
+        }
+    }
+
 }
 
 

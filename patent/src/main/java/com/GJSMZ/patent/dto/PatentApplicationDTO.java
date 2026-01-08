@@ -1,5 +1,7 @@
 package com.GJSMZ.patent.dto;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -87,4 +89,23 @@ public class PatentApplicationDTO {
 
     /** 预览状态：1-私密，2-组员可查看，3-公开 */
     private Integer previewStatus = 1;
+
+
+    /**
+     * 文档名
+     */
+    private String docName;
+
+    /**
+     * 文档扩展名
+     */
+    private String docType;
+
+
+    /**
+     * 文档大小
+     */
+    private int docSize;
+
+
 }

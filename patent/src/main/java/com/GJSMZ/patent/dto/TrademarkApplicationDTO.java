@@ -93,4 +93,22 @@ public class TrademarkApplicationDTO {
     @Min(value = 1, message = "预览状态值不合法")
     @Max(value = 3, message = "预览状态值不合法")
     private Integer previewStatus = 1;
+
+
+    /**
+     * 文档名
+     */
+    private String docName;
+
+    /**
+     * 文档扩展名
+     */
+    private String docType;
+
+
+    /**
+     * 文档大小
+     */
+    private int docSize;
+
 }
