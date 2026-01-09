@@ -12,6 +12,7 @@ import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.util.UUID;
@@ -26,6 +27,7 @@ public class PatentServiceImpl implements PatentService {
     private final IpDocumentMapper ipDocumentMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long submitApplication(PatentApplicationDTO dto) {
         log.info("提交专利申请，数据：{}", dto);
 
