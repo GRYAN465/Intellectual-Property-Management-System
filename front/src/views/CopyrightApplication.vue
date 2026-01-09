@@ -400,6 +400,8 @@ import {
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import {useUserStore} from "@/store/userStore";
 import {submitFile} from "@/api/patentApi";
+import {getIpInfo} from "@/api/ipRenew";
+import {getIpDetail} from "@/api/approveApi";
 
 const router = useRouter()
 const formRef = ref()
@@ -675,7 +677,7 @@ const handleCancel = async () => {
     localStorage.removeItem('copyrightDraft')
 
     resetForm()
-    router.push('/copyright/list')
+    await router.push('/copyright/list')
   } catch (error) {
     // 用户取消操作
     console.log('用户取消操作')
@@ -764,26 +766,9 @@ const resetForm = () => {
 
 // 页面加载时检查是否有草稿
 onMounted(() => {
-  // 加载本地存储的草稿
-  const draft = localStorage.getItem('copyrightDraft')
-  if (draft) {
-    try {
-      const parsedDraft = JSON.parse(draft)
-      // 合并数据，但保留文件字段为空
-      Object.keys(parsedDraft).forEach(key => {
-        if (key !== 'certificateFile' && key !== 'workFile') {
-          formData[key] = parsedDraft[key]
-        }
-      })
-
-      ElMessage.info('检测到未保存的草稿，已自动加载')
-    } catch (error) {
-      console.error('加载草稿失败:', error)
-    }
+  if(!router.applicationId){
+    fillFormWithIpDetailVO(getIpDetail(router.applicationId))
   }
-
-  // 添加页面离开提示
-  window.addEventListener('beforeunload', handleBeforeUnload)
 })
 
 // 页面卸载时清理

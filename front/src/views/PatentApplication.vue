@@ -388,6 +388,7 @@ import {
 } from '@element-plus/icons-vue'
 import {submitFile, submitForm} from '@/api/patentApi'
 import DashboardLayout from "@/components/DashboardLayout.vue";
+import {getIpDetail} from "@/api/approveApi";
 
 const router = useRouter()
 const formRef = ref()
@@ -427,6 +428,9 @@ onMounted(() => {
   // 组件挂载时自动设置当前用户ID
   if (userStore.userInfo.userId) {
     formData.applicantId = userStore.userInfo.userId
+  }
+  if(!router.applicationId){
+    fillFormWithIpDetailVO(getIpDetail(router.applicationId))
   }
 })
 // 表单验证规则

@@ -34,3 +34,10 @@ export async function getApplicationById(params){
     // console.log(response.data)
     return response.data
 }
+
+export async function getIpDetail(params){
+    // console.log(params)
+    const response = await server.get(`/api/ip/detail/${params}`);
+    // console.log(response.data)
+    return response.data
+}
