@@ -34,6 +34,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.web.bind.annotation.PathVariable;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.net.MalformedURLException;
@@ -182,14 +183,19 @@ public class IpDocumentController {
      * @return 预览资源
      */
     @GetMapping("/preview/{docId}")
-    public ResponseEntity<Resource> preview(@PathVariable Integer docId) {
+    public ResponseEntity<Resource> preview(@PathVariable Long docId) {
         IpDocument doc = ipDocumentMapper.selectById(docId);
         if (doc == null || doc.getDocUrl() == null) {
             return ResponseEntity.notFound().build();
         }
 
         try {
+            // 兼容性处理：检查 docUrl 是否是目录，如果是目录则拼接文件名
             Path path = Paths.get(doc.getDocUrl());
+            if (Files.isDirectory(path)) {
+                path = path.resolve(doc.getDocName());
+            }
+
             Resource resource = new UrlResource(path.toUri());
 
             if (resource.exists() || resource.isReadable()) {
@@ -212,14 +218,19 @@ public class IpDocumentController {
      * @return 下载链接
      */
     @GetMapping("/download/{docId}")
-    public ResponseEntity<Resource> download(@PathVariable Integer docId) {
+    public ResponseEntity<Resource> download(@PathVariable Long docId) {
         IpDocument doc = ipDocumentMapper.selectById(docId);
         if (doc == null || doc.getDocUrl() == null) {
             return ResponseEntity.notFound().build();
         }
 
         try {
+            // 兼容性处理：检查 docUrl 是否是目录，如果是目录则拼接文件名
             Path path = Paths.get(doc.getDocUrl());
+            if (Files.isDirectory(path)) {
+                path = path.resolve(doc.getDocName());
+            }
+
             Resource resource = new UrlResource(path.toUri());
 
             if (resource.exists() || resource.isReadable()) {
