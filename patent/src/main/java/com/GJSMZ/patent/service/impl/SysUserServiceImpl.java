@@ -93,6 +93,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public Boolean updateUserInfo(Long userId, UserInfoDTO dto) {
         SysUser user = new SysUser();
         user.setUserId(userId);
+        user.setRealName(dto.getRealName());
         user.setPhone(dto.getPhone());
         user.setEmail(dto.getEmail());
         user.setPosition(dto.getPosition());

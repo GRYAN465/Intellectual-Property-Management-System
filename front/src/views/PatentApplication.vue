@@ -349,15 +349,6 @@
             取消
           </el-button>
           <el-button
-              type="info"
-              class="draft-btn"
-              @click="handleSaveDraft"
-              :loading="savingDraft"
-              :disabled="loading"
-          >
-            暂存
-          </el-button>
-          <el-button
               type="primary"
               class="submit-btn"
               @click="handleSubmit"
@@ -374,7 +365,7 @@
 
 <script setup>
 import {ref, reactive, onMounted, onUnmounted, computed} from 'vue'
-import { useRouter } from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import { useUserStore } from '@/store/userStore'
 import {
   ElMessage,
@@ -389,7 +380,7 @@ import {
 import {submitFile, submitForm} from '@/api/patentApi'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import {getIpDetail} from "@/api/approveApi";
-
+const route = useRoute() // 新增这一行
 const router = useRouter()
 const formRef = ref()
 const loading = ref(false)
@@ -424,13 +415,37 @@ const formData = reactive({
 
 const userStore = useUserStore()
 
-onMounted(() => {
-  // 组件挂载时自动设置当前用户ID
+// 替换掉原来的 onMounted 内容
+onMounted(async () => {
+  // 1. 自动填充申请人ID（保留原有逻辑）
   if (userStore.userInfo.userId) {
     formData.applicantId = userStore.userInfo.userId
   }
-  if(!router.applicationId){
-    fillFormWithIpDetailVO(getIpDetail(router.applicationId))
+
+  // 2. 读取路由参数中的 applicationId（重申请场景）
+  const applicationId = route.query.applicationId;
+  if (applicationId && !isNaN(Number(applicationId))) {
+    try {
+      // 调用接口获取数据
+      const ipDetailData = await getIpDetail(Number(applicationId));
+      // 填充到表单
+      fillFormWithIpDetailVO(ipDetailData);
+    } catch (error) {
+      console.error('加载专利历史数据失败：', error);
+      ElMessage.warning('未查询到该专利的原有数据，将新建申请');
+    }
+  }
+  // 3. 无有效ID时，尝试读取本地草稿（可选扩展，和著作权页保持一致）
+  else {
+    const draft = localStorage.getItem('patentDraft');
+    if (draft) {
+      try {
+        const draftData = JSON.parse(draft);
+        Object.assign(formData, draftData);
+      } catch (err) {
+        console.error('加载专利草稿失败', err);
+      }
+    }
   }
 })
 // 表单验证规则

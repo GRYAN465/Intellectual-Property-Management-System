@@ -56,4 +56,18 @@ public class DeptController {
         boolean success = deptUserRelationService.quitDept(userId, deptId);
         return success ? Result.success(true) : Result.error("退出失败");
     }
+
+    @PostMapping("/create")
+    public Result<SysDept> createDept(
+            @RequestParam String deptName,  // 团队名称
+            @RequestParam Long createUserId // 创建人ID（当前登录用户）
+            // @RequestParam(required = false) String deptDesc // 可选：部门描述
+    ) {
+        try {
+            SysDept dept = sysDeptService.createDept(deptName, createUserId);
+            return Result.success(dept);
+        } catch (RuntimeException e) {
+            return Result.error(e.getMessage());
+        }
+    }
 }

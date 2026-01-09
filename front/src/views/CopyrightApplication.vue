@@ -360,15 +360,6 @@
             取消
           </el-button>
           <el-button
-              type="info"
-              class="draft-btn"
-              @click="handleSaveDraft"
-              :loading="savingDraft"
-              :disabled="loading"
-          >
-            暂存
-          </el-button>
-          <el-button
               type="primary"
               class="submit-btn"
               @click="handleSubmit"
@@ -402,8 +393,11 @@ import {useUserStore} from "@/store/userStore";
 import {submitFile} from "@/api/patentApi";
 import {getIpInfo} from "@/api/ipRenew";
 import {getIpDetail} from "@/api/approveApi";
+import { useRoute } from 'vue-router' // 新增：引入useRoute获取路由参数
 
+// 新增：获取路由实例和路由参数
 const router = useRouter()
+const route = useRoute() // 新增：用于读取URL参数
 const formRef = ref()
 const loading = ref(false)
 const savingDraft = ref(false)
@@ -535,12 +529,7 @@ const applicantId = computed({
     }
   }
 })
-onMounted(() => {
-  // 组件挂载时自动设置当前用户ID
-  if (userStore.userInfo.userId) {
-    formData.applicantId = userStore.userInfo.userId
-  }
-})
+
 
 // 处理提交
 const handleSubmit = async () => {
@@ -624,40 +613,6 @@ const removePatentFile = () => {
   patentFile.value = null
   ElMessage.info('已移除专利文件')
 }
-// 处理暂存
-const handleSaveDraft = async () => {
-  try {
-    savingDraft.value = true
-
-    // 验证必填字段
-    await formRef.value.validateField([
-      'ipName',
-      'workType',
-      'authorCount',
-      'firstAuthor',
-      'copyrightOwner',
-      'ownerType',
-      'certificateFile'
-    ])
-
-    // 保存草稿到本地存储
-    localStorage.setItem('copyrightDraft', JSON.stringify({
-      ...formData,
-      certificateFile: null, // 文件对象不保存到本地存储
-      workFile: null
-    }))
-
-    ElMessage.success('草稿保存成功')
-
-  } catch (error) {
-    if (error.message !== '请上传著作权证书') {
-      ElMessage.error(`暂存失败: ${error.message}`)
-    }
-  } finally {
-    savingDraft.value = false
-  }
-}
-
 
 // 处理取消
 const handleCancel = async () => {
@@ -673,11 +628,8 @@ const handleCancel = async () => {
         }
     )
 
-    // 清除本地草稿
-    localStorage.removeItem('copyrightDraft')
-
     resetForm()
-    await router.push('/copyright/list')
+    await router.push('/UserShow')
   } catch (error) {
     // 用户取消操作
     console.log('用户取消操作')
@@ -763,11 +715,36 @@ const resetForm = () => {
     formRef.value.resetFields()
   }
 }
-
-// 页面加载时检查是否有草稿
-onMounted(() => {
-  if(!router.applicationId){
-    fillFormWithIpDetailVO(getIpDetail(router.applicationId))
+// 页面加载时检查是否有草稿或重申请的ID
+onMounted(async () => {
+  // 1. 优先读取路由参数中的applicationId（重申请场景）
+  const applicationId = route.query.applicationId;
+  if (applicationId) {
+    try {
+      // 调用接口根据ID获取原有数据（复用你已有的getIpDetail接口）
+      const ipDetailData = await getIpDetail(applicationId);
+      // 填充表单数据
+      fillFormWithIpDetailVO(ipDetailData);
+    } catch (error) {
+      console.error('根据ID加载重申请数据失败：', error);
+      ElMessage.warning('未查询到该申请的原有数据，将新建申请');
+    }
+  }
+  // 2. 若无重申请ID，检查本地草稿（保留原有逻辑）
+  else {
+    const draft = localStorage.getItem('copyrightDraft');
+    if (draft) {
+      try {
+        const draftData = JSON.parse(draft);
+        Object.assign(formData, draftData);
+      } catch (error) {
+        console.error('加载草稿失败：', error);
+      }
+    }
+    // 自动填充申请人ID（保留原有逻辑）
+    if (userStore.userInfo.userId) {
+      formData.applicantId = userStore.userInfo.userId;
+    }
   }
 })
 
