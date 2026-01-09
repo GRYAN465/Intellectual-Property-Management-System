@@ -102,7 +102,7 @@ const errorCount = ref(0)
 // 账号锁定状态
 const isLocked = ref(false)
 // 锁定剩余时间（秒）
-const lockRemainingTime = ref(1800) // 30分钟 = 1800秒
+const lockRemainingTime = ref(120) // 2分钟
 // 定时器（用于倒计时）
 let lockTimer = null
 
@@ -125,10 +125,10 @@ onMounted(() => {
     const { lockTime, count } = JSON.parse(lockInfo)
     const now = Date.now()
     const diff = now - lockTime
-    if (diff < 180 * 1000) { // 3分钟内
+    if (diff < 120 * 1000) { // 3分钟内
       isLocked.value = true
       errorCount.value = count
-      lockRemainingTime.value = Math.ceil((1800 * 1000 - diff) / 1000)
+      lockRemainingTime.value = Math.ceil((120 * 1000 - diff) / 1000)
       startLockTimer()
       ElMessage.warning(`账号已锁定，请${formatLockTime(lockRemainingTime.value)}后再试`)
     } else {
