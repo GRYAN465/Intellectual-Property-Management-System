@@ -6,6 +6,12 @@ spring:
     url: jdbc:mysql://localhost:3306/devdatabase
     username: dev
     password: 12345
+  servlet:
+    multipart:
+      enabled: true # 开启文件上传支持
+      max-file-size: 10MB # 单个文件最大大小（和前端一致：10MB）
+      max-request-size: 20MB # 单次请求最大大小（建议略大于单个文件大小）
+      resolve-lazily: true # 延迟解析文件，便于在 Controller 中做大小校验
 
   # 邮件配置（别碰）
   mail:
