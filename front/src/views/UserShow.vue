@@ -409,15 +409,18 @@ const handleCancel = async (row) => {
  * 重申请按钮点击事件（预留跳转/接口逻辑）
  */
 const handleReapply = (row) => {
-  if (!row.applicationId || !row.ipType) {
-    console.error('无法跳转：缺少ID或类型', row);
+  // 强化校验：确保applicationId是有效数字
+  if (!row || !row.applicationId || isNaN(Number(row.applicationId)) || !row.ipType) {
+    console.error('无法跳转：缺少有效ID或类型', row);
+    ElMessage.warning('重申请失败：缺少有效申请ID');
     return;
   }
+  const appId = Number(row.applicationId); // 转换为数字
   let path = '';
   switch (row.ipType) {
-    case 1: path = `/PatentApplication`; break;
-    case 2: path = `/TrademarkApplication`; break;
-    case 3: path = `/CopyrightApplication`; break;
+    case 1: path = `/PatentApplication?applicationId=${appId}`; break;
+    case 2: path = `/TrademarkApplication?applicationId=${appId}`; break;
+    case 3: path = `/CopyrightApplication?applicationId=${appId}`; break;
   }
   if (path) {
     router.push(path);

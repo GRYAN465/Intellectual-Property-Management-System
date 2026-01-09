@@ -340,7 +340,7 @@
 
 <script setup>
 import {ref, reactive, onMounted, onUnmounted, computed} from 'vue'
-import { useRouter } from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import {
   ElMessage,
   ElMessageBox,
@@ -356,7 +356,7 @@ import { submitForm} from '@/api/trademarkApi'
 import {useUserStore} from "@/store/userStore";
 import {submitFile} from "@/api/patentApi";
 import {getIpDetail} from "@/api/approveApi";
-
+const route = useRoute()
 const router = useRouter()
 const formRef = ref()
 const loading = ref(false)
@@ -400,11 +400,41 @@ const applicantId = computed({
     }
   }
 })
-onMounted(() => {
-  // 组件挂载时自动设置当前用户ID
+// 删掉原有的两个 onMounted，替换为这个完整的
+onMounted(async () => {
+  // 1. 自动填充申请人ID（保留原有逻辑）
   if (userStore.userInfo.userId) {
     formData.applicantId = userStore.userInfo.userId
   }
+
+  // 2. 读取路由参数中的 applicationId（重申请场景）
+  const applicationId = route.query.applicationId;
+  if (applicationId && !isNaN(Number(applicationId))) {
+    try {
+      // 调用接口获取数据（await 确保异步执行）
+      const ipDetailData = await getIpDetail(Number(applicationId));
+      // 填充到商标表单（调用正确的函数名 fillTrademarkForm）
+      fillTrademarkForm(ipDetailData);
+    } catch (error) {
+      console.error('加载商标历史数据失败：', error);
+      ElMessage.warning('未查询到该商标的原有数据，将新建申请');
+    }
+  }
+  // 3. 无有效ID时，加载本地草稿（和著作权/专利页保持一致）
+  else {
+    const draft = localStorage.getItem('trademarkDraft');
+    if (draft) {
+      try {
+        const draftData = JSON.parse(draft);
+        Object.assign(formData, draftData);
+      } catch (err) {
+        console.error('加载商标草稿失败', err);
+      }
+    }
+  }
+
+  // 4. 添加页面离开提示（保留原有逻辑）
+  window.addEventListener('beforeunload', handleBeforeUnload)
 })
 // 表单验证规则
 const formRules = {

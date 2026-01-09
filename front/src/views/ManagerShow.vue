@@ -49,11 +49,16 @@
               <el-table-column prop="applicant" label="申请人"  />
               <el-table-column prop="applyTime" label="申请时间"  />
               <el-table-column prop="status" label="状态" />
+              <el-table-column label="操作" align="center">
+                <template #default="scope">
+                  <el-button type="text" size="small" @click="goToPend(scope.row)">审批</el-button>
+                </template>
+              </el-table-column>
             </el-table>
           </div>
-          <div style="text-align: right; margin-top: 10px;">
-            <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
-          </div>
+<!--          <div style="text-align: right; margin-top: 10px;">-->
+<!--            <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>-->
+<!--          </div>-->
         </el-card>
 
         <!-- 产权状态饼图（窄占比） -->
@@ -199,6 +204,7 @@ import {ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElLoading, ElButton}
 // 导入仪表盘接口（匹配managerShow.js的导出格式）
 import request from '../utils/request'
 import DashboardLayout from '../components/DashboardLayout.vue'
+import router from "@/router";
 
 // ========== 响应式数据定义（统一命名，清晰分类） ==========
 // 1. 核心统计数据（总产权数、活跃用户、总维护成本、产权状态）
@@ -561,8 +567,12 @@ const loadAnnualReportByCondition = async (year, ipType) => {
     console.error(`加载${year}年-${ipType}的年度报告数据失败：`, error);
   }
 };
-const goToPend = () => {
-  router.push('/ApprovalProcess');
+const goToPend = (row) => {
+  if (!row.id) {
+    console.error('无法跳转：缺少ID', row);
+    return;
+  }
+  router.push(`/ApprovalProcess/${row.id}`);
 };
 /**
  * 年份选择变更事件处理
