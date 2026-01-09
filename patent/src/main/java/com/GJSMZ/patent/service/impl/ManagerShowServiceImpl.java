@@ -427,8 +427,8 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      */
     private int calculateMonthlyApplyCount(String datePattern, String ipTypeCode) {
         QueryWrapper<IpApplicationSubmit> wrapper = new QueryWrapper<>();
-        wrapper.eq("current_step", 4)
-                .eq("ip_type", ipTypeCode)
+        wrapper.eq("ip_type", ipTypeCode)
+                //.eq("current_step", 4)
                 .apply("DATE_FORMAT(apply_time, '%Y-%m') = {0}", datePattern);
         return Math.toIntExact(ipApplicationSubmitMapper.selectCount(wrapper));
     }
@@ -462,6 +462,7 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         // 获取该年月的申请记录ID列表
         QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
         submitWrapper.eq("ip_type", ipTypeCode)
+                //.eq("current_step", 4)
                 .apply("DATE_FORMAT(apply_time, '%Y-%m') = {0}", datePattern)
                 .select("application_id");
         List<Object> appIdList = ipApplicationSubmitMapper.selectObjs(submitWrapper);
@@ -472,11 +473,14 @@ public class ManagerShowServiceImpl implements ManagerShowService {
 
         // 根据IP类型查询对应表的费用
         switch (ipTypeCode) {
-            case "1": // 专利
+            case "1":
+                // 专利
                 return sumByAppIds(ipPatentMapper, IpPatent.class, "application_fee", appIdList);
-            case "2": // 商标
+            case "2":
+                // 商标
                 return sumByAppIds(ipTrademarkMapper, IpTrademark.class, "application_fee", appIdList);
-            case "3": // 著作权
+            case "3":
+                // 著作权
                 return sumByAppIds(ipCopyrightMapper, IpCopyright.class, "registration_fee", appIdList);
             default:
                 return BigDecimal.ZERO;
@@ -489,25 +493,39 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * @return 续费金额总和
      */
     private BigDecimal calculateMonthlyRenewFee(String datePattern, String ipTypeCode) {
-        // 1. 构建子查询：获取对应类型的申请ID
-        QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
-        submitWrapper.eq("ip_type", ipTypeCode)
-                .select("application_id");
-
-        // 2. 主查询：关联续费记录并按年月筛选
+        // 构建查询条件：匹配ip类型 + 按年月筛选续费时间
         QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
-        wrapper.inSql("ip_id", "SELECT application_id FROM ip_application_submit " + submitWrapper.getCustomSqlSegment())
-                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern)
-                .select("SUM(renew_amount) as total");
+        wrapper.eq("ip_type", ipTypeCode) // 直接匹配ip_type字段
+                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern) // 按年月筛选
+                .select("ISNULL(SUM(renew_amount), 0) as total"); // 用ISNULL确保无数据时返回0，避免null
 
+        // 执行查询：selectObjs返回第一列数据列表（这里只有求和结果）
         List<Object> resultList = ipRenewRecordMapper.selectObjs(wrapper);
-        if (resultList == null || resultList.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
 
-        Object sumObj = resultList.get(0);
-        return sumObj == null ? BigDecimal.ZERO :
-                (sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO);
+        // 处理结果：即使列表为空，也返回0（实际因为ISNULL，sumObj不会为null）
+        Object sumObj = (resultList != null && !resultList.isEmpty()) ? resultList.get(0) : BigDecimal.ZERO;
+
+        // 类型转换并返回：确保结果是BigDecimal
+        return sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO;
+//        // 1. 构建子查询：获取对应类型的申请ID
+//        QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
+//        submitWrapper.eq("ip_type", ipTypeCode)
+//                .select("application_id");
+//
+//        // 2. 主查询：关联续费记录并按年月筛选
+//        QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
+//        wrapper.inSql("ip_id", "SELECT application_id FROM ip_application_submit " + submitWrapper.getCustomSqlSegment())
+//                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern)
+//                .select("SUM(renew_amount) as total");
+//
+//        List<Object> resultList = ipRenewRecordMapper.selectObjs(wrapper);
+//        if (resultList == null || resultList.isEmpty()) {
+//            return BigDecimal.ZERO;
+//        }
+//
+//        Object sumObj = resultList.get(0);
+//        return sumObj == null ? BigDecimal.ZERO :
+//                (sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO);
     }
 
 

@@ -173,7 +173,7 @@
             </el-table>
           </div>
           <div style="text-align: right; margin-top: 10px;">
-            <el-button type="primary" size="small" @click="goToRenew">前往续费</el-button>
+            <el-button type="primary" size="small" @click="goToRenew()">前往续费</el-button>
           </div>
         </el-card>
 
@@ -225,11 +225,16 @@
               <el-table-column prop="applicant" label="申请人"  />
               <el-table-column prop="applyTime" label="申请时间"  />
               <el-table-column prop="status" label="状态" />
+              <el-table-column label="操作" align="center">
+                <template #default="scope">
+                  <el-button type="text" size="small" @click="goToPend(scope.row)">审批</el-button>
+                </template>
+              </el-table-column>
             </el-table>
           </div>
-          <div style="text-align: right; margin-top: 10px;">
-            <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>
-          </div>
+<!--          <div style="text-align: right; margin-top: 10px;">-->
+<!--            <el-button type="primary" size="small" @click="goToPend">前往审批</el-button>-->
+<!--          </div>-->
         </el-card>
       </div>
     </div>
@@ -426,8 +431,12 @@ const goToRenew = () => {
 };
 
 
-const goToPend = () => {
-  router.push('/ApprovalProcess');
+const goToPend = (row) => {
+  if (!row.id) {
+    console.error('无法跳转：缺少ID', row);
+    return;
+  }
+  router.push(`/ApprovalProcess/${row.id}`);
 };
 // ========== 数据请求方法 ==========
 /**
