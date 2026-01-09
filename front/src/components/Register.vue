@@ -270,14 +270,7 @@ const sendCode = async () => {
   if (accountError.value) return
 
   try {
-    // 调用后端发送验证码接口（type=1表示注册）
-    await request.post('/auth/send-code', {
-      target: form.value.account,
-      type: 1
-    })
-    ElMessage.success(`${regType.value === 'phone' ? '短信' : '邮件'}验证码已发送，请注意查收！`)
-
-    // 60秒倒计时
+    // 先进行60秒倒计时，防止调用接口的那几秒被用户多次点击
     countdown.value = 60
     if (countdownTimer) clearInterval(countdownTimer)
     countdownTimer = setInterval(() => {
@@ -287,6 +280,13 @@ const sendCode = async () => {
         countdownTimer = null
       }
     }, 1000)
+
+    // 调用后端发送验证码接口（type=1表示注册）
+    await request.post('/auth/send-code', {
+      target: form.value.account,
+      type: 1
+    })
+    ElMessage.success(`${regType.value === 'phone' ? '短信' : '邮件'}验证码已发送，请注意查收！`)
   } catch (err) {
     console.error('发送验证码失败：', err)
     const errorMsg = err.message || '发送验证码失败，请稍后重试'

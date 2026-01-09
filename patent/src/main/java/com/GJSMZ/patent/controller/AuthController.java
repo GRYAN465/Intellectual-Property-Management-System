@@ -45,6 +45,7 @@ public class AuthController {
         // 返回用户信息
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put("userId", user.getUserId());
+        userInfo.put("status", user.getStatus() );
         userInfo.put("name", user.getRealName());
         userInfo.put("role", user.getRoleCode() == 1 ? "admin" : "normal");
         userInfo.put("phone", user.getPhone());

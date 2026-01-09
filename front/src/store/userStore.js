@@ -6,6 +6,7 @@ export const useUserStore = defineStore('user', {
         token: localStorage.getItem('token') || '', // JWT 令牌
         userInfo: JSON.parse(localStorage.getItem('userInfo')) || {
             userId: 0,
+            status: '',
             name: '',
             role: 'normal',
             phone: '',
@@ -28,6 +29,7 @@ export const useUserStore = defineStore('user', {
             this.token = ''
             this.userInfo = {
                 userId: 0,
+                status: '',
                 name: '',
                 role: 'normal',
                 phone: '',
