@@ -654,7 +654,6 @@ onMounted(() => {
       console.error('加载失败:', error)
     }
   }
-
   // 添加页面离开提示
   window.addEventListener('beforeunload', handleBeforeUnload)
 })
