@@ -586,7 +586,7 @@ const handleCancel = async () => {
     )
 
     resetForm()
-    router.push('/trademark/list')
+    router.push('/UserShow')
   } catch (error) {
     // 用户取消操作
     console.log('用户取消操作')

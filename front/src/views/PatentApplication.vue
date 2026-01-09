@@ -612,7 +612,7 @@ const handleSubmit = async () => {
       )
 
       resetForm()
-      router.push('/patent/list')
+      router.push('/UserShow')
     } catch (error) {
       // 用户取消操作
       console.log('用户取消操作')
