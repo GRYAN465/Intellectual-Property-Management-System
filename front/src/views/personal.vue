@@ -241,15 +241,6 @@
         <el-form-item label="团队名称" prop="deptName">
           <el-input v-model="createDeptForm.deptName" placeholder="请输入团队名称（如：研发部）" />
         </el-form-item>
-        <!-- 可选：如果后端添加了部门描述字段，取消注释 -->
-        <!-- <el-form-item label="团队描述" prop="deptDesc">
-          <el-input
-            v-model="createDeptForm.deptDesc"
-            type="textarea"
-            rows="3"
-            placeholder="请输入团队描述（选填）"
-          />
-        </el-form-item> -->
       </el-form>
       <template #footer>
         <el-button @click="createDeptModalVisible = false">取消</el-button>
