@@ -65,12 +65,12 @@
           </div>
 
           <div class="file-list">
-            <div class="file-item" @click="previewFile('certificate')">
+            <div class="file-item" @click="handlePreview(doc)">
               <div class="file-icon-container">
                 <el-icon class="file-icon"><Document /></el-icon>
               </div>
               <div class="file-details">
-                <div class="file-name">著作权证书文件</div>
+                <div class="file-name">{{ doc.docName || '证书文件' }}</div>
                 <div class="file-time">上传: {{ formatDateTime(applicationData.createTime) }}</div>
               </div>
               <el-button type="primary" text class="preview-btn">预览</el-button>
@@ -204,26 +204,36 @@
 
     <!-- 文件预览对话框 -->
     <el-dialog
-        v-model="previewDialogVisible"
-        :title="previewDialogTitle"
+        v-model="previewVisible"
+        :title="previewTitle"
         width="80%"
         top="5vh"
+        destroy-on-close
+        @close="closePreview"
     >
-      <div class="preview-content">
-        <div class="file-preview">
-          <div class="preview-placeholder">
-            <el-icon><Document /></el-icon>
-            <p>文件预览</p>
-            <p class="preview-hint">这里可以集成PDF预览组件或其他文件预览组件</p>
+      <div class="preview-container">
+        <div v-if="previewFileType.includes('docx')" class="docx-preview">
+          <div v-if="loading" class="loading-container">
+            <el-icon class="loading-icon"><Loading /></el-icon>
+            <p>文档加载中...</p>
+          </div>
+          <div v-else-if="renderError" class="error-container">
+            <el-icon class="error-icon"><CircleCloseFilled /></el-icon>
+            <p>文档渲染失败</p>
+            <p class="error-tip">请确认文件格式为docx</p>
+          </div>
+          <div v-else ref="docxContainer" class="docx-wrapper"></div>
+        </div>
+
+        <!-- 非 docx 文件提示 -->
+        <div v-else class="unsupported-preview">
+          <div class="unsupported-notice">
+            <el-icon class="notice-icon"><Document /></el-icon>
+            <p>仅支持 .docx 格式文件预览</p>
+            <p class="file-type">当前文件类型: {{ previewFileType || '未知' }}</p>
           </div>
         </div>
       </div>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="previewDialogVisible = false">关闭</el-button>
-          <el-button type="primary" @click="downloadFile">下载文件</el-button>
-        </span>
-      </template>
     </el-dialog>
 
   </div>
@@ -231,17 +241,66 @@
 </template>
 
 <script setup>
-import {computed, onMounted, reactive, ref} from 'vue'
+import {computed, nextTick, onMounted, reactive, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {ChatLineRound, Check, Close, Document} from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/userStore'
 import DashboardLayout from "@/components/DashboardLayout.vue";
 import {approveApplication, getApplicationById, getApprovalProcess} from '@/api/approveApi'
+import { previewDocument } from '@/api/ipDocumentApi'
+import { renderAsync } from 'docx-preview'
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
 
+const previewVisible = ref(false)
+const previewUrl = ref('')
+const previewTitle = ref('')
+const previewFileType = ref('')
+const currentPreviewDoc = ref(null)
+const docxContainer = ref(null)
+
+const handlePreview = async (doc) => {
+  try {
+    currentPreviewDoc.value = doc
+    previewTitle.value = doc.docName
+    const type = (doc.docType || '').toLowerCase()
+    previewFileType.value = type
+
+    const url = await previewDocument(doc.docId)
+    previewUrl.value = url
+    previewVisible.value = true
+
+    if (type.includes('docx')) {
+      const response = await fetch(url)
+      const blob = await response.blob()
+      nextTick(() => {
+        if (docxContainer.value) {
+          docxContainer.value.innerHTML = ''
+          renderAsync(blob, docxContainer.value, docxContainer.value, {
+            className: 'docx-wrapper',
+            inWrapper: true,
+            ignoreWidth: false,
+            ignoreHeight: false,
+            breakPages: true
+          })
+        }
+      })
+    }
+  } catch (err) {
+    console.error(err)
+    ElMessage.error('文件预览请求失败')
+  }
+}
+
+const closePreview = () => {
+  if (previewUrl.value) {
+    window.URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+  previewVisible.value = false
+}
 // 申请ID
 const applicationId = ref(route.params.id || '')
 
@@ -542,11 +601,6 @@ onMounted(() => {
   loadApplicationData()
 })
 
-// 预览文件
-const previewFile = (type) => {
-  previewFileType.value = type
-  previewDialogVisible.value = true
-}
 
 // 返回列表
 const goBack = () => {
