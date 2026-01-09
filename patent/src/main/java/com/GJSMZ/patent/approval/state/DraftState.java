@@ -70,13 +70,4 @@ public class DraftState implements ApprovalState {
         return false;
     }
 
-    @Override
-    public Integer[] getAllowedActions() {
-        return new Integer[]{1}; // 提交
-    }
-
-    @Override
-    public String[] getRequiredRoles() {
-        return new String[]{"APPLICANT"};
-    }
 }

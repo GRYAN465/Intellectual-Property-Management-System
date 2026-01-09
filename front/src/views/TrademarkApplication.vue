@@ -355,6 +355,7 @@ import DashboardLayout from "@/components/DashboardLayout.vue";
 import { submitForm} from '@/api/trademarkApi'
 import {useUserStore} from "@/store/userStore";
 import {submitFile} from "@/api/patentApi";
+import {getIpDetail} from "@/api/approveApi";
 
 const router = useRouter()
 const formRef = ref()
@@ -646,18 +647,13 @@ const fillTrademarkForm = (ipDetailVO) => {
 };
 // 页面加载时检查是否有草稿
 onMounted(() => {
-  // 加载本地存储的草稿
-  const draft = localStorage.getItem('trademarkDraft')
-  if (draft) {
+  if(!router.applicationId){
     try {
-      const parsedDraft = JSON.parse(draft)
-      Object.assign(formData, parsedDraft)
-      ElMessage.info('检测到未保存的草稿，已自动加载')
+      fillFormWithIpDetailVO(getIpDetail(router.applicationId))
     } catch (error) {
-      console.error('加载草稿失败:', error)
+      console.error('加载失败:', error)
     }
   }
-
   // 添加页面离开提示
   window.addEventListener('beforeunload', handleBeforeUnload)
 })
