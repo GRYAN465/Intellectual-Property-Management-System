@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -65,11 +66,10 @@ public class TrademarkServiceImpl implements TrademarkService {
 
         log.info("商标申请提交成功，申请ID：{}", applicationId);
 
-        SimpleSnowflake simple = new SimpleSnowflake(1);
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(simple.nextId());
+        ipDocument.setDocId(UUID.randomUUID().toString().replace("-", ""));
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());

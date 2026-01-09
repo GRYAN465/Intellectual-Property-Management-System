@@ -4,11 +4,9 @@ import com.GJSMZ.patent.approval.*;
 import com.GJSMZ.patent.dto.*;
 import com.GJSMZ.patent.entity.IpApplicationSubmit;
 import com.GJSMZ.patent.entity.IpApprovalProcess;
+import com.GJSMZ.patent.entity.IpDocument;
 import com.GJSMZ.patent.entity.SysUser;
-import com.GJSMZ.patent.mapper.IpApplicationSubmitMapper;
-import com.GJSMZ.patent.mapper.IpApprovalProcessMapper;
-import com.GJSMZ.patent.mapper.SysDeptMapper;
-import com.GJSMZ.patent.mapper.SysUserMapper;
+import com.GJSMZ.patent.mapper.*;
 import com.GJSMZ.patent.service.ApprovalService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +29,8 @@ public class ApprovalServiceImpl implements ApprovalService {
 
     @Autowired
     private SysDeptMapper sysDeptMapper;
-
+    @Autowired
+    private IpDocumentMapper ipDocumentMapper;
     @Autowired
     private IpApprovalProcessMapper approvalProcessMapper;
 
@@ -203,6 +202,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .setCurrentStep(currentstep)
                 .setIsRejected(isRejected);
 
+
         return approvalProcessOverviewDTO;
     }
 
@@ -219,5 +219,6 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .setApplyDeptId(ApplyDeptId)
                 .setUpdateTime(ipApplicationSubmit.getUpdateTime());
 //                .setApplyDeptName(sysDeptMapper.selectById(ApplyDeptId).getDeptName())
+
     }
 }

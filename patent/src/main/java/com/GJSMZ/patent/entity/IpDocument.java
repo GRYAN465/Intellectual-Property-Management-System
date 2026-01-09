@@ -14,7 +14,7 @@ public class IpDocument {
      * 文件id，唯一辨识
      */
     @TableId(type = IdType.AUTO)
-    private Long docId;
+    private String docId;
 
     /**
      * 关联ip的id
