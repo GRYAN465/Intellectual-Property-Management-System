@@ -177,6 +177,36 @@ public class IpDocumentController {
     }
 
     /**
+     * 预览功能
+     * @param docId 文档id
+     * @return 预览资源
+     */
+    @GetMapping("/preview/{docId}")
+    public ResponseEntity<Resource> preview(@PathVariable Integer docId) {
+        IpDocument doc = ipDocumentMapper.selectById(docId);
+        if (doc == null || doc.getDocUrl() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        try {
+            Path path = Paths.get(doc.getDocUrl());
+            Resource resource = new UrlResource(path.toUri());
+
+            if (resource.exists() || resource.isReadable()) {
+                MediaType mediaType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM);
+                return ResponseEntity.ok()
+                        .contentType(mediaType)
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                        .body(resource);
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (MalformedURLException e) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    /**
      * 下载功能
      * @param docId 文档id
      * @return 下载链接
