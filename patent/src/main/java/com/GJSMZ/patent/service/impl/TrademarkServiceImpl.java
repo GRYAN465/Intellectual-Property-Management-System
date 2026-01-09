@@ -69,7 +69,6 @@ public class TrademarkServiceImpl implements TrademarkService {
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(UUID.randomUUID().toString().replace("-", ""));
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());

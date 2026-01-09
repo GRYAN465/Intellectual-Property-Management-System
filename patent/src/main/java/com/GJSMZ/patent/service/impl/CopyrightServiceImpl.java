@@ -81,7 +81,6 @@ public class CopyrightServiceImpl implements CopyrightService {
         log.info("著作权申请提交成功，申请ID：{}", applicationId);
         IpDocument ipDocument = new IpDocument();
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(UUID.randomUUID().toString().replace("-", ""));
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getCopyrightState());

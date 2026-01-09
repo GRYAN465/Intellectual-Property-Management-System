@@ -13,8 +13,8 @@ public class IpDocument {
     /**
      * 文件id，唯一辨识
      */
-    @TableId(type = IdType.AUTO)
-    private String docId;
+    @TableId(value = "doc_id", type = IdType.ASSIGN_ID)
+    private Long docId;
 
     /**
      * 关联ip的id
