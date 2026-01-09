@@ -65,7 +65,6 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     public void beforeApproval(ApprovalContext context) {
         log.info("组长审批开始，申请: {}, 组长: {}",
                 context.getApplicationId(), context.getCurrentUser().getRealName());
-
         // 检查申请是否完整
         checkApplicationCompleteness(context);
     }
