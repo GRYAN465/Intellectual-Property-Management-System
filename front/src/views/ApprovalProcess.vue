@@ -31,18 +31,18 @@
             <div class="info-row">
               <div class="info-item">
                 <span class="label">申请部门ID：</span>
-                <span class="value">{{ applicationData.applicantId || '--' }}</span>
+                <span class="value">{{ applicationData.applyDeptId || '--' }}</span>
               </div>
               <div class="info-item">
                 <span class="label">申请部门名称：</span>
-                <span class="value">{{ applicationData.applyDeptName || '--' }}</span>
+                <span class="value">{{ applicationData.deptName || '--' }}</span>
               </div>
             </div>
 
             <div class="info-row">
               <div class="info-item">
                 <span class="label">申请人ID：</span>
-                <span class="value">{{ applicationData.applyDeptId || '--' }}</span>
+                <span class="value">{{ applicationData.applicantId || '--' }}</span>
               </div>
               <div class="info-item">
                 <span class="label">申请人姓名：</span>
@@ -65,15 +65,25 @@
           </div>
 
           <div class="file-list">
-            <div class="file-item" @click="previewFile('certificate')">
-              <div class="file-icon-container">
-                <el-icon class="file-icon"><Document /></el-icon>
+            <template v-if="applicationData.documents && applicationData.documents.length">
+              <div 
+                v-for="doc in applicationData.documents"
+                :key="doc.docId"
+                class="file-item" 
+                @click="handlePreview(doc)"
+              >
+                <div class="file-icon-container">
+                  <el-icon class="file-icon"><Document /></el-icon>
+                </div>
+                <div class="file-details">
+                  <div class="file-name">{{ doc.docName }}</div>
+                  <div class="file-time">上传: {{ doc.docId ? '已上传' : '--' }}</div>
+                </div>
+                <el-button type="primary" text class="preview-btn">预览</el-button>
               </div>
-              <div class="file-details">
-                <div class="file-name">著作权证书文件</div>
-                <div class="file-time">上传: {{ formatDateTime(applicationData.createTime) }}</div>
-              </div>
-              <el-button type="primary" text class="preview-btn">预览</el-button>
+            </template>
+            <div v-else class="no-file">
+              <p>暂无文件</p>
             </div>
           </div>
         </div>
@@ -208,20 +218,27 @@
         :title="previewDialogTitle"
         width="80%"
         top="5vh"
+        @closed="handleDialogClose"
     >
       <div class="preview-content">
         <div class="file-preview">
-          <div class="preview-placeholder">
+          <iframe 
+            v-if="previewUrl"
+            :src="previewUrl" 
+            width="100%" 
+            height="100%" 
+            frameborder="0"
+          ></iframe>
+          <div v-else class="preview-placeholder">
             <el-icon><Document /></el-icon>
-            <p>文件预览</p>
-            <p class="preview-hint">这里可以集成PDF预览组件或其他文件预览组件</p>
+            <p>正在加载预览...</p>
           </div>
         </div>
       </div>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="previewDialogVisible = false">关闭</el-button>
-          <el-button type="primary" @click="downloadFile">下载文件</el-button>
+          <el-button type="primary" @click="handleDownload">下载文件</el-button>
         </span>
       </template>
     </el-dialog>
@@ -237,7 +254,8 @@ import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
 import {ChatLineRound, Check, Close, Document} from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/userStore'
 import DashboardLayout from "@/components/DashboardLayout.vue";
-import {approveApplication, getApplicationById, getApprovalProcess} from '@/api/approveApi'
+import {approveApplication, getIpDetail, getApprovalProcess} from '@/api/approveApi'
+import {previewDocument, downloadDocument} from '@/api/ipDocumentApi'
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
@@ -245,15 +263,22 @@ const router = useRouter()
 // 申请ID
 const applicationId = ref(route.params.id || '')
 
+// 预览相关
+const previewDialogVisible = ref(false)
+const previewUrl = ref('')
+const currentPreviewDoc = ref(null)
+const previewDialogTitle = ref('文件预览')
+
 // 从后端获取的申请数据
 const applicationData = ref({
   ipName: '',          // 知识产权名称
   ipType: '',          // 知识产权类型
-  applicantId: '',     // 申请人ID（注意你模板中这里字段对应有误，已标注）
-  applyDeptName: '',   // 申请部门名称
-  applyDeptId: '',     // 申请部门ID（注意你模板中这里字段对应有误，已标注）
+  applicantId: '',     // 申请人ID
+  deptName: '',        // 申请部门名称
+  applyDeptId: '',     // 申请部门ID
   applicantName: '',   // 申请人姓名
-  updateTime: ''       // 更新时间
+  updateTime: '',      // 更新时间
+  documents: []        // 文件列表
 });
 
 // 从后端获取的审批流程数据
@@ -424,8 +449,11 @@ const loadApplicationData = async () => {
   })
 
   try {
-    //1. 获取申请基本信息
-    applicationData.value = await getApplicationById(applicationId.value)
+    //1. 获取申请基本信息 (使用 getIpDetail 获取完整信息包括文件)
+    const ipDetail = await getIpDetail(applicationId.value)
+    if (ipDetail) {
+      applicationData.value = ipDetail
+    }
 
     // 2. 获取审批流程数据
     const processResponse = await getApprovalProcess(applicationId.value)
@@ -537,15 +565,39 @@ const approvalRules = {
   ]
 }
 
-// 页面加载
-onMounted(() => {
-  loadApplicationData()
-})
-
-// 预览文件
-const previewFile = (type) => {
-  previewFileType.value = type
+// 预览文件处理
+const handlePreview = async (doc) => {
+  currentPreviewDoc.value = doc
+  previewDialogTitle.value = `预览: ${doc.docName}`
   previewDialogVisible.value = true
+  previewUrl.value = '' // 清空旧的URL
+
+  try {
+    const url = await previewDocument(doc.docId)
+    previewUrl.value = url
+  } catch (error) {
+    ElMessage.error('获取文件预览失败: ' + error.message)
+    previewDialogVisible.value = false
+  }
+}
+
+// 下载文件处理
+const handleDownload = async () => {
+  if (!currentPreviewDoc.value) return
+  try {
+    await downloadDocument(currentPreviewDoc.value.docId, currentPreviewDoc.value.docName)
+  } catch (error) {
+    ElMessage.error('下载文件失败')
+  }
+}
+
+// 预览弹窗关闭处理
+const handleDialogClose = () => {
+    if (previewUrl.value) {
+        window.URL.revokeObjectURL(previewUrl.value)
+        previewUrl.value = ''
+    }
+    currentPreviewDoc.value = null
 }
 
 // 返回列表
@@ -859,6 +911,15 @@ const goBack = () => {
             font-size: 13px;
           }
         }
+      }
+
+      .no-file {
+        padding: 30px;
+        text-align: center;
+        color: #adb5bd;
+        background: #f8f9fa;
+        border-radius: 8px;
+        font-size: 14px;
       }
 
       .card-footer {
