@@ -10,6 +10,7 @@ import com.GJSMZ.patent.service.MessageAppService;
 import com.GJSMZ.patent.service.SysUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,7 +23,7 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class LeaderApprovalStrategy implements ApprovalStrategy {
-
+    @Autowired
     private final MessageAppService messageAppService; // 统一发送入口
 
     @Override
@@ -34,7 +35,7 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
     public String getDescription() {
         return "组长审批策略，处理同部门申请的审批";
     }
-
+    @Autowired
     private SysUserService sysUserService;
     @Override
     public boolean checkPermission(SysUser approver, IpApplicationSubmit application) {

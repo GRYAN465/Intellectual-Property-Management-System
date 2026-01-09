@@ -200,22 +200,6 @@
       <el-button @click="goBack" :disabled="loading">
         返回列表
       </el-button>
-      <el-button
-          v-if="showApprovalActions"
-          type="warning"
-          @click="handleEdit"
-          :loading="loading"
-      >
-        编辑
-      </el-button>
-      <el-button
-          v-if="showApprovalActions"
-          type="warning"
-          @click="handleWithdraw"
-          :loading="loading"
-      >
-        撤回申请
-      </el-button>
     </div>
 
     <!-- 文件预览对话框 -->
@@ -520,7 +504,7 @@ const handleReject = async () => {
     try {
       const params = {
         applicationId: applicationId.value,
-        approvalAction: 1,
+        approvalAction: 2,
         approverRoleCode: getRoleCode(userStore.userInfo.role),
         approverId: userStore.userInfo.userId,
         approvalOpinion: approvalForm.comment
@@ -546,24 +530,6 @@ const formatDateTime = (dateTimeStr) => {
   return dateTimeStr
 }
 
-// 显示审批操作按钮的条件
-const showApprovalActions = computed(() => {
-  console.log(userStore.userInfo.role)
-  if (userStore.userInfo.role === 'leader' && currentStep.value === 3) return true
-  if (userStore.userInfo.role === 'admin' && currentStep.value === 4) return true
-  return false
-})
-
-// 显示重新提交按钮的条件
-const showResubmitButton = computed(() => {
-  return isRejected.value && userStore.userInfo.role === 'normal'
-})
-
-// 显示撤回按钮的条件
-const showWithdrawButton = computed(() => {
-  return !isRejected.value && currentStep.value < 2 && userStore.userInfo.role === 'normal'
-})
-
 // 审批表单验证规则
 const approvalRules = {
   comment: [
@@ -582,72 +548,10 @@ const previewFile = (type) => {
   previewDialogVisible.value = true
 }
 
-// 下载文件
-const downloadFile = () => {
-  ElMessage.success('开始下载文件')
-  previewDialogVisible.value = false
-}
-
-// 重新编辑提交
-const handleEdit = async () => {
-  try {
-    // await ElMessageBox.confirm(
-    //     '确定要重新提交申请吗？',
-    //     '确认重新提交',
-    //     {
-    //       confirmButtonText: '确定',
-    //       cancelButtonText: '取消',
-    //       type: 'warning',
-    //       center: true
-    //     }
-    // )
-
-    // setTimeout(() => {
-    //   router.push('/')
-    // }, 1000)
-
-  } catch (error) {
-      ElMessage.error('重新提交失败: ' + error.message)
-  }
-}
-
-// 撤回申请
-const handleWithdraw = async () => {
-  try {
-    await ElMessageBox.confirm(
-        '确定要撤回申请吗？撤回后可以重新编辑提交。',
-        '确认撤回',
-        {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'warning',
-          center: true
-        }
-    )
-
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    currentStep.value = 0
-    ElMessage.success('申请已撤回')
-
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('撤回失败: ' + error.message)
-    }
-  }
-}
-
 // 返回列表
 const goBack = () => {
-  router.push('/copyright/list')
+  router.push('/UserShow')
 }
-
-// 预览对话框标题
-// const previewDialogTitle = computed(() => {
-//   return previewFileType.value === 'certificate'
-//       ? '著作权证书预览'
-//       : '作品文件预览'
-// })
 </script>
 
 <style lang="scss" scoped>
