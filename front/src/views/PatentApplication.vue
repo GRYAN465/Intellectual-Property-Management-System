@@ -349,15 +349,6 @@
             取消
           </el-button>
           <el-button
-              type="info"
-              class="draft-btn"
-              @click="handleSaveDraft"
-              :loading="savingDraft"
-              :disabled="loading"
-          >
-            暂存
-          </el-button>
-          <el-button
               type="primary"
               class="submit-btn"
               @click="handleSubmit"
