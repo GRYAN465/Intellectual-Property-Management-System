@@ -77,14 +77,14 @@ public class TrademarkServiceImpl implements TrademarkService {
         ipDocument.setPreviewStatus(dto.getPreviewStatus());
         String fullPath = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + dto.getDocName();
 
-        // 校验物理文件是否存在，防止上传失败但数据库存入数据
-        File physicalFile = new File(fullPath);
-        if (!physicalFile.exists()) {
-            throw new RuntimeException("关联文件上传失败，物理文件不存在：" + dto.getDocName());
-        }
-
-        ipDocument.setDocUrl(fullPath);
-
+//        // 校验物理文件是否存在，防止上传失败但数据库存入数据
+//        File physicalFile = new File(fullPath);
+//        if (!physicalFile.exists()) {
+//            throw new RuntimeException("关联文件上传失败，物理文件不存在：" + dto.getDocName());
+//        }
+//
+//        ipDocument.setDocUrl(fullPath);
+        ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
         int instrumentation = ipDocumentMapper.insert(ipDocument);
         if (instrumentation <= 0) {
             throw new RuntimeException("保存专利文件失败");
