@@ -450,7 +450,7 @@ public class ManagerShowServiceImpl implements ManagerShowService {
             renewFee = calculateMonthlyRenewFee(datePattern, ipTypeCode);
         }
 
-        return registerFee.add(renewFee);
+        return renewFee.add(registerFee);
     }
     /**
      * 统计指定年月的申请登记费用
@@ -495,14 +495,14 @@ public class ManagerShowServiceImpl implements ManagerShowService {
     private BigDecimal calculateMonthlyRenewFee(String datePattern, String ipTypeCode) {
         // 构建查询条件：匹配ip类型 + 按年月筛选续费时间
         QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
-        wrapper.eq("ip_type", ipTypeCode) // 直接匹配ip_type字段
-                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern) // 按年月筛选
-                .select("ISNULL(SUM(renew_amount), 0) as total"); // 用ISNULL确保无数据时返回0，避免null
+        wrapper.eq("ip_type", ipTypeCode)
+                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern)
+                .select("IFNULL(SUM(renew_amount), 0) as total");
 
         // 执行查询：selectObjs返回第一列数据列表（这里只有求和结果）
         List<Object> resultList = ipRenewRecordMapper.selectObjs(wrapper);
 
-        // 处理结果：即使列表为空，也返回0（实际因为ISNULL，sumObj不会为null）
+        // 处理结果：即使列表为空，也返回0（实际因为IFNULL，sumObj不会为null）
         Object sumObj = (resultList != null && !resultList.isEmpty()) ? resultList.get(0) : BigDecimal.ZERO;
 
         // 类型转换并返回：确保结果是BigDecimal
@@ -604,7 +604,7 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         // 1. 获取该部门该年度符合条件的申请记录ID
         QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
         submitWrapper.eq("apply_dept_id", deptId)
-                .eq("current_step", 4)
+                //.eq("current_step", 4)
                 .apply("apply_time LIKE CONCAT({0}, '%')", year)
                 .select("application_id", "ip_type");
         List<IpApplicationSubmit> submitList = ipApplicationSubmitMapper.selectList(submitWrapper);
