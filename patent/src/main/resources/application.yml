@@ -58,4 +58,5 @@ ip-renew:
   # 业务时区：避免 Date/LocalDate 转换时出现“日期偏一天”
   zone-id: Asia/Shanghai
   # 任务执行频率：每分钟执行一次（准实时）
-  cron: "0 */1 * * * *"
+  # cron: "0 */1 * * * *"
+  cron: "0 0 1 * * *"
