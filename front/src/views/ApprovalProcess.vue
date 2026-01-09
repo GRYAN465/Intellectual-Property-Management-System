@@ -65,12 +65,12 @@
           </div>
 
           <div class="file-list">
-            <div class="file-item" @click="handlePreview(doc)">
+            <div class="file-item" @click="handlePreview(docId)">
               <div class="file-icon-container">
                 <el-icon class="file-icon"><Document /></el-icon>
               </div>
               <div class="file-details">
-                <div class="file-name">{{ doc.docName || '证书文件' }}</div>
+                <div class="file-name">{{ docName || '证书文件' }}</div>
                 <div class="file-time">上传: {{ formatDateTime(applicationData.createTime) }}</div>
               </div>
               <el-button type="primary" text class="preview-btn">预览</el-button>
@@ -304,6 +304,7 @@ const closePreview = () => {
 // 申请ID
 const applicationId = ref(route.params.id || '')
 
+
 // 从后端获取的申请数据
 const applicationData = ref({
   ipName: '',          // 知识产权名称
@@ -312,7 +313,7 @@ const applicationData = ref({
   applyDeptName: '',   // 申请部门名称
   applyDeptId: '',     // 申请部门ID（注意你模板中这里字段对应有误，已标注）
   applicantName: '',   // 申请人姓名
-  updateTime: ''       // 更新时间
+  updateTime: '',      // 更新时间
 });
 
 // 从后端获取的审批流程数据
@@ -374,11 +375,10 @@ const isRejected = ref(false)
 
 // 从后端获取数据并更新步骤状态
 function updateStepsFromBackend(backendData) {
-  const { currentStep: step, isRejected: rejected, stepDetails } = backendData
+  const { currentStep: step, isRejected: rejected, stepDetails,docId: id,docName: name} = backendData
 
   currentStep.value = step
   isRejected.value = rejected
-
   // 更新每个步骤的状态
   approvalSteps.value.forEach((item, index) => {
     if (index < step) {
@@ -418,7 +418,6 @@ const getStepDescription = (step) => {
   }
   return step.description
 }
-
 
 // 步骤状态判断
 const isCurrentStep = (step) => {
