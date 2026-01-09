@@ -469,6 +469,9 @@ const formRules = {
     {
       required: true, message: '请选择专利类型', trigger: 'blur'}
   ],
+  certificateNumber:[
+    {required: true, message: '请输入专利证书号', trigger: 'blur'}
+  ],
   agencyState: [
     {
       required: true, message: '请选择代理状态', trigger: 'blur'}

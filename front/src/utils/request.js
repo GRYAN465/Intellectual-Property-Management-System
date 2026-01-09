@@ -9,7 +9,7 @@ export const BASE_URL = 'http://localhost:8081'
 // 创建Axios实例
 const service = axios.create({
     baseURL: BASE_URL,
-    timeout: 5000,
+    timeout: 30000,
     withCredentials: true
 })
 
