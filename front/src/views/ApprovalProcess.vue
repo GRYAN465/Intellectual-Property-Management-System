@@ -146,7 +146,8 @@
         </div>
 
         <!-- 审批操作卡片 -->
-        <div v-if="showApprovalActions" class="action-card">
+<!--        v-if="showApprovalActions"-->
+        <div class="action-card">
           <div class="card-header">
             <h3 class="card-title">审批操作</h3>
           </div>

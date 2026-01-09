@@ -110,7 +110,10 @@
               <p class="doc-name">{{ doc.docName }}</p>
               <p class="doc-meta">{{ doc.docType }} · {{ formatSize(doc.docSize) }}</p>
             </div>
-            <button class="download-link" @click="downloadFile(doc)">下载</button>
+            <div class="doc-actions">
+              <button class="preview-link" @click="handlePreview(doc)">预览</button>
+              <button class="download-link" @click="downloadFile(doc)">下载</button>
+            </div>
           </div>
         </div>
         <div v-else class="empty-docs">
@@ -119,15 +122,51 @@
         </div>
       </section>
     </div>
+
+    <!-- 文件预览对话框 -->
+    <el-dialog
+        v-model="previewVisible"
+        :title="previewTitle"
+        width="80%"
+        top="5vh"
+        @close="closePreview"
+    >
+      <div class="preview-container">
+        <template v-if="previewUrl">
+          <img v-if="['jpg', 'jpeg', 'png', 'gif'].some(ext => previewFileType.includes(ext))" 
+               :src="previewUrl" alt="预览内容" class="preview-img" />
+          <iframe v-else-if="previewFileType.includes('pdf')" 
+                  :src="previewUrl" class="preview-iframe"></iframe>
+          <div v-else-if="previewFileType.includes('docx')" ref="docxContainer" class="docx-container"></div>
+          <div v-else class="preview-placeholder">
+            <div class="icon-box">📄</div>
+            <p>该文件格式暂不支持直接预览</p>
+            <p class="sub-hint">您可以直接点击下方按钮下载后查看</p>
+          </div>
+        </template>
+        <div v-else class="loading-box">
+          <p>加载中...</p>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="closePreview">关闭</el-button>
+          <el-button type="primary" @click="downloadFile(currentPreviewDoc)">
+            下载文件
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request, { BASE_URL } from '@/utils/request'
-import { downloadDocument } from '@/api/ipDocumentApi'
+import { downloadDocument, previewDocument } from '@/api/ipDocumentApi'
+import { renderAsync } from 'docx-preview'
 
 const props = defineProps({
   applicationId: { type: [String, Number], default: '' },
@@ -140,6 +179,54 @@ const loading = ref(false)
 
 const goBack = () => {
   router.back()
+}
+
+const previewVisible = ref(false)
+const previewUrl = ref('')
+const previewTitle = ref('')
+const previewFileType = ref('')
+const currentPreviewDoc = ref(null)
+const docxContainer = ref(null)
+
+const handlePreview = async (doc) => {
+  try {
+    currentPreviewDoc.value = doc
+    previewTitle.value = doc.docName
+    const type = (doc.docType || '').toLowerCase()
+    previewFileType.value = type
+    
+    const url = await previewDocument(doc.docId)
+    previewUrl.value = url
+    previewVisible.value = true
+    
+    if (type.includes('docx')) {
+      const response = await fetch(url)
+      const blob = await response.blob()
+      nextTick(() => {
+        if (docxContainer.value) {
+           docxContainer.value.innerHTML = ''
+           renderAsync(blob, docxContainer.value, docxContainer.value, {
+             className: 'docx-wrapper',
+             inWrapper: true,
+             ignoreWidth: false,
+             ignoreHeight: false, 
+             breakPages: true
+           })
+        }
+      })
+    }
+  } catch (err) {
+    console.error(err)
+    ElMessage.error('文件预览请求失败')
+  }
+}
+
+const closePreview = () => {
+  if (previewUrl.value) {
+    window.URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+  }
+  previewVisible.value = false
 }
 
 const ipTypeMap = { 1: '专利', 2: '商标', 3: '著作权' }
@@ -693,6 +780,79 @@ onMounted(() => {
 .empty-docs p {
   margin: 0;
   font-size: 14px;
+}
+
+.doc-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.preview-link {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #3b82f6;
+  background: #fff;
+  color: #3b82f6;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.preview-link:hover {
+  background: #ecf5ff;
+}
+
+/* 预览容器样式 */
+.preview-container {
+  min-height: 400px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f5f7fa;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.preview-img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.preview-iframe {
+  width: 100%;
+  height: 70vh;
+  border: none;
+}
+
+.docx-container {
+  width: 100%;
+  height: 70vh;
+  overflow-y: auto;
+  background: white;
+  padding: 20px;
+}  
+
+.docx-wrapper {
+  background: white; 
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+
+.preview-placeholder {
+  text-align: center;
+  color: #909399;
+}
+
+.icon-box {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.sub-hint {
+  font-size: 13px;
+  margin-top: 8px;
 }
 
 @media (max-width: 960px) {

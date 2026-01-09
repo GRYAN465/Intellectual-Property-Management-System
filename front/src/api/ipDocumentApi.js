@@ -30,3 +30,15 @@ export async function downloadDocument(docId, fileName) {
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
 }
+
+/**
+ * 预览文档
+ * @param {Number} docId 文档ID
+ * @returns {Promise<String>} Blob URL
+ */
+export async function previewDocument(docId) {
+    const data = await request.get(`/api/ip-documents/preview/${docId}`, {
+        responseType: 'blob'
+    });
+    return window.URL.createObjectURL(new Blob([data], { type: data.type }));
+}
