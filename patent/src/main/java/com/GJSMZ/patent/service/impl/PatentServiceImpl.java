@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.util.UUID;
 
 
 @Slf4j
@@ -77,7 +78,7 @@ public class PatentServiceImpl implements PatentService {
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(simple.nextId());
+        ipDocument.setDocId(UUID.randomUUID().toString().replace("-", ""));
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());

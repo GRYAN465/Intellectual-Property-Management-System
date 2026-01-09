@@ -489,7 +489,6 @@ const handleFileChange = (uploadFile) => {
   patentFile.value = uploadFile.raw
   console.log('文件已暂存在浏览器:', patentFile.value)
 
-  // 可以在这里进行文件预览等操作
 }
 
 // 从文件名中提取不带点的后缀名
