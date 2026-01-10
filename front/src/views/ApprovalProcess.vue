@@ -1,11 +1,6 @@
 <template>
-  <DashboardLayout pageTitle="审批页">
+  <DashboardLayout pageTitle="知识产权审批页">
   <div class="approval-process-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1 class="page-title">著作权申请审批</h1>
-      <div class="page-subtitle">申请ID: {{ applicationId }}</div>
-    </div>
 
     <!-- 主要内容区域 -->
     <div class="content-wrapper">
