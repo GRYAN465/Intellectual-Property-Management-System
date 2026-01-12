@@ -46,7 +46,7 @@ public class UserShowController {
     }
 
     @PostMapping("/cancelApplication")
-    public Resp<Boolean>handleCancelApplication(@RequestParam Integer applicationId){
+    public Resp<Boolean>handleCancelApplication(@RequestParam Long applicationId){
         return userShowService.handleCancelApplication(applicationId);
     }
 }

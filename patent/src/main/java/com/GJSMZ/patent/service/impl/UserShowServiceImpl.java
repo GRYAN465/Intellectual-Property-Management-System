@@ -542,9 +542,9 @@ public class UserShowServiceImpl implements UserShowService {
 
             // 5.1 产权ID（application_id 转为Integer）
             if (submit.getApplicationId() != null) {
-                pendingDTO.setId(submit.getApplicationId().intValue());
+                pendingDTO.setId(submit.getApplicationId());
             } else {
-                pendingDTO.setId(0);
+                pendingDTO.setId(0L);
             }
 
             // 5.2 专利名称（取自ip_application_submit的ip_name）
@@ -592,7 +592,7 @@ public class UserShowServiceImpl implements UserShowService {
     }
 
     @Override
-    public Resp<Boolean> handleCancelApplication(Integer applicationId) {
+    public Resp<Boolean> handleCancelApplication(Long applicationId) {
         // 1. 空值安全处理：applicationId为null直接返回失败
         if (applicationId == null) {
             return Resp.error(HttpStatus.QUERY_ERROR);

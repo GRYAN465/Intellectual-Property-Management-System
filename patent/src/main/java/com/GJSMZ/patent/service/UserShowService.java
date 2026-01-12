@@ -20,5 +20,5 @@ public interface UserShowService {
 
     Resp<List<CoreStatsDTO.PendingPatentDTO>>getPendingPatents(Integer userId);
 
-    Resp<Boolean>handleCancelApplication(Integer applicationId);
+    Resp<Boolean>handleCancelApplication(Long applicationId);
 }
