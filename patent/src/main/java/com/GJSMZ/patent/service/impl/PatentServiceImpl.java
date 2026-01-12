@@ -12,8 +12,10 @@ import com.GJSMZ.patent.util.SimpleSnowflake;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
+import java.util.UUID;
 
 
 @Slf4j
@@ -25,6 +27,7 @@ public class PatentServiceImpl implements PatentService {
     private final IpDocumentMapper ipDocumentMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long submitApplication(PatentApplicationDTO dto) {
         log.info("提交专利申请，数据：{}", dto);
 
@@ -77,15 +80,23 @@ public class PatentServiceImpl implements PatentService {
         IpDocument ipDocument = new IpDocument();
 
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(simple.nextId());
+
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getAgencyState());
         ipDocument.setDocType(dto.getDocType());
         ipDocument.setUploadUserId(dto.getApplicantId());
         ipDocument.setPreviewStatus(dto.getPreviewStatus());
+//        String fullPath = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + dto.getDocName();
+//
+//        // 校验物理文件是否存在，防止上传失败但数据库存入数据
+//        File physicalFile = new File(fullPath);
+//        if (!physicalFile.exists()) {
+//            throw new RuntimeException("关联文件上传失败，物理文件不存在：" + dto.getDocName());
+//        }
+//
+//        ipDocument.setDocUrl(fullPath);
         ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
-
         int instrumentation = ipDocumentMapper.insert(ipDocument);
         if (instrumentation <= 0) {
             throw new RuntimeException("保存专利文件失败");

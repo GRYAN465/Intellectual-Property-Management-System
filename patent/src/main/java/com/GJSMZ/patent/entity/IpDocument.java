@@ -13,7 +13,7 @@ public class IpDocument {
     /**
      * 文件id，唯一辨识
      */
-    @TableId(type = IdType.AUTO)
+    @TableId(value = "doc_id", type = IdType.ASSIGN_ID)
     private Long docId;
 
     /**

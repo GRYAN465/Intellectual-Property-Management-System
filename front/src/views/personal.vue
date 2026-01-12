@@ -34,12 +34,11 @@
           </div>
           <div class="info-item">
             <label>账号权限</label>
-            <span>{{userStore.userInfo.role === "admin" ? '管理员' : userStore.userInfo.role === "leader" ? '领导' : '普通用户' }}
-</span>
+            <span>{{userStore.userInfo.role === "admin" ? '管理员' : userStore.userInfo.role === "leader" ? '领导' : '普通用户' }}</span>
           </div>
           <div class="info-item">
             <label>性别</label>
-            <span>{{ getGenderDesc(userStore.userInfo.gender) }}</span>
+            <span>{{ userStore.userInfo.gender || '未知' }}</span>
           </div>
         </div>
         <button class="pwd-btn" @click="openPwdModal">修改密码</button>
@@ -137,16 +136,15 @@
             <button class="icon-btn-transparent">⋮</button>
           </div>
           <div class="avatar-container">
-            <img :src="userStore.userInfo.avatar || 'https://picsum.photos/200/200?random=' + userStore.userInfo.userId" alt="头像" class="big-avatar" />
-            <button class="avatar-add-btn" @click="uploadAvatar">+</button>
-          </div>
-          <div class="profile-name">{{ userStore.userInfo.name }}</div>
-          <div class="profile-desc">
-            {{ userStore.userInfo.position || '暂无职位' }} | {{ userDeptNames.join('、') }}
-          </div>
-        </div>
+             <img :src="userStore.userInfo.avatar || 'https://picsum.photos/200/200?random=' + userStore.userInfo.userId" alt="头像" class="big-avatar" />
+           </div>
+           <div class="profile-name">{{ userStore.userInfo.name }}</div>
+           <div class="profile-desc">
+             {{ userStore.userInfo.position || '暂无职位' }} | {{ userDeptNames.join('、') }}
+           </div>
+         </div>
 
-        <!-- 团队成员列表 -->
+         <!-- 团队成员列表 -->
         <div class="team-members-list">
           <div class="list-header">
             <h3>团队成员</h3>
@@ -179,10 +177,17 @@
           </div>
         </div>
 
-        <!-- 底部按钮 -->
+        <!-- 底部按钮：新增创建团队按钮 -->
         <div class="bottom-actions">
           <button class="action-btn" @click="joinDept">加入团队</button>
           <button class="action-btn" @click="quitDept">退出团队</button>
+          <button
+              class="action-btn"
+              @click="createDept"
+              v-if="userStore.userInfo.role !== 'normal'"
+          >
+            创建团队
+          </button>
           <button class="action-btn" @click="inviteMember">邀请新成员</button>
         </div>
       </div>
@@ -192,7 +197,7 @@
     <el-dialog v-model="editModalVisible" title="编辑个人信息" width="400px">
       <el-form :model="editForm" label-width="80px">
         <el-form-item label="真实姓名">
-          <el-input v-model="editForm.realName" disabled />
+          <el-input v-model="editForm.realName" />
         </el-form-item>
         <el-form-item label="手机号码">
           <el-input v-model="editForm.phone" maxlength="11" />
@@ -235,16 +240,29 @@
         <el-button type="primary" @click="savePassword">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 新增：创建团队弹窗 -->
+    <el-dialog v-model="createDeptModalVisible" title="创建新团队" width="400px">
+      <el-form :model="createDeptForm" label-width="80px" :rules="createDeptRules" ref="createDeptFormRef">
+        <el-form-item label="团队名称" prop="deptName">
+          <el-input v-model="createDeptForm.deptName" placeholder="请输入团队名称（如：研发部）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createDeptModalVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitCreateDept">创建</el-button>
+      </template>
+    </el-dialog>
   </DashboardLayout>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, reactive } from 'vue'
+import {computed, onMounted, onUnmounted, ref} from 'vue'
 import request from '../utils/request'
-import { useUserStore } from '@/store/userStore'
-import { useRouter } from 'vue-router'
+import {useUserStore} from '@/store/userStore'
+import {useRouter} from 'vue-router'
 import DashboardLayout from '../components/DashboardLayout.vue'
-import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
+import {ElMessage, ElMessageBox} from 'element-plus'
 
 const userStore = useUserStore()
 const router = useRouter()
@@ -252,8 +270,25 @@ const router = useRouter()
 // ========== 基础变量 ==========
 const deptList = ref([]) // 当前用户所属团队/部门列表
 const userDeptNames = ref([]) // 当前用户所属团队名称
-const editModalVisible = ref(false) // 编辑信息弹窗
-const pwdModalVisible = ref(false) // 修改密码弹窗
+const editModalVisible = ref(false) // 编辑信息弹窗显隐
+const pwdModalVisible = ref(false) // 修改密码弹窗显隐
+
+// ========== 新增：创建团队相关变量 ==========
+const createDeptModalVisible = ref(false) // 创建团队弹窗显隐
+const createDeptForm = ref({
+  deptName: '', // 团队名称
+  deptDesc: ''  // 团队描述（可选）
+})
+const createDeptRules = ref({
+  deptName: [
+    { required: true, message: '请输入团队名称', trigger: 'blur' },
+    { min: 2, max: 20, message: '团队名称长度需在2-20个字符之间', trigger: 'blur' }
+  ],
+  deptDesc: [
+    { max: 100, message: '团队描述长度不能超过100个字符', trigger: 'blur' }
+  ]
+})
+const createDeptFormRef = ref(null) // 创建团队表单引用
 
 // ========== 团队成员下拉菜单 ==========
 const memberTeamSelect = ref(null)
@@ -261,17 +296,12 @@ const memberTeamDropdownVisible = ref(false)
 const currentMemberTeam = ref({})
 
 // ========== 知识产权模块核心变量 ==========
-// 知识产权类型筛选
 const ipTypeSelect = ref(null)
 const ipTypeDropdownVisible = ref(false)
 const currentIpType = ref({ value: 0, label: '全部类型' })
-
-// 知识产权团队筛选
 const ipDeptSelect = ref(null)
 const ipDeptDropdownVisible = ref(false)
 const currentIpDept = ref({})
-
-// 知识产权列表
 const ipList = ref([])
 const ipLoading = ref(false)
 const ipPage = ref(1)
@@ -336,10 +366,13 @@ const getJoinDays = () => {
   return days > 0 ? days : '0'
 }
 
-// 性别转换
-const getGenderDesc = (gender) => {
-  if (gender === null || gender === undefined) return '未知'
-  return gender === 1 ? '男' : (gender === 2 ? '女' : '未知')
+// 性别转换（字符串转数字）
+const genderTextToNum = (genderText) => {
+  switch (genderText) {
+    case '男': return 1
+    case '女': return 2
+    default: return 0
+  }
 }
 
 // 审批状态转换
@@ -398,15 +431,12 @@ const setMemberTeam = (option) => {
 
 // 点击外部关闭所有下拉菜单
 const handleOutside = (event) => {
-  // 知识产权类型下拉
   if (ipTypeSelect.value && !ipTypeSelect.value.contains(event.target)) {
     ipTypeDropdownVisible.value = false
   }
-  // 知识产权团队下拉
   if (ipDeptSelect.value && !ipDeptSelect.value.contains(event.target)) {
     ipDeptDropdownVisible.value = false
   }
-  // 团队成员下拉
   if (memberTeamSelect.value && !memberTeamSelect.value.contains(event.target)) {
     memberTeamDropdownVisible.value = false
   }
@@ -416,29 +446,44 @@ const handleOutside = (event) => {
 // 获取当前用户所属团队列表
 const fetchDeptList = async () => {
   try {
-    // 调用修改后的后端接口，传入userId参数
+    // 校验用户ID
+    if (!userStore.userInfo.userId) {
+      ElMessage.warning('用户未登录，请重新登录');
+      router.push('/auth/login');
+      return;
+    }
+
     const res = await request.get('/api/dept/list', {
       params: { userId: userStore.userInfo.userId }
-    })
-    deptList.value = res.data || []
+    });
+    deptList.value = res.data || [];
+
     // 默认选中第一个团队
     if (deptList.value.length > 0) {
-      currentIpDept.value = deptList.value[0]
-      currentMemberTeam.value = deptList.value[0]
+      currentIpDept.value = deptList.value[0];
+      currentMemberTeam.value = deptList.value[0];
     } else {
-      // 无所属团队时清空选中状态
-      currentIpDept.value = {}
-      currentMemberTeam.value = {}
-      ElMessage.warning('你暂无所属团队，请先加入')
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+      ElMessage.warning('你暂无所属团队，请先加入或创建团队');
     }
   } catch (err) {
-    ElMessage.error('获取团队列表失败：' + err.message)
+    // 捕获后端SQL异常，优化提示文案
+    const errMsg = err.message || '';
+    if (errMsg.includes('SQL syntax') || errMsg.includes('IN ( )')) {
+      ElMessage.error('获取团队列表失败：暂无所属团队，请先创建或加入团队');
+      deptList.value = []; // 强制置空，避免后续逻辑报错
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+    } else {
+      ElMessage.error('获取团队列表失败：' + errMsg);
+    }
   }
-}
+};
 
+// 提取用户所属团队名称
 const fetchUserDept = async () => {
   try {
-    // 直接从deptList中提取团队名称
     userDeptNames.value = deptList.value.map(item => item.deptName) || []
   } catch (err) {
     ElMessage.error('获取所属团队失败：' + err.message)
@@ -452,11 +497,11 @@ const fetchIpList = async (page = 1) => {
   try {
     const params = {
       deptId: currentIpDept.value.deptId,
-      ipType: currentIpType.value.value, // 0=全部，1=专利，2=商标，3=著作权
+      ipType: currentIpType.value.value,
       page: page,
       size: ipSize.value
     }
-    const res = await request.get('/api/ip/list', { params })
+    const res = await request.get('/api/ip/list', {params})
     ipList.value = res.data.records || []
     ipTotal.value = res.data.total || 0
     ipPage.value = page
@@ -473,7 +518,7 @@ const fetchMemberList = async () => {
   memberLoading.value = true
   try {
     const res = await request.get('/api/user/dept/members', {
-      params: { deptId: currentMemberTeam.value.deptId }
+      params: {deptId: currentMemberTeam.value.deptId}
     })
     memberList.value = res.data || []
   } catch (err) {
@@ -486,13 +531,13 @@ const fetchMemberList = async () => {
 // ========== 操作方法 ==========
 // 打开编辑信息弹窗
 const openEditModal = () => {
-  // 初始化表单数据（修复：name -> realName）
+  const userInfo = userStore.userInfo
   editForm.value = {
-    realName: userStore.userInfo.name || '',
-    phone: userStore.userInfo.phone || '',
-    email: userStore.userInfo.email || '',
-    position: userStore.userInfo.position || '',
-    gender: userStore.userInfo.gender || 0
+    realName: userInfo.name || '',
+    phone: userInfo.phone || '',
+    email: userInfo.email || '',
+    position: userInfo.position || '',
+    gender: genderTextToNum(userInfo.gender)
   }
   editModalVisible.value = true
 }
@@ -500,14 +545,22 @@ const openEditModal = () => {
 // 保存个人信息
 const saveUserInfo = async () => {
   try {
+    const submitForm = {...editForm.value, gender: Number(editForm.value.gender)}
     await request.put(
         '/api/user/change-info',
-        editForm.value,                 // 第 2 位：JSON 请求体
-        { params: { userId: userStore.userInfo.userId } }  // 第 3 位：配置
+        submitForm,
+        {params: {userId: userStore.userInfo.userId}}
     )
     ElMessage.success('个人信息修改成功')
     editModalVisible.value = false
-    userStore.userInfo = { ...userStore.userInfo, ...editForm.value }
+    userStore.userInfo = {
+      ...userStore.userInfo,
+      name: submitForm.realName,
+      phone: submitForm.phone,
+      email: submitForm.email,
+      position: submitForm.position,
+      gender: submitForm.gender === 1 ? '男' : submitForm.gender === 2 ? '女' : '未知'
+    }
     localStorage.setItem('userInfo', JSON.stringify(userStore.userInfo))
   } catch (err) {
     ElMessage.error('修改失败：' + err.message)
@@ -516,7 +569,7 @@ const saveUserInfo = async () => {
 
 // 打开修改密码弹窗
 const openPwdModal = () => {
-  pwdForm.value = { oldPwd: '', newPwd: '', confirmPwd: '' }
+  pwdForm.value = {oldPwd: '', newPwd: '', confirmPwd: ''}
   pwdModalVisible.value = true
 }
 
@@ -525,13 +578,12 @@ const savePassword = async () => {
   try {
     await pwdFormRef.value.validate()
     await request.post('/api/user/change-pwd', pwdForm.value, {
-      params: { userId: userStore.userInfo.userId }
+      params: {userId: userStore.userInfo.userId}
     })
     ElMessage.success('密码修改成功，请重新登录')
     pwdModalVisible.value = false
-    // 退出登录
     userStore.logout()
-    router.push('/auth/login')
+    router.push('/auth?type=login')
   } catch (err) {
     ElMessage.error('修改密码失败：' + (err.message || '请检查表单填写'))
   }
@@ -539,51 +591,54 @@ const savePassword = async () => {
 
 // 查看知识产权详情
 const viewIpDetail = (applicationId, ipType) => {
-  // 根据类型跳转不同详情页
   let path = ''
   switch (ipType) {
-    case 1: path = `/patent/detail/${applicationId}`; break
-    case 2: path = `/trademark/detail/${applicationId}`; break
-    case 3: path = `/copyright/detail/${applicationId}`; break
-    default: path = `/ip/detail/${applicationId}`
+    case 1:
+      path = `/patent/detail/${applicationId}`;
+      break
+    case 2:
+      path = `/trademark/detail/${applicationId}`;
+      break
+    case 3:
+      path = `/copyright/detail/${applicationId}`;
+      break
+    default:
+      path = `/ip/detail/${applicationId}`
   }
   router.push(path)
 }
 
-// 上传头像（示例）
-const uploadAvatar = () => {
-  ElMessage.info('头像上传功能待实现')
-}
-
-// 加入团队（修复：接口路径+参数）
+// 加入团队
 const joinDept = () => {
   ElMessageBox.prompt('请输入要加入的团队ID', '加入团队', {
     confirmButtonText: '确认',
     cancelButtonText: '取消'
-  }).then(async ({ value }) => {
+  }).then(async ({value}) => {
+    if (!/^\d+$/.test(value)) {
+      ElMessage.error('请输入有效的团队ID（数字）')
+      return
+    }
     try {
-      await request.post('/api/dept/join', {}, {
+      await request.post('/api/dept/join', null, {
         params: {
           userId: userStore.userInfo.userId,
-          deptId: value
+          deptId: Number(value)
         }
       })
       ElMessage.success('加入团队成功')
-      // 重新加载用户所属团队列表
       await fetchDeptList()
       fetchUserDept()
-      // 重新加载知识产权和成员列表
       if (currentIpDept.value.deptId) fetchIpList()
       if (currentMemberTeam.value.deptId) fetchMemberList()
     } catch (err) {
-      ElMessage.error('加入失败：' + err.message)
+      ElMessage.error('加入失败：' + (err.message || '服务器异常'))
     }
   })
 }
 
 // 退出团队
 const quitDept = () => {
-  if (deptList.value.length === 0) { // 改为判断deptList
+  if (deptList.value.length === 0) {
     ElMessage.warning('你暂无所属团队')
     return
   }
@@ -591,19 +646,16 @@ const quitDept = () => {
     type: 'warning'
   }).then(async () => {
     try {
-      await request.post('/api/dept/quit', {}, {
+      await request.post('/api/dept/quit', null, {
         params: {
           userId: userStore.userInfo.userId,
           deptId: currentMemberTeam.value.deptId
         }
       })
       ElMessage.success('退出团队成功')
-      // 重新加载用户所属团队列表
       await fetchDeptList()
       fetchUserDept()
-      // 重新加载成员列表
       fetchMemberList()
-      // 清空知识产权列表（退出后无权限查看）
       ipList.value = []
       ipTotal.value = 0
     } catch (err) {
@@ -614,57 +666,88 @@ const quitDept = () => {
 
 // 邀请成员
 const inviteMember = () => {
-  // 1. 校验：必须先选中要邀请到的目标团队
   if (!currentMemberTeam.value.deptId) {
     ElMessage.warning('请先选择要邀请成员加入的团队')
     return
   }
-
-  // 2. 弹窗输入被邀请人的用户ID
   ElMessageBox.prompt('请输入被邀请人的用户ID', '邀请成员', {
     confirmButtonText: '确认邀请',
     cancelButtonText: '取消',
     placeholder: '请输入用户ID（数字）'
-  }).then(async ({ value }) => {
-    // 校验输入的用户ID是否为有效数字
+  }).then(async ({value}) => {
     if (!/^\d+$/.test(value)) {
       ElMessage.error('请输入有效的用户ID（数字）')
       return
     }
-
     try {
-      // 3. 复用加入团队的接口，仅调整参数方向：
-      // - userId：被邀请人的ID（输入的value）
-      // - deptId：当前选中的团队ID
-      await request.post('/api/dept/join', {}, {
+      await request.post('/api/dept/join', null, {
         params: {
-          userId: Number(value), // 转为数字类型，避免字符串传递
+          userId: Number(value),
           deptId: currentMemberTeam.value.deptId
         }
       })
       ElMessage.success('邀请成员成功，请等待对方确认')
-      // 4. 重新加载成员列表，实时展示邀请结果
       await fetchMemberList()
     } catch (err) {
       ElMessage.error('邀请失败：' + (err.message || '服务器异常'))
     }
   })
 }
+
+// ========== 新增：创建团队方法 ==========
+// 打开创建团队弹窗
+const createDept = () => {
+  // 权限校验：仅管理员/领导可创建团队（可选，根据业务需求调整）
+  if (userStore.userInfo.role !== 'admin' && userStore.userInfo.role !== 'leader') {
+    ElMessage.warning('无创建团队权限，仅管理员/领导可创建')
+    return
+  }
+  // 重置表单
+  createDeptForm.value = {deptName: '', deptDesc: ''}
+  createDeptModalVisible.value = true
+}
+
+// 提交创建团队
+const submitCreateDept = async () => {
+  try {
+    // 表单校验
+    await createDeptFormRef.value.validate()
+
+    // 调用创建团队接口
+    const res = await request.post('/api/dept/create', null, {
+      params: {
+        deptName: createDeptForm.value.deptName,
+        createUserId: userStore.userInfo.userId
+      }
+    })
+
+    ElMessage.success('团队创建成功！你已自动加入该团队')
+    createDeptModalVisible.value = false
+
+    // 重新加载数据，实时更新页面
+    await fetchDeptList()
+    fetchUserDept()
+    if (currentIpDept.value.deptId) fetchIpList()
+    if (currentMemberTeam.value.deptId) fetchMemberList()
+  } catch (err) {
+    ElMessage.error('创建团队失败：' + (err.message || '服务器异常'))
+  }
+}
+
 // ========== 生命周期 ==========
 onMounted(async () => {
   document.addEventListener('click', handleOutside)
-  // 初始化表单数据（修复：name -> realName）
+  // 初始化表单数据
   editForm.value = {
     realName: userStore.userInfo.realName || '',
     phone: userStore.userInfo.phone || '',
     email: userStore.userInfo.email || '',
     position: userStore.userInfo.position || '',
-    gender: userStore.userInfo.gender || 0
+    gender: genderTextToNum(userStore.userInfo.gender)
   }
-  // 加载基础数据（先加载用户所属团队）
+  // 加载基础数据
   await fetchDeptList()
   fetchUserDept()
-  // 加载业务数据
   if (currentIpDept.value.deptId) {
     await fetchIpList()
   }
@@ -699,6 +782,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
 }
+
 .welcome-desc {
   color: #6b7280;
   font-size: 14px;
@@ -711,41 +795,49 @@ onUnmounted(() => {
   border-radius: 12px;
   padding: 20px;
 }
+
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
 }
+
 .card-header h3 {
   font-size: 16px;
   font-weight: 700;
 }
+
 .edit-btn {
   background: transparent;
   border: none;
   cursor: pointer;
   font-size: 16px;
 }
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px 24px;
   margin-bottom: 20px;
 }
+
 .info-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
+
 .info-item label {
   font-size: 13px;
   color: #6b7280;
 }
+
 .info-item span {
   font-size: 14px;
   color: #1f2937;
 }
+
 .pwd-btn {
   padding: 8px 16px;
   border: none;
@@ -762,7 +854,6 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 20px;
-  /* 限定ip-card的最大高度，防止整体溢出 */
   max-height: 430px;
   display: flex;
   flex-direction: column;
@@ -778,7 +869,6 @@ onUnmounted(() => {
   border-radius: 8px;
   overflow: hidden;
   margin-top: 12px;
-  /* 限定表格容器高度 + 垂直滚动 */
   max-height: 500px;
   height: 100%;
   display: flex;
@@ -846,14 +936,17 @@ td.align-right {
 .table-content::-webkit-scrollbar {
   width: 6px;
 }
+
 .table-content::-webkit-scrollbar-track {
   background: #f1f5f9;
   border-radius: 3px;
 }
+
 .table-content::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 3px;
 }
+
 .table-content::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
@@ -867,7 +960,7 @@ td.align-right {
 }
 
 .user-profile-card {
-  background: #0052d9; /* 腾讯蓝风格 */
+  background: #0052d9;
   color: #fff;
   border-radius: 12px;
   padding: 20px;
@@ -905,23 +998,6 @@ td.align-right {
   border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
-.avatar-add-btn {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 24px;
-  height: 24px;
-  background: #2563eb; /* 稍微亮一点的蓝 */
-  border: 2px solid #fff;
-  border-radius: 50%;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  cursor: pointer;
-}
-
 .profile-name {
   font-size: 18px;
   font-weight: 600;
@@ -939,7 +1015,7 @@ td.align-right {
   background: #fff;
   border-radius: 12px;
   padding: 20px;
-  flex: 1; /* 占据剩余空间 */
+  flex: 1;
 }
 
 .list-header {
@@ -1009,6 +1085,7 @@ td.align-right {
 .action-btn:hover {
   background: #003bb3;
 }
+
 /* 通用下拉选择器样式 */
 .select {
   position: relative;
@@ -1025,6 +1102,7 @@ td.align-right {
   color: #374151;
   font-size: 14px;
 }
+
 .select-menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -1037,11 +1115,13 @@ td.align-right {
   z-index: 10;
   overflow: hidden;
 }
+
 .select-item {
   padding: 8px 10px;
   cursor: pointer;
   font-size: 14px;
 }
+
 .select-item:hover {
   background: #eef2ff;
   color: #4338ca;
@@ -1053,6 +1133,7 @@ td.align-right {
   align-items: center;
   gap: 6px;
 }
+
 .pager {
   min-width: 28px;
   height: 28px;
@@ -1062,15 +1143,18 @@ td.align-right {
   cursor: pointer;
   font-size: 13px;
 }
+
 .pager.active {
   background: #2563eb;
   color: #fff;
   border-color: #2563eb;
 }
+
 .pager:disabled {
   cursor: not-allowed;
   color: #9ca3af;
 }
+
 .pager.ghost {
   border: none;
   background: transparent;
@@ -1100,6 +1184,7 @@ td.align-right {
       "patent"
       "team";
   }
+
   .info-grid {
     grid-template-columns: 1fr;
   }

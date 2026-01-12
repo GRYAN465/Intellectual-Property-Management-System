@@ -349,15 +349,6 @@
             取消
           </el-button>
           <el-button
-              type="info"
-              class="draft-btn"
-              @click="handleSaveDraft"
-              :loading="savingDraft"
-              :disabled="loading"
-          >
-            暂存
-          </el-button>
-          <el-button
               type="primary"
               class="submit-btn"
               @click="handleSubmit"
@@ -478,6 +469,9 @@ const formRules = {
     {
       required: true, message: '请选择专利类型', trigger: 'blur'}
   ],
+  certificateNumber:[
+    {required: true, message: '请输入专利证书号', trigger: 'blur'}
+  ],
   agencyState: [
     {
       required: true, message: '请选择代理状态', trigger: 'blur'}
@@ -498,7 +492,6 @@ const handleFileChange = (uploadFile) => {
   patentFile.value = uploadFile.raw
   console.log('文件已暂存在浏览器:', patentFile.value)
 
-  // 可以在这里进行文件预览等操作
 }
 
 // 从文件名中提取不带点的后缀名
@@ -619,7 +612,7 @@ const handleSubmit = async () => {
       )
 
       resetForm()
-      router.push('/patent/list')
+      router.push('/UserShow')
     } catch (error) {
       // 用户取消操作
       console.log('用户取消操作')

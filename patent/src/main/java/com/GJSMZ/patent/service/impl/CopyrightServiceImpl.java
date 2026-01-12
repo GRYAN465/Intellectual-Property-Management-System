@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -79,17 +80,23 @@ public class CopyrightServiceImpl implements CopyrightService {
 
         log.info("著作权申请提交成功，申请ID：{}", applicationId);
         IpDocument ipDocument = new IpDocument();
-        SimpleSnowflake simple = new SimpleSnowflake(1);
         ipDocument.setIpId(applicationId);
-        ipDocument.setDocId(simple.nextId());
         ipDocument.setDocName(dto.getDocName());
         ipDocument.setDocSize(dto.getDocSize());
         ipDocument.setIpState(dto.getCopyrightState());
         ipDocument.setDocType(dto.getDocType());
         ipDocument.setUploadUserId(dto.getApplicantId());
         ipDocument.setPreviewStatus(dto.getPreviewStatus());
+//        String fullPath = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + dto.getDocName();
+//
+//        // 校验物理文件是否存在，防止上传失败但数据库存入数据
+//        File physicalFile = new File(fullPath);
+//        if (!physicalFile.exists()) {
+//            throw new RuntimeException("关联文件上传失败，物理文件不存在：" + dto.getDocName());
+//        }
+//
+//        ipDocument.setDocUrl(fullPath);
         ipDocument.setDocUrl(System.getProperty("user.dir") + File.separator + "uploads");
-
         int instrumentation = ipDocumentMapper.insert(ipDocument);
         if (instrumentation <= 0) {
             throw new RuntimeException("保存专利文件失败");

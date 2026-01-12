@@ -360,15 +360,6 @@
             取消
           </el-button>
           <el-button
-              type="info"
-              class="draft-btn"
-              @click="handleSaveDraft"
-              :loading="savingDraft"
-              :disabled="loading"
-          >
-            暂存
-          </el-button>
-          <el-button
               type="primary"
               class="submit-btn"
               @click="handleSubmit"
@@ -622,40 +613,6 @@ const removePatentFile = () => {
   patentFile.value = null
   ElMessage.info('已移除专利文件')
 }
-// 处理暂存
-const handleSaveDraft = async () => {
-  try {
-    savingDraft.value = true
-
-    // 验证必填字段
-    await formRef.value.validateField([
-      'ipName',
-      'workType',
-      'authorCount',
-      'firstAuthor',
-      'copyrightOwner',
-      'ownerType',
-      'certificateFile'
-    ])
-
-    // 保存草稿到本地存储
-    localStorage.setItem('copyrightDraft', JSON.stringify({
-      ...formData,
-      certificateFile: null, // 文件对象不保存到本地存储
-      workFile: null
-    }))
-
-    ElMessage.success('草稿保存成功')
-
-  } catch (error) {
-    if (error.message !== '请上传著作权证书') {
-      ElMessage.error(`暂存失败: ${error.message}`)
-    }
-  } finally {
-    savingDraft.value = false
-  }
-}
-
 
 // 处理取消
 const handleCancel = async () => {
@@ -671,11 +628,8 @@ const handleCancel = async () => {
         }
     )
 
-    // 清除本地草稿
-    localStorage.removeItem('copyrightDraft')
-
     resetForm()
-    await router.push('/copyright/list')
+    await router.push('/UserShow')
   } catch (error) {
     // 用户取消操作
     console.log('用户取消操作')
@@ -793,7 +747,6 @@ onMounted(async () => {
     }
   }
 })
-
 
 // 页面卸载时清理
 onUnmounted(() => {

@@ -315,15 +315,6 @@
               取消
             </el-button>
             <el-button
-                type="info"
-                class="draft-btn"
-                @click="handleSaveDraft"
-                :loading="savingDraft"
-                :disabled="loading"
-            >
-              暂存
-            </el-button>
-            <el-button
                 type="primary"
                 class="submit-btn"
                 @click="handleSubmit"
@@ -595,7 +586,7 @@ const handleCancel = async () => {
     )
 
     resetForm()
-    router.push('/trademark/list')
+    router.push('/UserShow')
   } catch (error) {
     // 用户取消操作
     console.log('用户取消操作')
@@ -677,6 +668,9 @@ const fillTrademarkForm = (ipDetailVO) => {
 };
 // 页面加载时检查是否有草稿
 onMounted(() => {
+  if (userStore.userInfo.userId) {
+    formData.applicantId = userStore.userInfo.userId
+  }
   if(!router.applicationId){
     try {
       fillFormWithIpDetailVO(getIpDetail(router.applicationId))

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.hibernate.validator.constraints.UniqueElements;
+
 import java.io.Serial;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -63,6 +65,7 @@ public class IpPatent implements Serializable {
      * 专利证书号（授权后颁发的证书编号）
      */
     @TableField("certificate_number")
+    @UniqueElements
     private String certificateNumber;
 
     /**
