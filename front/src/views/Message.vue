@@ -124,7 +124,7 @@
               <div class="item-main">
                 <div class="row1">
                   <span class="tag" :class="`tag-${tagLevel(m.event_type)}`">
-                    {{ eventTypeLabel(m.event_type) }}
+                    {{ eventTypeLabel(m.event_type, m.biz_type) }}
                   </span>
                   <span class="title">{{ m.title }}</span>
                 </div>
@@ -174,7 +174,7 @@
             <div class="detail-head">
               <div class="detail-title">
                 <span class="tag" :class="`tag-${tagLevel(selected.event_type)}`">
-                  {{ eventTypeLabel(selected.event_type) }}
+                  {{ eventTypeLabel(selected.event_type, selected.biz_type) }}
                 </span>
                 <h3>{{ selected.title }}</h3>
               </div>
@@ -208,46 +208,13 @@
                   {{ selected.content || '（无摘要）' }}
                 </div>
               </div>
-
-              <div class="section" v-if="showApprovalFlow">
-                <div class="section-title">申请流程</div>
-
-                <div v-if="flowLoading" class="flow-loading">流程加载中…</div>
-                <div v-else-if="!approvalFlow" class="flow-loading">暂无流程数据</div>
-                <div v-else class="stepper">
-                  <div v-for="(node, idx) in approvalFlow.nodes" :key="node.key" class="step" :class="stepClass(node)">
-                    <div class="dot">{{ idx + 1 }}</div>
-                    <div class="info">
-                      <div class="line1">
-                        <span class="label">{{ node.label }}</span>
-                        <span class="state" :class="stateClass(node.state)">{{ node.stateText }}</span>
-                      </div>
-                      <div class="line2">
-                        <span v-if="node.actor" class="muted">操作人：{{ node.actor }}</span>
-                        <span v-if="node.time" class="muted">时间：{{ formatTime(node.time, true) }}</span>
-                      </div>
-                      <div v-if="node.opinion" class="opinion">原因：{{ node.opinion }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="section" v-if="selected.payload">
-                <div class="section-title">扩展信息</div>
-                <pre class="payload">{{ prettyJson(selected.payload) }}</pre>
-              </div>
             </div>
 
             <div class="detail-actions">
               <button v-if="isTodoType(selected.event_type)" class="btn" @click="markHandled(selected)">标记已处理</button>
-              <button
-                  v-if="selected?.deep_link"
-                  class="btn ghost"
-                  @click="goBiz(selected)"
-              >
+              <button v-if="selected?.deep_link" class="btn ghost" @click="goBiz(selected)">
                 {{ primaryActionText(selected) }}
               </button>
-              <!-- ✅ 详情页删除二次确认 -->
               <button class="btn danger" @click="openDeleteConfirm([selected.message_id])">删除</button>
             </div>
           </div>
@@ -279,14 +246,7 @@ import { computed, onMounted, onBeforeUnmount, ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '../components/DashboardLayout.vue'
 import { useUserStore } from '@/store/userStore'
-import {
-  apiFetchSummary,
-  apiFetchMessages,
-  apiMarkRead,
-  apiMarkHandled,
-  apiDeleteMessage,
-  apiFetchApprovalTimeline
-} from '@/api/messages'
+import { apiFetchSummary, apiFetchMessages, apiMarkRead, apiMarkHandled, apiDeleteMessage } from '@/api/messages'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -329,9 +289,6 @@ const summary = reactive({
   unreadTotal: 0
 })
 
-const flowLoading = ref(false)
-const approvalFlow = ref(null)
-
 // ===========================
 // ✅ 二次确认删除弹窗状态
 // ===========================
@@ -356,7 +313,6 @@ function openDeleteConfirm(ids = [], opts = {}) {
   confirmOpen.value = true
 }
 
-// ✅ 支持强制关闭：删除成功后用 closeConfirm(true) 关弹窗
 function closeConfirm(force = false) {
   if (confirmLoading.value && !force) return
   confirmOpen.value = false
@@ -367,24 +323,15 @@ async function confirmDelete() {
   if (!pendingDeleteIds.value.length) return
   confirmLoading.value = true
   try {
-    // ✅ 后端不支持批量：循环删除（只删当前页选中的）
     const ids = [...pendingDeleteIds.value]
-
     for (const id of ids) {
       const m = messages.value.find((x) => x.message_id === id)
-      if (m) {
-        // silent=true：避免每条都 loadSummary；最后统一刷新
-        await deleteOne(m, true)
-      } else {
-        // 防御：理论上不会发生（选中的来自当前页）
-        await apiDeleteMessage(id)
-      }
+      if (m) await deleteOne(m, true)
+      else await apiDeleteMessage(id)
     }
-
     checkedIds.value = []
     await loadSummary()
-
-    closeConfirm(true) // ✅ 强制关闭（不受 confirmLoading 限制）
+    closeConfirm(true)
   } finally {
     confirmLoading.value = false
   }
@@ -424,16 +371,6 @@ function normalizeSummary(s = {}) {
   }
 }
 
-function normalizeTimeline(t = null) {
-  if (!t) return null
-  return {
-    ...t,
-    application_id: t.application_id ?? t.applicationId,
-    applicant_id: t.applicant_id ?? t.applicantId,
-    nodes: Array.isArray(t.nodes) ? t.nodes : []
-  }
-}
-
 // ===========================
 // Computed
 // ===========================
@@ -454,13 +391,6 @@ const isAllChecked = computed(() => {
   return messages.value.every((m) => checkedIds.value.includes(m.message_id))
 })
 
-const showApprovalFlow = computed(() => {
-  if (!selected.value) return false
-  if (selected.value.biz_type !== 'APPROVAL') return false
-  if (!approvalFlow.value) return false
-  return approvalFlow.value.applicant_id === currentUser.user_id
-})
-
 const todoTotal = computed(() => {
   return (summary.leaderTodo || 0) + (summary.adminTodo || 0) + (summary.feeConfirm || 0)
 })
@@ -472,7 +402,8 @@ function isTodoType(eventType) {
   return ['LEADER_TODO', 'ADMIN_TODO', 'FEE_CONFIRM'].includes(eventType)
 }
 
-function eventTypeLabel(eventType) {
+function eventTypeLabel(eventType, bizType = '') {
+  if (bizType === 'RENEW' && eventType === 'FEE_CONFIRM') return '续费待处理'
   const map = {
     LEADER_TODO: '组长待审批',
     ADMIN_TODO: '管理员待审批',
@@ -513,28 +444,6 @@ function formatTime(dt, full = false) {
   const hh = String(d.getHours()).padStart(2, '0')
   const mm = String(d.getMinutes()).padStart(2, '0')
   return full ? `${y}-${m}-${day} ${hh}:${mm}` : `${m}-${day} ${hh}:${mm}`
-}
-
-function prettyJson(obj) {
-  try {
-    return JSON.stringify(obj, null, 2)
-  } catch (e) {
-    return String(obj)
-  }
-}
-
-function stateClass(state) {
-  if (state === 'DONE') return 'st-done'
-  if (state === 'REJECTED') return 'st-rejected'
-  if (state === 'PENDING') return 'st-pending'
-  return ''
-}
-function stepClass(node) {
-  return {
-    done: node.state === 'DONE',
-    pending: node.state === 'PENDING',
-    rejected: node.state === 'REJECTED'
-  }
 }
 
 // ===========================
@@ -595,12 +504,6 @@ function toggleOne(id, e) {
 async function openMessage(m) {
   selected.value = m
   if (m.read_status === 0) await markRead(m)
-
-  if (m.biz_type === 'APPROVAL') {
-    await loadApprovalFlow(m.biz_id)
-  } else {
-    approvalFlow.value = null
-  }
 }
 
 async function batchMarkRead() {
@@ -613,29 +516,22 @@ async function batchMarkRead() {
   await loadSummary()
 }
 
-// （保留原函数：现在 UI 不直接调用它了）
-async function batchDelete() {
-  const ids = [...checkedIds.value]
-  for (const id of ids) {
-    const m = messages.value.find((x) => x.message_id === id)
-    if (m) await deleteOne(m, true)
-  }
-  checkedIds.value = []
-  await loadSummary()
-}
-
 function goPage(p) {
   page.value = p
   reload()
 }
 
 function goBiz(m) {
+  if (m?.deep_link) {
+    router.push(m.deep_link)
+    return
+  }
   if (m.biz_type === 'APPROVAL') {
     router.push({ path: '/manager', query: { application_id: m.biz_id } })
     return
   }
   if (m.biz_type === 'RENEW') {
-    router.push({ path: '/ipRenew'})
+    router.push({ path: '/ipRenew' })
     return
   }
   router.push('/')
@@ -669,20 +565,9 @@ async function loadMessages() {
 
     if (selected.value && !messages.value.find((x) => x.message_id === selected.value.message_id)) {
       selected.value = null
-      approvalFlow.value = null
     }
   } finally {
     loading.value = false
-  }
-}
-
-async function loadApprovalFlow(applicationId) {
-  flowLoading.value = true
-  try {
-    const t = await apiFetchApprovalTimeline(applicationId)
-    approvalFlow.value = normalizeTimeline(t)
-  } finally {
-    flowLoading.value = false
   }
 }
 
@@ -708,16 +593,13 @@ async function deleteOne(m, silent = false) {
 
   if (selected.value?.message_id === m.message_id) {
     selected.value = null
-    approvalFlow.value = null
   }
   if (!silent) await loadSummary()
 }
 
 watch(
     () => selected.value?.biz_type,
-    (v) => {
-      if (v !== 'APPROVAL') approvalFlow.value = null
-    }
+    () => {}
 )
 
 onMounted(() => {
@@ -1171,14 +1053,6 @@ onBeforeUnmount(() => {
   line-height: 1.6;
   font-size: 14px;
 }
-.payload {
-  background: #0b1220;
-  color: #e5e7eb;
-  padding: 12px;
-  border-radius: 12px;
-  overflow: auto;
-  font-size: 12px;
-}
 
 .detail-actions {
   padding: 12px 14px;
@@ -1187,104 +1061,6 @@ onBeforeUnmount(() => {
   gap: 10px;
   justify-content: flex-end;
   flex-wrap: wrap;
-}
-
-.flow-loading {
-  padding: 10px 0;
-  color: #6b7280;
-  font-size: 13px;
-}
-.stepper {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.step {
-  display: grid;
-  grid-template-columns: 26px 1fr;
-  gap: 10px;
-  align-items: start;
-  padding: 10px;
-  border: 1px solid #eef2f7;
-  border-radius: 12px;
-  background: #fff;
-}
-.step.done {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
-}
-.step.pending {
-  border-color: #fed7aa;
-  background: #fff7ed;
-}
-.step.rejected {
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-.dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: #111827;
-  color: #fff;
-  font-weight: 700;
-  font-size: 12px;
-}
-.step.done .dot {
-  background: #16a34a;
-}
-.step.pending .dot {
-  background: #f97316;
-}
-.step.rejected .dot {
-  background: #ef4444;
-}
-.info .line1 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.label {
-  font-weight: 800;
-  color: #111827;
-}
-.state {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-}
-.st-done {
-  border-color: #bbf7d0;
-  color: #166534;
-}
-.st-pending {
-  border-color: #fed7aa;
-  color: #9a3412;
-}
-.st-rejected {
-  border-color: #fecaca;
-  color: #991b1b;
-}
-.info .line2 {
-  margin-top: 6px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.muted {
-  color: #6b7280;
-  font-size: 12px;
-}
-.opinion {
-  margin-top: 8px;
-  color: #991b1b;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 /* ===== Confirm Modal ===== */
