@@ -32,8 +32,6 @@ public class SysVerifyCodeServiceImpl extends ServiceImpl<SysVerifyCodeMapper, S
         // 2. 发送验证码（根据target类型判断是短信还是邮箱）
         boolean sendSuccess = false;
         if (dto.getTarget().matches("^1[3-9]\\d{9}$")) {
-            // 核心修复：仅传递手机号和验证码，模板参数由SmsUtil内部处理
-            // （不再传递拼接后的文本，避免参数格式错误）
             sendSuccess = smsUtil.sendSms(dto.getTarget(), code);
         } else {
             // 邮箱发送逻辑保留原有拼接方式（邮箱无模板参数限制）
