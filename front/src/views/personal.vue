@@ -136,15 +136,15 @@
             <button class="icon-btn-transparent">⋮</button>
           </div>
           <div class="avatar-container">
-            <img :src="userStore.userInfo.avatar || 'https://picsum.photos/200/200?random=' + userStore.userInfo.userId" alt="头像" class="big-avatar" />
-          </div>
-          <div class="profile-name">{{ userStore.userInfo.name }}</div>
-          <div class="profile-desc">
-            {{ userStore.userInfo.position || '暂无职位' }} | {{ userDeptNames.join('、') }}
-          </div>
-        </div>
+             <img :src="userStore.userInfo.avatar || 'https://picsum.photos/200/200?random=' + userStore.userInfo.userId" alt="头像" class="big-avatar" />
+           </div>
+           <div class="profile-name">{{ userStore.userInfo.name }}</div>
+           <div class="profile-desc">
+             {{ userStore.userInfo.position || '暂无职位' }} | {{ userDeptNames.join('、') }}
+           </div>
+         </div>
 
-        <!-- 团队成员列表 -->
+         <!-- 团队成员列表 -->
         <div class="team-members-list">
           <div class="list-header">
             <h3>团队成员</h3>
@@ -181,7 +181,13 @@
         <div class="bottom-actions">
           <button class="action-btn" @click="joinDept">加入团队</button>
           <button class="action-btn" @click="quitDept">退出团队</button>
-          <button class="action-btn" @click="createDept">创建团队</button>
+          <button
+              class="action-btn"
+              @click="createDept"
+              v-if="userStore.userInfo.role !== 'normal'"
+          >
+            创建团队
+          </button>
           <button class="action-btn" @click="inviteMember">邀请新成员</button>
         </div>
       </div>
@@ -440,23 +446,40 @@ const handleOutside = (event) => {
 // 获取当前用户所属团队列表
 const fetchDeptList = async () => {
   try {
+    // 校验用户ID
+    if (!userStore.userInfo.userId) {
+      ElMessage.warning('用户未登录，请重新登录');
+      router.push('/auth/login');
+      return;
+    }
+
     const res = await request.get('/api/dept/list', {
       params: { userId: userStore.userInfo.userId }
-    })
-    deptList.value = res.data || []
+    });
+    deptList.value = res.data || [];
+
     // 默认选中第一个团队
     if (deptList.value.length > 0) {
-      currentIpDept.value = deptList.value[0]
-      currentMemberTeam.value = deptList.value[0]
+      currentIpDept.value = deptList.value[0];
+      currentMemberTeam.value = deptList.value[0];
     } else {
-      currentIpDept.value = {}
-      currentMemberTeam.value = {}
-      ElMessage.warning('你暂无所属团队，请先加入或创建团队')
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+      ElMessage.warning('你暂无所属团队，请先加入或创建团队');
     }
   } catch (err) {
-    ElMessage.error('获取团队列表失败：' + err.message)
+    // 捕获后端SQL异常，优化提示文案
+    const errMsg = err.message || '';
+    if (errMsg.includes('SQL syntax') || errMsg.includes('IN ( )')) {
+      ElMessage.error('获取团队列表失败：暂无所属团队，请先创建或加入团队');
+      deptList.value = []; // 强制置空，避免后续逻辑报错
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+    } else {
+      ElMessage.error('获取团队列表失败：' + errMsg);
+    }
   }
-}
+};
 
 // 提取用户所属团队名称
 const fetchUserDept = async () => {
@@ -560,7 +583,7 @@ const savePassword = async () => {
     ElMessage.success('密码修改成功，请重新登录')
     pwdModalVisible.value = false
     userStore.logout()
-    router.push('/auth/login')
+    router.push('/auth?type=login')
   } catch (err) {
     ElMessage.error('修改密码失败：' + (err.message || '请检查表单填写'))
   }
@@ -690,12 +713,11 @@ const submitCreateDept = async () => {
     // 表单校验
     await createDeptFormRef.value.validate()
 
-    // 调用创建团队接口（匹配后端RequestParam参数格式）
+    // 调用创建团队接口
     const res = await request.post('/api/dept/create', null, {
       params: {
         deptName: createDeptForm.value.deptName,
         createUserId: userStore.userInfo.userId
-        // deptDesc: createDeptForm.value.deptDesc || '' // 可选：如果后端添加了描述字段
       }
     })
 
