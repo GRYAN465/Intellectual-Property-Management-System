@@ -22,7 +22,6 @@ import java.util.List;
  */
 @Service
 public class ManagerShowServiceImpl implements ManagerShowService {
-    // 数据访问层（后续实现）
     @Resource
     private SysDeptMapper sysDeptMapper;
     @Resource
@@ -43,26 +42,23 @@ public class ManagerShowServiceImpl implements ManagerShowService {
     public Resp<CoreStatsDTO> getCoreStats() {
         CoreStatsDTO dto = new CoreStatsDTO();
         int totalIpCount;
-        // 1. 计算TotalIpCount：三张知识产权表数据总和
         long patentCount = ipPatentMapper.selectCount(null);
         long trademarkCount = ipTrademarkMapper.selectCount(null);
         long copyrightCount = ipCopyrightMapper.selectCount(null);
         totalIpCount=(int) (patentCount + trademarkCount + copyrightCount);
         dto.setTotalIpCount(totalIpCount);
 
-        // 2. 计算ActiveUserCount：系统用户总数
         int activeUserCount;
         long active = sysUserMapper.selectCount(null);
         activeUserCount=(int) active;
         dto.setActiveUserCount( activeUserCount);
 
-        // 3. 计算TotalMaintainCost：续费总金额 + 申请费/登记费总和
         BigDecimal totalMaintainCost = calculateTotalMaintainCost();
         dto.setTotalMaintainCost(totalMaintainCost);
-        // 4. 计算产权状态数据
+
         CoreStatsDTO.IpStatusRatioDTO ratio = calculateIpStatusRatio();
         dto.setIpStatusRatio(ratio);
-        // 5. 获取并设置待审核专利列表
+
         List<CoreStatsDTO.PendingPatentDTO> pendingPatentsList = getPendingPatentsList();
         dto.setPendingPatentsList(pendingPatentsList);
 
@@ -71,19 +67,13 @@ public class ManagerShowServiceImpl implements ManagerShowService {
 
     @Override
     public Resp<List<YearOptionDTO>> getYearList() {
-        // 1. 查询所有申请时间的年份（去重）
         QueryWrapper<IpApplicationSubmit> queryWrapper = new QueryWrapper<>();
-        // 提取 apply_time 字段的年份部分（兼容MySQL的YEAR()函数）
         queryWrapper.select("DISTINCT YEAR(apply_time) as year");
-        // 过滤掉申请时间为null的记录
         queryWrapper.isNotNull("apply_time");
-        // 按年份倒序排列
         queryWrapper.orderByDesc("year");
 
-        // 执行查询，获取年份列表
         List<Object> yearObjList = ipApplicationSubmitMapper.selectObjs(queryWrapper);
 
-        // 2. 转换为YearOptionDTO列表
         List<YearOptionDTO> yearList = new ArrayList<>();
         for (Object yearObj : yearObjList) {
             if (yearObj instanceof Integer year) {
@@ -99,24 +89,18 @@ public class ManagerShowServiceImpl implements ManagerShowService {
     public Resp<AnnualReportDTO> getAnnualReport(String year, String ipType) {
         AnnualReportDTO dto = new AnnualReportDTO();
 
-        // 1. 年度核心统计
-        // 1.1 年新申请产权数（ip_application_submit表中apply_time为当前年份的总数）
         int newApplyCount = countByYear(ipApplicationSubmitMapper, "apply_time", year);
         dto.setNewApplyCount(newApplyCount);
 
-        // 1.2 年续订订单数（ip_renew_record表中renew_time为当前年份的总数）
         int renewOrderCount = countByYear(ipRenewRecordMapper, "renew_time", year);
         dto.setRenewOrderCount(renewOrderCount);
 
-        // 1.3 年维护成本（ip_renew_record表中该年份renew_amount总和）
         BigDecimal annualMaintainCost = sumByYear(ipRenewRecordMapper, "renew_time","renew_amount",year);
         dto.setAnnualMaintainCost(annualMaintainCost);
 
-        // 1.4 年注册成本（三张知识产权表该年份费用总和）
         BigDecimal annualRegisterCost = calculateAnnualRegisterCost(year);
         dto.setAnnualRegisterCost(annualRegisterCost);
 
-        // 2. 预留后续工具函数计算的字段
         dto.setThreeYearTrend(calculateThreeYearTrend(year, ipType));
         dto.setMonthlyTrend(calculateMonthlyTrend(year, ipType));
         dto.setTeamData(calculateTeamData(year));
@@ -146,16 +130,15 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      */
     private <T> BigDecimal sumByYear(BaseMapper<T> mapper, String timeField, String amountField, String year) {
         QueryWrapper<T> wrapper = new QueryWrapper<>();
-        wrapper.apply(timeField + " LIKE CONCAT({0}, '%')", year)  // 用时间字段过滤年份
-                .select("SUM(" + amountField + ") as total");       // 用金额字段求和
-        // 1. 先获取查询结果，避免链式调用空指针
+        wrapper.apply(timeField + " LIKE CONCAT({0}, '%')", year)
+                .select("SUM(" + amountField + ") as total");
+
         List<Object> resultList = mapper.selectObjs(wrapper);
-        // 2. 处理集合为 null 或空的情况
+
         if (resultList == null || resultList.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        // 3. 处理集合中元素为 null 的情况（SUM() 无数据时返回 null）
-        Object sumObj = resultList.get(0);  // 直接取第一个元素（SUM() 结果只有一条）
+        Object sumObj = resultList.get(0);
         return sumObj == null ? BigDecimal.ZERO :
                 (sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO);
     }
@@ -164,7 +147,6 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * （专利/商标的申请费 + 著作权的登记费，关联申请时间为目标年份）
      */
     private BigDecimal calculateAnnualRegisterCost(String year) {
-        // 1. 获取目标年份的申请记录ID列表
         QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
         submitWrapper.apply("apply_time LIKE CONCAT({0}, '%')", year)
                 .select("application_id");
@@ -174,15 +156,12 @@ public class ManagerShowServiceImpl implements ManagerShowService {
             return BigDecimal.ZERO;
         }
 
-        // 2. 统计专利申请费
         BigDecimal patentFee = sumByAppIds(ipPatentMapper, IpPatent.class,
                 "application_fee", appIdList);
 
-        // 3. 统计商标申请费
         BigDecimal trademarkFee = sumByAppIds(ipTrademarkMapper, IpTrademark.class,
                 "application_fee", appIdList);
 
-        // 4. 统计著作权登记费
         BigDecimal copyrightFee = sumByAppIds(ipCopyrightMapper, IpCopyright.class,
                 "registration_fee", appIdList);
 
@@ -205,18 +184,18 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         QueryWrapper<T> wrapper = new QueryWrapper<>();
         wrapper.in("application_id", appIdList)
                 .select("SUM(" + amountField + ") as total");
-        // 1. 先获取查询结果，避免直接链式调用导致的空指针
+
         List<Object> resultList = mapper.selectObjs(wrapper);
-        // 2. 处理集合为null或空的情况
+
         if (resultList == null || resultList.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        // 3. 处理集合中元素为null的情况（SUM()无数据时返回null）
+
         Object sumObj = resultList.get(0);
         if (sumObj == null) {
             return BigDecimal.ZERO;
         }
-        // 4. 安全转换为BigDecimal
+
         return sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO;
     }
 
@@ -232,7 +211,6 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         List<Integer> newApplyList = new ArrayList<>();
         List<Integer> maintainCostList = new ArrayList<>();
 
-        // 转换ipType为数字类型（1:专利，2:商标，3:著作权）
         String ipTypeCode;
         switch (ipType) {
             case "专利":
@@ -245,19 +223,16 @@ public class ManagerShowServiceImpl implements ManagerShowService {
                 ipTypeCode = "3";
                 break;
             default:
-                // 非法类型时返回空数据
                 trendDTO.setYears(years);
                 trendDTO.setNewApply(newApplyList);
                 trendDTO.setMaintainCost(maintainCostList);
                 return trendDTO;
         }
 
-        // 计算三年年份（当前年及前两年）
         int currentYear;
         try {
             currentYear = Integer.parseInt(year);
         } catch (NumberFormatException e) {
-            // 年份格式错误时返回空数据
             trendDTO.setYears(years);
             trendDTO.setNewApply(newApplyList);
             trendDTO.setMaintainCost(maintainCostList);
@@ -268,13 +243,10 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         }
         trendDTO.setYears(years);
 
-        // 计算每年的新申请数和维护成本
         for (String targetYear : years) {
-            // 计算新申请数
             int newApplyCount = calculateNewApplyCount(targetYear, ipTypeCode);
             newApplyList.add(newApplyCount);
 
-            // 计算维护成本
             BigDecimal maintainCost = calculateMaintainCost(targetYear, ipTypeCode);
             maintainCostList.add(maintainCost.intValue());
         }
@@ -297,10 +269,8 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * 计算指定年份和IP类型的维护成本
      */
     private BigDecimal calculateMaintainCost(String year, String ipTypeCode) {
-        // 1. 计算申请登记费用（关联申请时间）
         BigDecimal registerFee = calculateRegisterFee(year, ipTypeCode);
 
-        // 2. 计算续费金额（仅专利和商标需要）
         BigDecimal renewFee = BigDecimal.ZERO;
         if ("1".equals(ipTypeCode) || "2".equals(ipTypeCode)) {
             renewFee = calculateRenewFee(year, ipTypeCode);
@@ -312,7 +282,6 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * 计算指定年份和IP类型的登记费用
      */
     private BigDecimal calculateRegisterFee(String year, String ipTypeCode) {
-        // 获取该年份的申请记录ID列表
         QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
         submitWrapper.eq("ip_type", ipTypeCode)
                 .apply("apply_time LIKE CONCAT({0}, '%')", year)
@@ -322,15 +291,12 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         if (appIdList.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        // 根据IP类型查询对应表的费用
+
         switch (ipTypeCode) {
-            // 专利
             case "1":
                 return sumByAppIds(ipPatentMapper, IpPatent.class, "application_fee", appIdList);
-                // 商标
             case "2":
                 return sumByAppIds(ipTrademarkMapper, IpTrademark.class, "application_fee", appIdList);
-                // 著作权
             case "3":
                 return sumByAppIds(ipCopyrightMapper, IpCopyright.class, "registration_fee", appIdList);
             default:
@@ -341,13 +307,11 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * 计算指定年份和IP类型的续费金额
      */
     private BigDecimal calculateRenewFee(String year, String ipTypeCode) {
-        // 1. 构建子查询：先查询符合条件的 application_id（ip_type 匹配且 renew_time 在目标年份）
-        // 注意：实际表字段名请根据数据库结构确认（如下示例中字段名仅为参考）
+
         QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
         submitWrapper.eq("ip_type", ipTypeCode)
                 .select("application_id");
 
-        // 2. 主查询：关联续费记录表，筛选 renew_time 年份并匹配子查询的 application_id
         QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
         wrapper.inSql("ip_id", "SELECT application_id FROM ip_application_submit " + submitWrapper.getCustomSqlSegment())
                 .apply("renew_time LIKE CONCAT({0}, '%')", year)
@@ -376,13 +340,11 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         List<Integer> monthApply = new ArrayList<>();
         List<Integer> monthCost = new ArrayList<>();
 
-        // 1. 初始化月份列表（1-12月）
         for (int i = 1; i <= 12; i++) {
             months.add(String.valueOf(i));
         }
         trendDTO.setMonths(months);
 
-        // 2. 转换ipType为数字编码（1:专利，2:商标，3:著作权）
         String ipTypeCode;
         switch (ipType) {
             case "专利":
@@ -401,16 +363,13 @@ public class ManagerShowServiceImpl implements ManagerShowService {
                 return trendDTO;
         }
 
-        // 3. 计算每月数据
         for (int month = 1; month <= 12; month++) {
-            String monthStr = String.format("%02d", month); // 格式化为两位数字（01-12）
-            String datePattern = year + "-" + monthStr;     // 格式：yyyy-MM
+            String monthStr = String.format("%02d", month);
+            String datePattern = year + "-" + monthStr;
 
-            // 3.1 统计当月申请数
             int applyCount = calculateMonthlyApplyCount(datePattern, ipTypeCode);
             monthApply.add(applyCount);
 
-            // 3.2 统计当月月维护成本
             BigDecimal cost = calculateMonthlyCost(datePattern, year, month, ipTypeCode);
             monthCost.add(cost.intValue());
         }
@@ -441,10 +400,8 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * @return 维护成本总和
      */
     private BigDecimal calculateMonthlyCost(String datePattern, String year, int month, String ipTypeCode) {
-        // 1. 计算当月申请登记费用
         BigDecimal registerFee = calculateMonthlyRegisterRegisterFee(datePattern, ipTypeCode);
 
-        // 2. 计算当月续费金额（仅专利和商标需要）
         BigDecimal renewFee = BigDecimal.ZERO;
         if ("1".equals(ipTypeCode) || "2".equals(ipTypeCode)) {
             renewFee = calculateMonthlyRenewFee(datePattern, ipTypeCode);
@@ -493,39 +450,16 @@ public class ManagerShowServiceImpl implements ManagerShowService {
      * @return 续费金额总和
      */
     private BigDecimal calculateMonthlyRenewFee(String datePattern, String ipTypeCode) {
-        // 构建查询条件：匹配ip类型 + 按年月筛选续费时间
         QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
         wrapper.eq("ip_type", ipTypeCode)
                 .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern)
                 .select("IFNULL(SUM(renew_amount), 0) as total");
 
-        // 执行查询：selectObjs返回第一列数据列表（这里只有求和结果）
         List<Object> resultList = ipRenewRecordMapper.selectObjs(wrapper);
 
-        // 处理结果：即使列表为空，也返回0（实际因为IFNULL，sumObj不会为null）
         Object sumObj = (resultList != null && !resultList.isEmpty()) ? resultList.get(0) : BigDecimal.ZERO;
 
-        // 类型转换并返回：确保结果是BigDecimal
         return sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO;
-//        // 1. 构建子查询：获取对应类型的申请ID
-//        QueryWrapper<IpApplicationSubmit> submitWrapper = new QueryWrapper<>();
-//        submitWrapper.eq("ip_type", ipTypeCode)
-//                .select("application_id");
-//
-//        // 2. 主查询：关联续费记录并按年月筛选
-//        QueryWrapper<IpRenewRecord> wrapper = new QueryWrapper<>();
-//        wrapper.inSql("ip_id", "SELECT application_id FROM ip_application_submit " + submitWrapper.getCustomSqlSegment())
-//                .apply("DATE_FORMAT(renew_time, '%Y-%m') = {0}", datePattern)
-//                .select("SUM(renew_amount) as total");
-//
-//        List<Object> resultList = ipRenewRecordMapper.selectObjs(wrapper);
-//        if (resultList == null || resultList.isEmpty()) {
-//            return BigDecimal.ZERO;
-//        }
-//
-//        Object sumObj = resultList.get(0);
-//        return sumObj == null ? BigDecimal.ZERO :
-//                (sumObj instanceof BigDecimal ? (BigDecimal) sumObj : BigDecimal.ZERO);
     }
 
 
@@ -541,21 +475,17 @@ public class ManagerShowServiceImpl implements ManagerShowService {
             return teamDataList;
         }
 
-        // 2. 遍历每个部门计算数据
         for (SysDept dept : deptList) {
             AnnualReportDTO.TeamDataDTO teamDTO = new AnnualReportDTO.TeamDataDTO();
             teamDTO.setTeamName(dept.getDeptName());
             Long deptId = dept.getDeptId();
 
-            // 3. 计算申请数（current_step=4且申请部门匹配且年份匹配）
             int applyCount = calculateApplyCount(deptId, year);
             teamDTO.setApplyCount(applyCount);
 
-            // 4. 计算续展数（续展部门匹配且年份匹配）
             int renewCount = calculateRenewCount(deptId, year);
             teamDTO.setRenewCount(renewCount);
 
-            // 5. 计算总成本（续展金额总和 + 申请/登记费总和）
             BigDecimal renewCost = calculateRenewCost(deptId, year);
             BigDecimal applyCost = calculateApplyCost(deptId, year);
             teamDTO.setCost(renewCost.add(applyCost));
@@ -751,13 +681,8 @@ public class ManagerShowServiceImpl implements ManagerShowService {
         List<IpApplicationSubmit> submitList = ipApplicationSubmitMapper.selectList(submitWrapper);
 
         for (IpApplicationSubmit submit : submitList) {
-            // 2. 封装PendingPatentDTO
             CoreStatsDTO.PendingPatentDTO pendingDTO = new CoreStatsDTO.PendingPatentDTO();
-
-            // 产权ID（application_id）
-            pendingDTO.setId(submit.getApplicationId().intValue());
-
-            // 专利名称（直接取自ip_application_submit的ip_name）
+            pendingDTO.setId( submit.getApplicationId());
             pendingDTO.setPatentName(submit.getIpName());
 
             // 3. 申请人姓名（关联sys_user表）

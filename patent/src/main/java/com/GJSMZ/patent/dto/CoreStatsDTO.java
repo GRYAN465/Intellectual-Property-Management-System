@@ -28,7 +28,7 @@ public class CoreStatsDTO {
     }
     @Data
     public static class PendingPatentDTO {
-        private Integer id;
+        private Long id;
         // 产权ID
         private String patentName;
         // 专利名称

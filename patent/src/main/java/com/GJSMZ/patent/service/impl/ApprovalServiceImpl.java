@@ -208,8 +208,8 @@ public class ApprovalServiceImpl implements ApprovalService {
 
     @Override
     public ApplicationDataDto getApplicationData(Long applicationId) {
-        SysUser sysUser = sysUserMapper.selectById(applicationId);
         IpApplicationSubmit ipApplicationSubmit = applicationMapper.selectById(applicationId);
+        SysUser sysUser = sysUserMapper.selectById(ipApplicationSubmit.getApplicantId());
         Long ApplyDeptId = ipApplicationSubmit.getApplyDeptId();
         return new ApplicationDataDto()
                 .setApplicantId(applicationId)
@@ -217,8 +217,8 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .setIpName(ipApplicationSubmit.getIpName())
                 .setApplicantName(sysUser.getRealName())
                 .setApplyDeptId(ApplyDeptId)
-                .setUpdateTime(ipApplicationSubmit.getUpdateTime());
-//                .setApplyDeptName(sysDeptMapper.selectById(ApplyDeptId).getDeptName())
+                .setUpdateTime(ipApplicationSubmit.getUpdateTime())
+                .setApplyDeptName(sysDeptMapper.selectById(ApplyDeptId).getDeptName());
 
     }
 }
