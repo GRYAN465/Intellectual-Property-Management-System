@@ -177,12 +177,14 @@
           </div>
         </div>
 
-        <!-- 底部按钮：新增创建团队按钮 -->
-        <div class="bottom-actions">
-          <button class="action-btn" @click="joinDept">加入团队</button>
-          <button class="action-btn" @click="quitDept">退出团队</button>
-          <button class="action-btn" @click="createDept">创建团队</button>
-          <button class="action-btn" @click="inviteMember">邀请新成员</button>
+        <!-- 底部按钮：固定容器高度，避免浮动 -->
+        <div class="bottom-actions-container">
+          <div class="bottom-actions">
+            <button class="action-btn" @click="joinDept" v-if="userStore.userInfo.role !== 'leader' ">加入团队</button>
+            <button class="action-btn" @click="quitDept" v-if="userStore.userInfo.role !== 'leader' ">退出团队</button>
+            <button class="action-btn" @click="createDept" v-if="userStore.userInfo.role !== 'normal'">创建团队</button>
+            <button class="action-btn" @click="inviteMember">邀请新成员</button>
+          </div>
         </div>
       </div>
     </div>
@@ -340,6 +342,25 @@ const pwdRules = ref({
 })
 const pwdFormRef = ref(null)
 
+// ========== 【新增1】统一刷新列表方法（核心） ==========
+const refreshAllLists = async () => {
+  await fetchDeptList() // 刷新团队列表
+  fetchUserDept() // 刷新用户所属团队名称
+  // 刷新知识产权列表（如果有选中团队）
+  if (currentIpDept.value.deptId) {
+    await fetchIpList(1) // 重置页码为1
+  } else {
+    ipList.value = []
+    ipTotal.value = 0
+  }
+  // 刷新团队成员列表（如果有选中团队）
+  if (currentMemberTeam.value.deptId) {
+    await fetchMemberList()
+  } else {
+    memberList.value = []
+  }
+}
+
 // ========== 工具方法 ==========
 // 获取问候语
 const getGreeting = () => {
@@ -440,23 +461,40 @@ const handleOutside = (event) => {
 // 获取当前用户所属团队列表
 const fetchDeptList = async () => {
   try {
+    // 校验用户ID
+    if (!userStore.userInfo.userId) {
+      ElMessage.warning('用户未登录，请重新登录');
+      router.push('/auth/login');
+      return;
+    }
+
     const res = await request.get('/api/dept/list', {
       params: { userId: userStore.userInfo.userId }
-    })
-    deptList.value = res.data || []
+    });
+    deptList.value = res.data || [];
+
     // 默认选中第一个团队
     if (deptList.value.length > 0) {
-      currentIpDept.value = deptList.value[0]
-      currentMemberTeam.value = deptList.value[0]
+      if (!currentIpDept.value.deptId) currentIpDept.value = deptList.value[0];
+      if (!currentMemberTeam.value.deptId) currentMemberTeam.value = deptList.value[0];
     } else {
-      currentIpDept.value = {}
-      currentMemberTeam.value = {}
-      ElMessage.warning('你暂无所属团队，请先加入或创建团队')
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+      ElMessage.warning('你暂无所属团队，请先加入或创建团队');
     }
   } catch (err) {
-    ElMessage.error('获取团队列表失败：' + err.message)
+    // 捕获后端SQL异常，优化提示文案
+    const errMsg = err.message || '';
+    if (errMsg.includes('SQL syntax') || errMsg.includes('IN ( )')) {
+      ElMessage.error('获取团队列表失败：暂无所属团队，请先创建或加入团队');
+      deptList.value = []; // 强制置空，避免后续逻辑报错
+      currentIpDept.value = {};
+      currentMemberTeam.value = {};
+    } else {
+      ElMessage.error('获取团队列表失败：' + errMsg);
+    }
   }
-}
+};
 
 // 提取用户所属团队名称
 const fetchUserDept = async () => {
@@ -539,6 +577,8 @@ const saveUserInfo = async () => {
       gender: submitForm.gender === 1 ? '男' : submitForm.gender === 2 ? '女' : '未知'
     }
     localStorage.setItem('userInfo', JSON.stringify(userStore.userInfo))
+    // 个人信息修改后刷新列表
+    await refreshAllLists()
   } catch (err) {
     ElMessage.error('修改失败：' + err.message)
   }
@@ -560,9 +600,12 @@ const savePassword = async () => {
     ElMessage.success('密码修改成功，请重新登录')
     pwdModalVisible.value = false
     userStore.logout()
-    router.push('/auth/login')
+    router.push('/auth?type=login')
   } catch (err) {
-    ElMessage.error('修改密码失败：' + (err.message || '请检查表单填写'))
+    // 忽略表单验证取消的错误
+    if (err.name !== 'Cancel') {
+      ElMessage.error('修改密码失败：' + (err.message || '请检查表单填写'))
+    }
   }
 }
 
@@ -586,101 +629,109 @@ const viewIpDetail = (applicationId, ipType) => {
 }
 
 // 加入团队
-const joinDept = () => {
-  ElMessageBox.prompt('请输入要加入的团队ID', '加入团队', {
-    confirmButtonText: '确认',
-    cancelButtonText: '取消'
-  }).then(async ({value}) => {
-    if (!/^\d+$/.test(value)) {
-      ElMessage.error('请输入有效的团队ID（数字）')
-      return
-    }
-    try {
-      await request.post('/api/dept/join', null, {
-        params: {
-          userId: userStore.userInfo.userId,
-          deptId: Number(value)
+const joinDept = async () => {
+  try {
+    const { value: deptId } = await ElMessageBox.prompt('请输入要加入的团队ID', '加入团队', {
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      // 增加输入验证
+      inputValidator: (value) => {
+        if (!/^\d+$/.test(value)) {
+          return '请输入有效的数字团队ID'
         }
-      })
-      ElMessage.success('加入团队成功')
-      await fetchDeptList()
-      fetchUserDept()
-      if (currentIpDept.value.deptId) fetchIpList()
-      if (currentMemberTeam.value.deptId) fetchMemberList()
-    } catch (err) {
+        return true
+      }
+    })
+    // 验证通过才执行接口请求
+    await request.post('/api/dept/join', null, {
+      params: {
+        userId: userStore.userInfo.userId,
+        deptId: Number(deptId)
+      }
+    })
+    ElMessage.success('加入团队成功')
+    await refreshAllLists()
+  } catch (err) {
+    // 忽略取消操作的错误
+    if (err !== 'cancel') {
       ElMessage.error('加入失败：' + (err.message || '服务器异常'))
     }
-  })
+  }
 }
 
 // 退出团队
-const quitDept = () => {
+const quitDept = async () => {
   if (deptList.value.length === 0) {
     ElMessage.warning('你暂无所属团队')
     return
   }
-  ElMessageBox.confirm('确定要退出当前团队吗？', '退出团队', {
-    type: 'warning'
-  }).then(async () => {
-    try {
-      await request.post('/api/dept/quit', null, {
-        params: {
-          userId: userStore.userInfo.userId,
-          deptId: currentMemberTeam.value.deptId
-        }
-      })
-      ElMessage.success('退出团队成功')
-      await fetchDeptList()
-      fetchUserDept()
-      fetchMemberList()
-      ipList.value = []
-      ipTotal.value = 0
-    } catch (err) {
-      ElMessage.error('退出失败：' + err.message)
+  try {
+    await ElMessageBox.confirm('确定要退出当前团队吗？', '退出团队', {
+      type: 'warning',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消'
+    })
+    await request.post('/api/dept/quit', null, {
+      params: {
+        userId: userStore.userInfo.userId,
+        deptId: currentMemberTeam.value.deptId
+      }
+    })
+    ElMessage.success('退出团队成功')
+    await refreshAllLists()
+  } catch (err) {
+    // 忽略取消操作的错误
+    if (err !== 'cancel') {
+      ElMessage.error('退出失败：' + (err.message || '服务器异常'))
     }
-  })
+  }
 }
 
 // 邀请成员
-const inviteMember = () => {
+const inviteMember = async () => {
   if (!currentMemberTeam.value.deptId) {
     ElMessage.warning('请先选择要邀请成员加入的团队')
     return
   }
-  ElMessageBox.prompt('请输入被邀请人的用户ID', '邀请成员', {
-    confirmButtonText: '确认邀请',
-    cancelButtonText: '取消',
-    placeholder: '请输入用户ID（数字）'
-  }).then(async ({value}) => {
-    if (!/^\d+$/.test(value)) {
-      ElMessage.error('请输入有效的用户ID（数字）')
-      return
-    }
-    try {
-      await request.post('/api/dept/join', null, {
-        params: {
-          userId: Number(value),
-          deptId: currentMemberTeam.value.deptId
+  try {
+    const { value: userId } = await ElMessageBox.prompt('请输入被邀请人的用户ID', '邀请成员', {
+      confirmButtonText: '确认邀请',
+      cancelButtonText: '取消',
+      inputValidator: (value) => {
+        if (!/^\d+$/.test(value)) {
+          return '请输入有效的数字用户ID'
         }
-      })
-      ElMessage.success('邀请成员成功，请等待对方确认')
-      await fetchMemberList()
-    } catch (err) {
+        return true
+      }
+    })
+    await request.post('/api/dept/join', null, {
+      params: {
+        userId: Number(userId),
+        deptId: currentMemberTeam.value.deptId
+      }
+    })
+    ElMessage.success('邀请成员成功，请等待对方确认')
+    await refreshAllLists()
+  } catch (err) {
+    // 忽略取消操作的错误
+    if (err !== 'cancel') {
       ElMessage.error('邀请失败：' + (err.message || '服务器异常'))
     }
-  })
+  }
 }
 
-// ========== 新增：创建团队方法 ==========
 // 打开创建团队弹窗
 const createDept = () => {
-  // 权限校验：仅管理员/领导可创建团队（可选，根据业务需求调整）
+  // 权限校验：仅管理员/领导可创建团队
   if (userStore.userInfo.role !== 'admin' && userStore.userInfo.role !== 'leader') {
     ElMessage.warning('无创建团队权限，仅管理员/领导可创建')
     return
   }
   // 重置表单
-  createDeptForm.value = {deptName: '', deptDesc: ''}
+  createDeptForm.value = {
+    deptName: '',
+    deptDesc: ''
+  }
   createDeptModalVisible.value = true
 }
 
@@ -689,26 +740,22 @@ const submitCreateDept = async () => {
   try {
     // 表单校验
     await createDeptFormRef.value.validate()
-
-    // 调用创建团队接口（匹配后端RequestParam参数格式）
+    // 调用创建团队接口
     const res = await request.post('/api/dept/create', null, {
       params: {
         deptName: createDeptForm.value.deptName,
         createUserId: userStore.userInfo.userId
-        // deptDesc: createDeptForm.value.deptDesc || '' // 可选：如果后端添加了描述字段
       }
     })
-
     ElMessage.success('团队创建成功！你已自动加入该团队')
     createDeptModalVisible.value = false
-
-    // 重新加载数据，实时更新页面
-    await fetchDeptList()
-    fetchUserDept()
-    if (currentIpDept.value.deptId) fetchIpList()
-    if (currentMemberTeam.value.deptId) fetchMemberList()
+    // 创建团队后刷新所有列表
+    await refreshAllLists()
   } catch (err) {
-    ElMessage.error('创建团队失败：' + (err.message || '服务器异常'))
+    // 忽略表单验证取消的错误
+    if (err.name !== 'Cancel') {
+      ElMessage.error('创建团队失败：' + (err.message || '服务器异常'))
+    }
   }
 }
 
@@ -724,14 +771,7 @@ onMounted(async () => {
     gender: genderTextToNum(userStore.userInfo.gender)
   }
   // 加载基础数据
-  await fetchDeptList()
-  fetchUserDept()
-  if (currentIpDept.value.deptId) {
-    await fetchIpList()
-  }
-  if (currentMemberTeam.value.deptId) {
-    await fetchMemberList()
-  }
+  await refreshAllLists()
 })
 
 onUnmounted(() => {
@@ -748,6 +788,7 @@ onUnmounted(() => {
     "info team"
     "patent team";
   gap: 20px;
+  align-items: start;
 }
 
 /* 个人中心基础样式 */
@@ -772,6 +813,8 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 20px;
+
+  height: fit-content;
 }
 
 .card-header {
@@ -835,6 +878,7 @@ onUnmounted(() => {
   max-height: 430px;
   display: flex;
   flex-direction: column;
+  height: fit-content;
 }
 
 .ip-filter-group {
@@ -929,12 +973,17 @@ td.align-right {
   background: #94a3b8;
 }
 
-/* 右侧区域样式 */
+/* 右侧区域样式 - 调整高度计算 */
 .right-section {
   grid-area: team;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  position: relative;
+  height: calc(100% - 40px);
+  min-height: 600px;
+  overflow-y: hidden; /* 取消整体滚动，改为让成员列表单独滚动 */
+  padding-bottom: 70px;
 }
 
 .user-profile-card {
@@ -946,7 +995,9 @@ td.align-right {
   flex-direction: column;
   align-items: center;
   position: relative;
-  min-height: 200px;
+  // 固定个人卡片高度，彻底杜绝晃动
+  height: 220px;
+  box-sizing: border-box;
 }
 
 .profile-header-actions {
@@ -987,13 +1038,21 @@ td.align-right {
   opacity: 0.8;
   text-align: center;
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
+/* 团队成员列表  */
 .team-members-list {
   background: #fff;
   border-radius: 12px;
   padding: 20px;
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .list-header {
@@ -1009,10 +1068,14 @@ td.align-right {
   font-weight: 600;
 }
 
+/* 成员列表容器  */
 .members {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex: 1;
+  overflow-y: auto;
+  max-height: none;
 }
 
 .member-item {
@@ -1043,9 +1106,30 @@ td.align-right {
   color: #999;
 }
 
+/* 按钮容器：绝对定位到底部 - 核心修改 */
+.bottom-actions-container {
+  // 关键：绝对定位到右侧区域底部
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  // 固定容器高度和内边距，与右侧区域的padding-bottom匹配
+  height: 60px;
+  padding: 8px 0;
+  // 背景色，避免按钮与下方内容重叠
+  background: #fff;
+  // 确保按钮在最上层
+  z-index: 10;
+}
+
 .bottom-actions {
   display: flex;
   gap: 10px;
+  // 固定按钮区域高度
+  height: 44px;
+  width: 100%;
+  padding: 0 10px; // 与右侧区域的间距匹配
+  box-sizing: border-box;
 }
 
 .action-btn {
@@ -1172,8 +1256,22 @@ td.align-right {
     gap: 8px;
   }
 
+  .right-section {
+    min-height: auto;
+    height: auto;
+    padding-bottom: 0;
+    position: static; // 移动端取消相对定位
+  }
+
+  .bottom-actions-container {
+    position: static; // 移动端取消绝对定位
+    height: auto;
+    padding: 10px 0;
+  }
+
   .bottom-actions {
     flex-direction: column;
+    height: auto;
   }
 
   .table-footer {

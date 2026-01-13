@@ -127,7 +127,7 @@ public class AdminApprovalStrategy implements ApprovalStrategy {
         req.setEventType(eventType);
         req.setTitle(title);
         req.setContent(content);
-        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setDeepLink("/UserShow");
         req.setPayload(Map.of(
                 "ip_name", app.getIpName() == null ? "" : app.getIpName(),
                 "approver", context.getCurrentUser() == null ? "" : context.getCurrentUser().getRealName(),

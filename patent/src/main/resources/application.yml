@@ -13,7 +13,8 @@ spring:
       max-request-size: 20MB # 单次请求最大大小（建议略大于单个文件大小）
       resolve-lazily: true # 延迟解析文件，便于在 Controller 中做大小校验
 
-  # 邮件配置（别碰）
+
+  # 邮件配置
   mail:
     host: smtp.qq.com
     username: 3084387139@qq.com

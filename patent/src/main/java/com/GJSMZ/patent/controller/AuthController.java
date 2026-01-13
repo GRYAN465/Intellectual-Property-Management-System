@@ -6,10 +6,12 @@ import com.GJSMZ.patent.dto.LoginDTO;
 import com.GJSMZ.patent.dto.RegisterDTO;
 import com.GJSMZ.patent.dto.ResetPwdDTO;
 import com.GJSMZ.patent.dto.SendCodeDTO;
+import com.aliyun.credentials.utils.StringUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,6 +28,13 @@ public class AuthController {
     // 登录接口
     @PostMapping("/login")
     public Map<String, Object> login(@Validated @RequestBody LoginDTO dto) {
+        // 额外增加账号格式校验（防止NoSQL注入字符）
+        if (!isValidAccount(dto.getAccount())) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("code", 400);
+            error.put("msg", "账号包含非法字符");
+            return error;
+        }
         String token = userService.login(dto);
         Map<String, Object> result = new HashMap<>();
         result.put("code", 200);
@@ -33,6 +42,23 @@ public class AuthController {
         result.put("data", token);
         return result;
     }
+
+    // 禁止包含 NoSQL 注入关键字和脚本字符
+    private boolean isValidAccount(String account) {
+        if (StringUtils.isEmpty(account)) {
+            return false;
+        }
+        // 注入关键字黑名单
+        String[] illegalKeywords = {"$ne", "$eq", "$gt", "$lt", "$in", "<script>", "</script>", "'", "\"", "="};
+        for (String keyword : illegalKeywords) {
+            if (account.contains(keyword)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
     @GetMapping("/user-info")
     public Map<String, Object> getUserInfo(HttpServletRequest request) {
         // 从请求属性中获取用户ID

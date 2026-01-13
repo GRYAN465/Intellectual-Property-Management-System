@@ -1,6 +1,4 @@
 package com.GJSMZ.patent.service;
-// 接口：SysVerifyCodeService.java
-
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.GJSMZ.patent.entity.SysVerifyCode;
 import com.GJSMZ.patent.dto.SendCodeDTO;

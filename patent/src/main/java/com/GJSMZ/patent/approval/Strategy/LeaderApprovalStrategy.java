@@ -132,7 +132,7 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
         req.setEventType(eventType);
         req.setTitle(title);
         req.setContent(content);
-        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setDeepLink("/UserShow");
         req.setPayload(Map.of(
                 "ip_name", app.getIpName() == null ? "" : app.getIpName(),
                 "approver", context.getCurrentUser() == null ? "" : context.getCurrentUser().getRealName(),
@@ -165,7 +165,7 @@ public class LeaderApprovalStrategy implements ApprovalStrategy {
         req.setEventType("ADMIN_TODO");
         req.setTitle("管理员待审批");
         req.setContent("申请【" + (app.getIpName() == null ? "" : app.getIpName()) + "】已通过组长审批，请继续审批");
-        req.setDeepLink("/manager?application_id=" + app.getApplicationId());
+        req.setDeepLink("/UserShow");
         req.setPayload(Map.of(
                 "ip_name", app.getIpName() == null ? "" : app.getIpName(),
                 "from", "LEADER"

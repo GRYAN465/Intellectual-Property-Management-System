@@ -19,7 +19,7 @@
               </div>
               <div class="info-item">
                 <span class="label">知识产权类型：</span>
-                <span class="value">{{ applicationData.ipType || '--'}}</span>
+                <span class="value">{{ getIpTypeName(applicationData.ipType) || '--'}}</span>
               </div>
             </div>
 
@@ -275,7 +275,17 @@ const applicationData = ref({
   updateTime: '',      // 更新时间
   documents: []        // 文件列表
 });
+const IP_TYPE_MAP = {
+  1: '专利',       // 可根据你的业务需求修改，比如'内网IP'/'公网IP'等
+  2: '商标',
+  3: '著作权'
+};
 
+// 2. 封装映射函数
+function getIpTypeName(ipType) {
+  // 处理非数字/不存在的情况，返回默认值
+  return IP_TYPE_MAP[ipType] || '无效IP类型';
+}
 // 从后端获取的审批流程数据
 const approvalProcessData = ref({})
 
