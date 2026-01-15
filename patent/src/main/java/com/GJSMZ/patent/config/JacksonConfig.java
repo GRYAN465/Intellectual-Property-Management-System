@@ -27,6 +27,10 @@ public class JacksonConfig {
             builder.serializerByType(long.class, ToStringSerializer.instance);
             // 同样处理 BigInteger
             builder.serializerByType(BigInteger.class, ToStringSerializer.instance);
+
+            // 【安全加固】全局禁止未知属性，防止成批分配（Mass Assignment）漏洞
+            // 即便 application.yml 未配置，此处代码也能强制生效
+            builder.failOnUnknownProperties(true);
         };
     }
 }

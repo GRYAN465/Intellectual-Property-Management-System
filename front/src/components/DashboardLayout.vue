@@ -20,10 +20,6 @@
           <span class="icon">🏠</span>{{ userStore.userInfo.role === 'admin' ? '管理员仪表盘' : '个人仪表盘' }}
         </router-link>
 
-        <!-- 非普通用户可见：专利处理页 -->
-        <router-link v-if="!isNormal" to="/manager" class="nav-item" active-class="active">
-          <span class="icon">📄</span>专利处理页
-        </router-link>
         <!-- 非管理员可见：申请部分 -->
         <template v-if="!isAdmin">
           <!-- 一级菜单：知识产权申请页 -->

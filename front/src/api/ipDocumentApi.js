@@ -12,17 +12,25 @@ export function searchIpDocuments(params) {
  * 下载文档
  * @param {Number} docId 文档ID
  * @param {String} fileName 文件名
+ * @param {String} docType 文件类型/后缀名
  */
-export async function downloadDocument(docId, fileName) {
+export async function downloadDocument(docId, fileName, docType) {
     const data = await request.get(`/api/ip-documents/download/${docId}`, {
         responseType: 'blob'
     });
+    
+    // 确保文件名包含正确的后缀
+    let finalFileName = fileName || 'download';
+    if (docType && !finalFileName.toLowerCase().endsWith('.' + docType.toLowerCase())) {
+        // 拼接后缀
+        finalFileName += (docType.startsWith('.') ? '' : '.') + docType;
+    }
     
     // 创建 Blob URL 并触发下载
     const url = window.URL.createObjectURL(new Blob([data]));
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', fileName || 'download');
+    link.setAttribute('download', finalFileName);
     document.body.appendChild(link);
     link.click();
     

@@ -7,7 +7,7 @@ import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
 
 @Data
-@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonIgnoreProperties(ignoreUnknown = false) // 禁止成批分配问题（Mass Assignment）：拒绝未知字段
 public class LoginDTO {
     @NotBlank(message = "账号不能为空")
     // 关键：仅允许手机号（11位数字）或邮箱格式，拒绝含特殊字符（如 $、'、"）的输入

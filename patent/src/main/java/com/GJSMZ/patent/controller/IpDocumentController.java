@@ -193,7 +193,18 @@ public class IpDocumentController {
             // 兼容性处理：检查 docUrl 是否是目录，如果是目录则拼接文件名
             Path path = Paths.get(doc.getDocUrl());
             if (Files.isDirectory(path)) {
-                path = path.resolve(doc.getDocName());
+                String fileName = doc.getDocName();
+                String type = doc.getDocType();
+                path = path.resolve(fileName);
+
+                // 如果基础路径文件不存在，尝试拼接后缀名查找
+                if (!Files.exists(path) && type != null && !type.isEmpty()) {
+                    String nameWithExt = fileName + (type.startsWith(".") ? "" : ".") + type;
+                    Path pathWithExt = path.getParent().resolve(nameWithExt);
+                    if (Files.exists(pathWithExt)) {
+                        path = pathWithExt;
+                    }
+                }
             }
 
             Resource resource = new UrlResource(path.toUri());
@@ -228,15 +239,35 @@ public class IpDocumentController {
             // 兼容性处理：检查 docUrl 是否是目录，如果是目录则拼接文件名
             Path path = Paths.get(doc.getDocUrl());
             if (Files.isDirectory(path)) {
-                path = path.resolve(doc.getDocName());
+                String fileName = doc.getDocName();
+                String type = doc.getDocType();
+                path = path.resolve(fileName);
+
+                // 如果基础路径文件不存在，尝试拼接后缀名查找
+                if (!Files.exists(path) && type != null && !type.isEmpty()) {
+                    String nameWithExt = fileName + (type.startsWith(".") ? "" : ".") + type;
+                    Path pathWithExt = path.getParent().resolve(nameWithExt);
+                    if (Files.exists(pathWithExt)) {
+                        path = pathWithExt;
+                    }
+                }
             }
 
             Resource resource = new UrlResource(path.toUri());
 
             if (resource.exists() || resource.isReadable()) {
                 MediaType mediaType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM);
+                
+                String finalName = doc.getDocName();
+                String type = doc.getDocType();
+                // 确保文件名包含正确的后缀名
+                if (type != null && !type.isEmpty() && 
+                    !finalName.toLowerCase().endsWith("." + type.toLowerCase())) {
+                    finalName += (type.startsWith(".") ? "" : ".") + type;
+                }
+
                 ContentDisposition contentDisposition = ContentDisposition.attachment()
-                        .filename(doc.getDocName(), StandardCharsets.UTF_8)
+                        .filename(finalName, StandardCharsets.UTF_8)
                         .build();
                 return ResponseEntity.ok()
                         .contentType(mediaType)

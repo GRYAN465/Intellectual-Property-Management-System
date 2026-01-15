@@ -1,11 +1,13 @@
 package com.GJSMZ.patent.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Data
+@JsonIgnoreProperties(ignoreUnknown = false)
 public class RegisterDTO {
     @NotBlank(message = "手机号/邮箱不能为空")
     private String account;

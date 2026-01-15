@@ -484,7 +484,8 @@ const formatSize = (bytes) => {
 
 const downloadFile = async (doc) => {
   try {
-    await downloadDocument(doc.docId, doc.docName)
+    if (!doc) return;
+    await downloadDocument(doc.docId, doc.docName, doc.docType)
   } catch (err) {
     console.error(err)
     ElMessage.error('文件下载失败')

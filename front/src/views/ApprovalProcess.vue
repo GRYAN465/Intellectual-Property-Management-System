@@ -590,7 +590,7 @@ const handlePreview = async (doc) => {
 const handleDownload = async () => {
   if (!currentPreviewDoc.value) return
   try {
-    await downloadDocument(currentPreviewDoc.value.docId, currentPreviewDoc.value.docName)
+    await downloadDocument(currentPreviewDoc.value.docId, currentPreviewDoc.value.docName, currentPreviewDoc.value.docType)
   } catch (error) {
     ElMessage.error('下载文件失败')
   }

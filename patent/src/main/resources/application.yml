@@ -1,6 +1,9 @@
 server:
   port: 8081 # 后端端口
 spring:
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true # 全局禁止未知属性，防止成批分配漏洞
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/devdatabase
