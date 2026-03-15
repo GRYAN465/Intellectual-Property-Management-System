@@ -1,0 +1,86 @@
+# 知识产权管理系统 - Docker 编排
+# 使用前：复制 .env.example 为 .env 并填写敏感配置（数据库密码、邮件、短信、JWT 等）
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: gjsmz-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-devdatabase}
+      MYSQL_USER: ${MYSQL_USER:-dev}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-12345}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./patent/src/main/resources/database.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: gjsmz-qdrant
+    restart: unless-stopped
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    ports:
+      - "6333:6333"
+
+  patent:
+    build:
+      context: ./patent
+      dockerfile: Dockerfile
+    container_name: gjsmz-patent
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-devdatabase}?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-dev}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-12345}
+      # 以下按需在 .env 中配置，不配置则使用 application.yml 默认（需避免提交敏感信息）
+      # SPRING_MAIL_HOST=...
+      # JWT_SECRET=...
+      # ALIYUN_MARKET_SMS_APPCODE=...
+    ports:
+      - "8081:8081"
+
+  llama:
+    build:
+      context: ./llama
+      dockerfile: Dockerfile
+    container_name: gjsmz-llama
+    restart: unless-stopped
+    depends_on:
+      - qdrant
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      # 大模型 API Key 等建议在 .env 中配置后传入
+      # OPENAI_API_KEY=...
+    ports:
+      - "8000:8000"
+
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+      args:
+        VUE_APP_API_BASE: /api
+        VUE_APP_AI_BASE: /ai-api
+    container_name: gjsmz-front
+    restart: unless-stopped
+    depends_on:
+      - patent
+      - llama
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_data:
+  qdrant_storage:

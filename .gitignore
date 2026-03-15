@@ -1,0 +1,14 @@
+# 本地环境与密钥（勿提交）
+.env
+.env.local
+.env.*.local
+
+# 根目录若保留 node_modules（不推荐）
+node_modules/
+
+# IDE / OS
+.idea
+.vscode
+.DS_Store
+*.suo
+*.iml

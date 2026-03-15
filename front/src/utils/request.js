@@ -3,8 +3,8 @@ import { useUserStore } from '@/store/userStore'
 import router from '../router'
 import { ElMessage } from 'element-plus'
 
-// 基础配置
-export const BASE_URL = 'http://localhost:8081'
+// 基础配置：开发时直连后端，Docker 部署时用 /api 由 nginx 代理
+export const BASE_URL = process.env.VUE_APP_API_BASE || 'http://localhost:8081'
 
 // 创建Axios实例
 const service = axios.create({

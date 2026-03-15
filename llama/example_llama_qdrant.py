@@ -10,6 +10,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.models import VectorParams, Distance, PointStruct
 
 COLLECTION = os.environ.get("QDRANT_COLLECTION", "llamaindex_demo")
+QDRANT_URL = os.environ.get("QDRANT_URL", "http://localhost:6333")
 
 def build_collection(texts: List[str], ids=None):
     model_path = "models--sentence-transformers--all-MiniLM-L6-v2/snapshots/c9745ed1d9f207416be6d2e6f8de32d1f16199bf"
@@ -18,7 +19,7 @@ def build_collection(texts: List[str], ids=None):
         model = SentenceTransformer(model_path)
     else:
         model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    client = QdrantClient(url="http://localhost:6333",check_compatibility=False)
+    client = QdrantClient(url=QDRANT_URL, check_compatibility=False)
     vec_size = model.get_sentence_embedding_dimension()
     client.delete_collection(collection_name=COLLECTION)
     client.create_collection(collection_name=COLLECTION,
@@ -43,7 +44,7 @@ def query_qdrant(query: str, top_k=3, model_name="all-MiniLM-L6-v2"):
     q_vec = model.encode([query], convert_to_numpy=True)[0]
     q_vec = q_vec / (np.linalg.norm(q_vec) + 1e-12)
     q_vec = q_vec.tolist()
-    client = QdrantClient(url="http://localhost:6333")
+    client = QdrantClient(url=QDRANT_URL)
     resp = client.query_points(collection_name=COLLECTION, query=q_vec, limit=top_k)
     hits = resp.points if resp is not None and hasattr(resp, "points") else []
     result = []

@@ -160,7 +160,8 @@ const handleAiSearch = async () => {
   scrollToBottom()
 
   try {
-    const aiRes = await axios.post('http://localhost:8000/query', {
+    const aiBase = process.env.VUE_APP_AI_BASE || 'http://localhost:8000'
+    const aiRes = await axios.post(aiBase + '/query', {
       query: query
     })
     // Add AI response
